@@ -266,7 +266,7 @@
                     </div>
                 </section>
 
-                <!-- 2. 오늘의 핵심 목표 (Top 3 Priorities) -->
+                <!-- 2. 오늘의 핵심 목표 (Top 3 Priorities - 할 일 목록 연동 읽기 전용) -->
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
                     <div class="flex items-center justify-between mb-2.5">
                         <div class="flex items-center gap-2">
@@ -275,27 +275,33 @@
                             </div>
                             <h2 class="font-bold text-slate-800 text-sm">오늘의 핵심 목표 Top 3</h2>
                         </div>
-                        <span class="text-[10px] font-medium text-slate-400">자동 저장됨</span>
+                        <span class="text-[10px] font-medium text-slate-400">할 일 연동</span>
                     </div>
                     <div class="space-y-2" id="priorities-container">
-                        <div class="flex items-center gap-2 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 border border-slate-200 rounded-xl px-2.5 py-1.5 transition-all group">
-                            <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">1</span>
-                            <input type="text" data-priority-idx="0" placeholder="가장 중요한 첫 번째 목표..." class="priority-input w-full bg-transparent text-xs text-slate-700 placeholder-slate-400 focus:outline-none">
-                            <button type="button" data-clear-priority-idx="0" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 삭제">
+                        <div class="flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 select-none">
+                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                                <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">1</span>
+                                <span data-priority-display-idx="0" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
+                            </div>
+                            <button type="button" data-clear-priority-idx="0" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
-                        <div class="flex items-center gap-2 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 border border-slate-200 rounded-xl px-2.5 py-1.5 transition-all group">
-                            <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">2</span>
-                            <input type="text" data-priority-idx="1" placeholder="두 번째 핵심 목표..." class="priority-input w-full bg-transparent text-xs text-slate-700 placeholder-slate-400 focus:outline-none">
-                            <button type="button" data-clear-priority-idx="1" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 삭제">
+                        <div class="flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 select-none">
+                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                                <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">2</span>
+                                <span data-priority-display-idx="1" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
+                            </div>
+                            <button type="button" data-clear-priority-idx="1" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
-                        <div class="flex items-center gap-2 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 border border-slate-200 rounded-xl px-2.5 py-1.5 transition-all group">
-                            <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">3</span>
-                            <input type="text" data-priority-idx="2" placeholder="세 번째 핵심 목표..." class="priority-input w-full bg-transparent text-xs text-slate-700 placeholder-slate-400 focus:outline-none">
-                            <button type="button" data-clear-priority-idx="2" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 삭제">
+                        <div class="flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 select-none">
+                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                                <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">3</span>
+                                <span data-priority-display-idx="2" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
+                            </div>
+                            <button type="button" data-clear-priority-idx="2" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
@@ -551,6 +557,34 @@
             const dailyCache = new Map();
             const weeklyCache = new Map();
 
+            // priorities 슬롯 정규화: { text: string, todoId: string | null }
+            function normalizePrioritySlot(item) {
+                if (typeof item === 'string') {
+                    return { text: item, todoId: null };
+                }
+                if (item && typeof item === 'object') {
+                    return {
+                        text: typeof item.text === 'string' ? item.text : '',
+                        todoId: item.todoId || null
+                    };
+                }
+                return { text: '', todoId: null };
+            }
+
+            function normalizeDayData(raw) {
+                const rawPriorities = Array.isArray(raw?.priorities) ? raw.priorities : [];
+                return {
+                    schedules: Array.isArray(raw?.schedules) ? raw.schedules : [],
+                    todos: Array.isArray(raw?.todos) ? raw.todos : [],
+                    priorities: [
+                        normalizePrioritySlot(rawPriorities[0]),
+                        normalizePrioritySlot(rawPriorities[1]),
+                        normalizePrioritySlot(rawPriorities[2])
+                    ],
+                    memo: raw?.memo || ''
+                };
+            }
+
             // IndexedDB 래퍼 객체
             const DayFlowDB = {
                 db: null,
@@ -687,25 +721,11 @@
                 }
             };
 
-            function normalizeDayData(raw) {
-                return {
-                    schedules: Array.isArray(raw?.schedules) ? raw.schedules : [],
-                    todos: Array.isArray(raw?.todos) ? raw.todos : [],
-                    priorities: Array.isArray(raw?.priorities) ? raw.priorities : ['', '', ''],
-                    memo: raw?.memo || ''
-                };
-            }
-
             // 애플리케이션 상태
             let currentDate = new Date();
             let currentView = 'day'; // 'day' | 'week' | 'month'
             let currentFilter = 'all'; // 'all' | 'work' | 'personal'
-            let dayData = {
-                schedules: [],
-                todos: [],
-                priorities: ['', '', ''],
-                memo: ''
-            };
+            let dayData = normalizeDayData({});
             let weeklyGoals = []; // [{ id, text, completed }]
 
             // DOM 요소 참조
@@ -755,7 +775,7 @@
             const weeklyGoalsList = document.getElementById('weekly-goals-list');
             const weeklyGoalsEmpty = document.getElementById('weekly-goals-empty');
 
-            const priorityInputs = document.querySelectorAll('.priority-input');
+            const priorityDisplays = document.querySelectorAll('.priority-display');
             const clearPriorityBtns = document.querySelectorAll('.clear-priority-btn');
             const todoForm = document.getElementById('todo-form');
             const todoInput = document.getElementById('todo-input');
@@ -800,7 +820,7 @@
                 if (dailyCache.has(dateKey)) {
                     return dailyCache.get(dateKey);
                 }
-                return { schedules: [], todos: [], priorities: ['', '', ''], memo: '' };
+                return normalizeDayData({});
             }
 
             // 유틸리티 함수: 특정 날짜가 속한 주의 월요일~일요일 7일 배열 반환
@@ -1004,9 +1024,9 @@
                         { id: 'todo-4', text: '주말 독서 모임 책 2챕터 읽기', category: 'personal', completed: false, important: false }
                     ],
                     priorities: [
-                        '신규 프로젝트 1차 기획서 초안 완성하기',
-                        '클라이언트 미팅 핵심 요구사항 확정',
-                        '퇴근 후 1시간 이상 운동하기'
+                        { text: '신규 프로젝트 1차 기획서 초안 완성하기', todoId: null },
+                        { text: '클라이언트 미팅 핵심 요구사항 확정', todoId: null },
+                        { text: '퇴근 후 1시간 이상 운동하기', todoId: null }
                     ],
                     memo: '오전 집중력이 가장 좋으니 중요한 기획 업무는 오전에 배치하자. 물 자주 마시기!'
                 };
@@ -1037,7 +1057,7 @@
                                 completed: ex.offset < 0
                             }],
                             todos: [],
-                            priorities: ['', '', ''],
+                            priorities: [],
                             memo: ''
                         };
                     }
@@ -1053,7 +1073,7 @@
                 if (dailyCache.has(key)) {
                     dayData = normalizeDayData(dailyCache.get(key));
                 } else {
-                    dayData = { schedules: [], todos: [], priorities: ['', '', ''], memo: '' };
+                    dayData = normalizeDayData({});
                 }
 
                 const weekKey = getISOWeekKey(date);
@@ -1080,33 +1100,78 @@
             }
 
             // 할 일 항목을 오늘의 핵심 목표 Top 3에 추가
-            function addTodoToTop3(text) {
-                const trimmed = (text || '').trim();
+            function addTodoToTop3(todo) {
+                const trimmed = (todo?.text || '').trim();
                 if (!trimmed) return;
 
-                if (!Array.isArray(dayData.priorities) || dayData.priorities.length < 3) {
-                    const base = Array.isArray(dayData.priorities) ? dayData.priorities : [];
-                    dayData.priorities = [base[0] || '', base[1] || '', base[2] || ''];
-                }
+                dayData.priorities = [
+                    normalizePrioritySlot(dayData.priorities?.[0]),
+                    normalizePrioritySlot(dayData.priorities?.[1]),
+                    normalizePrioritySlot(dayData.priorities?.[2])
+                ];
 
-                // 중복 확인
-                const existingIdx = dayData.priorities.findIndex(p => (p || '').trim() === trimmed);
+                // 이미 같은 todoId 또는 동일 텍스트가 등록되어 있는지 확인
+                const existingIdx = dayData.priorities.findIndex(
+                    p => (todo.id && p.todoId === todo.id) || (p.text || '').trim() === trimmed
+                );
                 if (existingIdx !== -1) {
+                    if (todo.id && !dayData.priorities[existingIdx].todoId) {
+                        dayData.priorities[existingIdx].todoId = todo.id;
+                        saveDayData();
+                    }
                     showToast(`이미 핵심 목표 ${existingIdx + 1}번에 등록되어 있습니다.`);
                     return;
                 }
 
                 // 빈 슬롯 탐색
-                const emptyIdx = dayData.priorities.findIndex(p => !(p || '').trim());
+                const emptyIdx = dayData.priorities.findIndex(p => !(p.text || '').trim());
                 if (emptyIdx === -1) {
                     showToast('핵심 목표 Top 3가 모두 채워져 있습니다.');
                     return;
                 }
 
-                dayData.priorities[emptyIdx] = trimmed;
+                dayData.priorities[emptyIdx] = {
+                    text: trimmed,
+                    todoId: todo.id || null
+                };
                 saveDayData();
                 renderPrioritiesAndMemo();
                 showToast(`오늘의 핵심 목표 ${emptyIdx + 1}번에 추가되었습니다.`);
+            }
+
+            // 할 일 수정 시 연동된 Top 3 항목도 함께 업데이트
+            function syncTop3WithEditedTodo(todoId, oldText, newText) {
+                let updated = false;
+                dayData.priorities = dayData.priorities.map(slot => {
+                    const normalized = normalizePrioritySlot(slot);
+                    if ((todoId && normalized.todoId === todoId) || (!normalized.todoId && (normalized.text || '').trim() === (oldText || '').trim())) {
+                        updated = true;
+                        return {
+                            text: newText,
+                            todoId: todoId || normalized.todoId
+                        };
+                    }
+                    return normalized;
+                });
+                if (updated) {
+                    renderPrioritiesAndMemo();
+                }
+            }
+
+            // 할 일 삭제 시 연동된 Top 3 항목 정리
+            function syncTop3WithDeletedTodo(todoId, deletedText) {
+                let updated = false;
+                dayData.priorities = dayData.priorities.map(slot => {
+                    const normalized = normalizePrioritySlot(slot);
+                    if ((todoId && normalized.todoId === todoId) || (!normalized.todoId && (normalized.text || '').trim() === (deletedText || '').trim())) {
+                        updated = true;
+                        return { text: '', todoId: null };
+                    }
+                    return normalized;
+                });
+                if (updated) {
+                    renderPrioritiesAndMemo();
+                }
             }
 
             // 시간 눈금 및 모달 셀렉트 박스 초기화
@@ -1726,7 +1791,7 @@
                 });
             }
 
-            // 투두 리스트 렌더링
+            // 투두 리스트 렌더링 (인라인 수정 및 Top 3 연동 포함)
             function renderTodos() {
                 todoList.innerHTML = '';
 
@@ -1769,11 +1834,14 @@
                             }">
                                 ${isWork ? '업무' : '개인'}
                             </span>
-                            <span class="text-xs truncate ${todo.completed ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">
+                            <span class="todo-text text-xs truncate ${todo.completed ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">
                                 ${escapeHtml(todo.text)}
                             </span>
                         </div>
                         <div class="flex items-center gap-0.5 shrink-0">
+                            <button type="button" class="edit-todo-btn p-1 rounded-lg text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="할 일 수정">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
                             <button type="button" class="star-btn p-1 rounded-lg hover:bg-amber-50 transition-colors ${
                                 todo.important ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'
                             }" title="중요 표시">
@@ -1796,6 +1864,47 @@
                         lucide.createIcons();
                     });
 
+                    // 인라인 수정 (수정 시 Top 3 연동 항목도 함께 갱신)
+                    li.querySelector('.edit-todo-btn').addEventListener('click', () => {
+                        const textEl = li.querySelector('.todo-text');
+                        if (!textEl) return;
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.value = todo.text;
+                        input.className = 'w-full bg-indigo-50/60 border border-indigo-300 rounded-lg px-2 py-0.5 text-xs text-slate-800 focus:outline-none';
+                        textEl.replaceWith(input);
+                        input.focus();
+                        input.select();
+
+                        let committed = false;
+                        const commitEdit = () => {
+                            if (committed) return;
+                            committed = true;
+                            const updated = input.value.trim();
+                            const prevText = todo.text;
+                            if (updated && updated !== prevText) {
+                                todo.text = updated;
+                                syncTop3WithEditedTodo(todo.id, prevText, updated);
+                                saveDayData();
+                                showToast('할 일이 수정되고 핵심 목표 Top 3에도 반영되었습니다.');
+                            }
+                            renderTodos();
+                            lucide.createIcons();
+                        };
+
+                        input.addEventListener('blur', commitEdit);
+                        input.addEventListener('keydown', (e) => {
+                            if (e.key === 'Enter') {
+                                e.preventDefault();
+                                commitEdit();
+                            } else if (e.key === 'Escape') {
+                                committed = true;
+                                renderTodos();
+                                lucide.createIcons();
+                            }
+                        });
+                    });
+
                     // 중요 별표 토글
                     li.querySelector('.star-btn').addEventListener('click', () => {
                         todo.important = !todo.important;
@@ -1806,12 +1915,14 @@
 
                     // 오늘의 핵심 목표 Top 3에 추가
                     li.querySelector('.add-top3-btn').addEventListener('click', () => {
-                        addTodoToTop3(todo.text);
+                        addTodoToTop3(todo);
                     });
 
                     // 삭제
                     li.querySelector('.delete-todo-btn').addEventListener('click', () => {
+                        const prevText = todo.text;
                         dayData.todos = dayData.todos.filter(t => t.id !== todo.id);
+                        syncTop3WithDeletedTodo(todo.id, prevText);
                         saveDayData();
                         renderTodos();
                         lucide.createIcons();
@@ -1822,14 +1933,25 @@
                 });
             }
 
-            // 핵심 목표 & 메모 렌더링
+            // 핵심 목표(읽기 전용) & 메모 렌더링
             function renderPrioritiesAndMemo() {
-                priorityInputs.forEach((input, idx) => {
-                    const val = (dayData.priorities && dayData.priorities[idx]) ? dayData.priorities[idx] : '';
-                    input.value = val;
+                priorityDisplays.forEach((el, idx) => {
+                    const slot = normalizePrioritySlot(dayData.priorities?.[idx]);
+                    const val = (slot.text || '').trim();
                     const clearBtn = clearPriorityBtns[idx];
+
+                    if (val) {
+                        el.textContent = val;
+                        el.classList.remove('text-slate-400', 'font-normal');
+                        el.classList.add('text-slate-700', 'font-medium');
+                    } else {
+                        el.textContent = '할 일 목록에서 + 버튼으로 추가하세요';
+                        el.classList.remove('text-slate-700', 'font-medium');
+                        el.classList.add('text-slate-400', 'font-normal');
+                    }
+
                     if (clearBtn) {
-                        clearBtn.classList.toggle('hidden', !val.trim());
+                        clearBtn.classList.toggle('hidden', !val);
                     }
                 });
                 dailyMemo.value = dayData.memo || '';
@@ -2235,27 +2357,14 @@
                 lucide.createIcons();
             });
 
-            // 핵심 목표 입력 자동 저장
-            priorityInputs.forEach((input, idx) => {
-                input.addEventListener('input', () => {
-                    if (!dayData.priorities) dayData.priorities = ['', '', ''];
-                    dayData.priorities[idx] = input.value;
-                    const clearBtn = clearPriorityBtns[idx];
-                    if (clearBtn) {
-                        clearBtn.classList.toggle('hidden', !input.value.trim());
-                    }
-                    saveDayData();
-                });
-            });
-
             // 핵심 목표 개별 삭제 버튼
             clearPriorityBtns.forEach((btn, idx) => {
                 btn.addEventListener('click', () => {
-                    if (!dayData.priorities) dayData.priorities = ['', '', ''];
-                    dayData.priorities[idx] = '';
+                    if (!Array.isArray(dayData.priorities)) dayData.priorities = [];
+                    dayData.priorities[idx] = { text: '', todoId: null };
                     saveDayData();
                     renderPrioritiesAndMemo();
-                    showToast(`핵심 목표 ${idx + 1}번이 삭제되었습니다.`);
+                    showToast(`핵심 목표 ${idx + 1}번이 해제되었습니다.`);
                 });
             });
 
