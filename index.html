@@ -548,6 +548,17 @@
         </div>
     </div>
 
+    <!-- 주간/월간 달력 일정 호버 툴팁 -->
+    <div id="calendar-hover-tooltip" class="fixed z-50 hidden pointer-events-none max-w-[270px] bg-slate-900/95 text-white rounded-xl px-3 py-2 shadow-xl border border-slate-700/80 backdrop-blur-2xs transition-opacity duration-150">
+        <div class="flex items-center gap-1.5 mb-1">
+            <span id="tooltip-category-dot" class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+            <span id="tooltip-category-label" class="text-[10px] font-bold text-indigo-300">업무</span>
+            <span id="tooltip-time-range" class="text-[10px] font-semibold text-slate-300">09:00 ~ 10:00</span>
+        </div>
+        <div id="tooltip-title" class="text-xs font-bold text-white leading-snug break-words">일정 제목</div>
+        <div id="tooltip-note" class="hidden text-[10.5px] text-slate-300 mt-1 pt-1 border-t border-slate-700/80 leading-snug break-words"></div>
+    </div>
+
     <!-- 토스트 알림 -->
     <div id="toast-notification" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
         <div class="bg-slate-800 text-white text-[11px] font-medium px-3.5 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
@@ -780,6 +791,14 @@
             const weeklyCalendarGrid = document.getElementById('weekly-calendar-grid');
             const monthlyCalendarGrid = document.getElementById('monthly-calendar-grid');
 
+            // 툴팁 DOM
+            const calendarHoverTooltip = document.getElementById('calendar-hover-tooltip');
+            const tooltipCategoryDot = document.getElementById('tooltip-category-dot');
+            const tooltipCategoryLabel = document.getElementById('tooltip-category-label');
+            const tooltipTimeRange = document.getElementById('tooltip-time-range');
+            const tooltipTitle = document.getElementById('tooltip-title');
+            const tooltipNote = document.getElementById('tooltip-note');
+
             // 일·주·월 통합 요약 DOM
             const overviewAnchorBadge = document.getElementById('overview-anchor-badge');
             const overviewDayTitle = document.getElementById('overview-day-title');
@@ -845,6 +864,71 @@
             const overviewModal = document.getElementById('overview-modal');
             const openOverviewModalBtn = document.getElementById('open-overview-modal-btn');
             const closeOverviewModalBtn = document.getElementById('close-overview-modal-btn');
+
+            // 툴팁 위치 계산 및 표시/숨김
+            function positionTooltip(clientX, clientY) {
+                if (!calendarHoverTooltip || calendarHoverTooltip.classList.contains('hidden')) return;
+                const pad = 12;
+                const rect = calendarHoverTooltip.getBoundingClientRect();
+                let left = clientX + 14;
+                let top = clientY + 14;
+
+                if (left + rect.width > window.innerWidth - pad) {
+                    left = Math.max(pad, clientX - rect.width - 14);
+                }
+                if (top + rect.height > window.innerHeight - pad) {
+                    top = Math.max(pad, clientY - rect.height - 14);
+                }
+
+                calendarHoverTooltip.style.left = `${left}px`;
+                calendarHoverTooltip.style.top = `${top}px`;
+            }
+
+            function showCalendarTooltip(item, e) {
+                if (!calendarHoverTooltip) return;
+                const isWork = item.category === 'work';
+                tooltipCategoryDot.className = `w-2 h-2 rounded-full shrink-0 ${isWork ? 'bg-indigo-400' : 'bg-emerald-400'}`;
+                tooltipCategoryLabel.className = `text-[10px] font-bold ${isWork ? 'text-indigo-300' : 'text-emerald-300'}`;
+                tooltipCategoryLabel.textContent = isWork ? '업무' : '개인';
+                tooltipTimeRange.textContent = `${item.start} ~ ${item.end}`;
+                tooltipTitle.textContent = item.title;
+
+                if (item.note && item.note.trim()) {
+                    tooltipNote.textContent = item.note.trim();
+                    tooltipNote.classList.remove('hidden');
+                } else {
+                    tooltipNote.textContent = '';
+                    tooltipNote.classList.add('hidden');
+                }
+
+                calendarHoverTooltip.classList.remove('hidden');
+                positionTooltip(e.clientX, e.clientY);
+            }
+
+            function hideCalendarTooltip() {
+                if (!calendarHoverTooltip) return;
+                calendarHoverTooltip.classList.add('hidden');
+            }
+
+            // 주간/월간 달력 일정 항목 클릭 시 해당 날짜로 동기화 후 수정 모달 열기
+            function bindCalendarScheduleItemEvents(el, item, dateObj, dateKey) {
+                el.addEventListener('mouseenter', (e) => {
+                    showCalendarTooltip(item, e);
+                });
+                el.addEventListener('mousemove', (e) => {
+                    positionTooltip(e.clientX, e.clientY);
+                });
+                el.addEventListener('mouseleave', () => {
+                    hideCalendarTooltip();
+                });
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    hideCalendarTooltip();
+                    currentDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+                    loadDayData(currentDate);
+                    openEditModal(item, dateKey, false);
+                });
+            }
 
             // 유틸리티 함수: 날짜 키 생성 (YYYY-MM-DD)
             function getDateKey(date) {
@@ -1323,6 +1407,8 @@
 
             // 전체 화면 렌더링
             function renderAll() {
+                hideCalendarTooltip();
+
                 // 헤더 날짜 & 데이트피커 값 업데이트
                 if (currentView === 'day') {
                     currentDateText.textContent = formatKoreanDate(currentDate);
@@ -1357,10 +1443,10 @@
                     viewSubtitleHint.textContent = '· 빈 시간대를 클릭해 바로 추가';
                     renderTimeline();
                 } else if (currentView === 'week') {
-                    viewSubtitleHint.textContent = '· 지난 주 · 이번 주 · 다음 주(3주)를 한눈에 확인';
+                    viewSubtitleHint.textContent = '· 일정 클릭 시 수정 · 마우스 오버 시 툴팁 확인';
                     renderWeeklyCalendar();
                 } else {
-                    viewSubtitleHint.textContent = '· 날짜를 클릭해 선택하거나 상단 전체일정에서 통합 확인';
+                    viewSubtitleHint.textContent = '· 일정 클릭 시 수정 · 마우스 오버 시 툴팁 확인';
                     renderMonthlyCalendar();
                 }
 
@@ -1456,34 +1542,6 @@
                         const isWeekend = idx >= 5;
                         const dayTextColor = idx === 6 ? 'text-rose-500' : (idx === 5 ? 'text-indigo-600' : 'text-slate-500');
 
-                        let scheduleListHtml = '';
-                        if (schedules.length === 0) {
-                            scheduleListHtml = `<div class="flex-1 flex items-center justify-center text-[10px] text-slate-300 py-4">일정 없음</div>`;
-                        } else {
-                            const visibleItems = schedules.slice(0, 3);
-                            scheduleListHtml = `<div class="space-y-1 flex-1 mt-1.5">`;
-                            visibleItems.forEach(item => {
-                                const isWork = item.category === 'work';
-                                const pillClass = isWork
-                                    ? 'bg-indigo-50 text-indigo-900 border-indigo-200'
-                                    : 'bg-emerald-50 text-emerald-900 border-emerald-200';
-                                const dotClass = isWork ? 'bg-indigo-500' : 'bg-emerald-500';
-                                scheduleListHtml += `
-                                    <div class="px-1.5 py-1 rounded-lg border text-[10px] leading-tight ${pillClass} ${item.completed ? 'opacity-55 line-through' : ''}">
-                                        <div class="flex items-center gap-1 font-bold text-[9px] opacity-80">
-                                            <span class="w-1.5 h-1.5 rounded-full ${dotClass} shrink-0"></span>
-                                            <span>${item.start}</span>
-                                        </div>
-                                        <div class="truncate font-semibold mt-0.5">${escapeHtml(item.title)}</div>
-                                    </div>
-                                `;
-                            });
-                            if (schedules.length > 3) {
-                                scheduleListHtml += `<div class="text-[9.5px] font-bold text-indigo-600 pl-1">+${schedules.length - 3}개 더보기</div>`;
-                            }
-                            scheduleListHtml += `</div>`;
-                        }
-
                         card.innerHTML = `
                             <div class="flex items-center justify-between pb-1 border-b ${isSelected ? 'border-indigo-200/70' : 'border-slate-100'}">
                                 <div class="flex items-center gap-1">
@@ -1498,8 +1556,41 @@
                                     <i data-lucide="plus" class="w-3 h-3"></i>
                                 </button>
                             </div>
-                            ${scheduleListHtml}
+                            <div class="week-card-items space-y-1 flex-1 mt-1.5"></div>
                         `;
+
+                        const itemsContainer = card.querySelector('.week-card-items');
+                        if (schedules.length === 0) {
+                            itemsContainer.className = 'flex-1 flex items-center justify-center text-[10px] text-slate-300 py-4';
+                            itemsContainer.textContent = '일정 없음';
+                        } else {
+                            const visibleItems = schedules.slice(0, 3);
+                            visibleItems.forEach(item => {
+                                const isWork = item.category === 'work';
+                                const pillClass = isWork
+                                    ? 'bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100/80'
+                                    : 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100/80';
+                                const dotClass = isWork ? 'bg-indigo-500' : 'bg-emerald-500';
+
+                                const pillEl = document.createElement('div');
+                                pillEl.className = `week-schedule-pill px-1.5 py-1 rounded-lg border text-[10px] leading-tight transition-colors ${pillClass} ${item.completed ? 'opacity-55 line-through' : ''}`;
+                                pillEl.innerHTML = `
+                                    <div class="flex items-center gap-1 font-bold text-[9px] opacity-80">
+                                        <span class="w-1.5 h-1.5 rounded-full ${dotClass} shrink-0"></span>
+                                        <span>${item.start}</span>
+                                    </div>
+                                    <div class="truncate font-semibold mt-0.5">${escapeHtml(item.title)}</div>
+                                `;
+                                bindCalendarScheduleItemEvents(pillEl, item, d, key);
+                                itemsContainer.appendChild(pillEl);
+                            });
+                            if (schedules.length > 3) {
+                                const moreEl = document.createElement('div');
+                                moreEl.className = 'text-[9.5px] font-bold text-indigo-600 pl-1';
+                                moreEl.textContent = `+${schedules.length - 3}개 더보기`;
+                                itemsContainer.appendChild(moreEl);
+                            }
+                        }
 
                         card.addEventListener('click', () => {
                             currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -1508,6 +1599,7 @@
 
                         card.querySelector('.quick-add-cell-btn').addEventListener('click', (e) => {
                             e.stopPropagation();
+                            hideCalendarTooltip();
                             currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
                             loadDayData(currentDate);
                             openAddModal('09:00', '10:00', key);
@@ -1522,7 +1614,7 @@
                 });
             }
 
-            // 월간 달력 렌더링 (각 날짜 아래 간략한 주요 일정 표시)
+            // 월간 달력 렌더링 (각 날짜 아래 간략한 주요 일정 표시 · 클릭 수정 및 툴팁 지원)
             function renderMonthlyCalendar() {
                 monthlyCalendarGrid.innerHTML = '';
                 const year = currentDate.getFullYear();
@@ -1563,24 +1655,6 @@
                         ? 'text-slate-400'
                         : (weekday === 6 ? 'text-rose-500' : (weekday === 5 ? 'text-indigo-600' : 'text-slate-700'));
 
-                    let itemsHtml = '<div class="space-y-0.5 mt-1 flex-1 overflow-hidden">';
-                    const visibleItems = schedules.slice(0, 3);
-                    visibleItems.forEach(item => {
-                        const isWork = item.category === 'work';
-                        const badgeStyle = isWork
-                            ? 'bg-indigo-50 text-indigo-800 border-indigo-200/80'
-                            : 'bg-emerald-50 text-emerald-800 border-emerald-200/80';
-                        itemsHtml += `
-                            <div class="px-1 py-0.5 rounded border text-[9.5px] leading-tight truncate font-medium ${badgeStyle} ${item.completed ? 'opacity-50 line-through' : ''}" title="${item.start} ${escapeHtml(item.title)}">
-                                <span class="font-bold">${item.start}</span> ${escapeHtml(item.title)}
-                            </div>
-                        `;
-                    });
-                    if (schedules.length > 3) {
-                        itemsHtml += `<div class="text-[9.5px] font-bold text-indigo-600 pl-0.5">+${schedules.length - 3}개 더보기</div>`;
-                    }
-                    itemsHtml += '</div>';
-
                     cell.innerHTML = `
                         <div class="flex items-center justify-between">
                             <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center ${
@@ -1590,8 +1664,30 @@
                             }">${cellDate.getDate()}</span>
                             ${schedules.length > 0 ? `<span class="text-[9px] font-semibold text-slate-400">${schedules.length}건</span>` : ''}
                         </div>
-                        ${itemsHtml}
+                        <div class="month-cell-items space-y-0.5 mt-1 flex-1 overflow-hidden"></div>
                     `;
+
+                    const itemsContainer = cell.querySelector('.month-cell-items');
+                    const visibleItems = schedules.slice(0, 3);
+                    visibleItems.forEach(item => {
+                        const isWork = item.category === 'work';
+                        const badgeStyle = isWork
+                            ? 'bg-indigo-50 text-indigo-800 border-indigo-200/80 hover:bg-indigo-100/80'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-200/80 hover:bg-emerald-100/80';
+
+                        const pillEl = document.createElement('div');
+                        pillEl.className = `month-schedule-pill px-1 py-0.5 rounded border text-[9.5px] leading-tight truncate font-medium transition-colors ${badgeStyle} ${item.completed ? 'opacity-50 line-through' : ''}`;
+                        pillEl.innerHTML = `<span class="font-bold">${item.start}</span> ${escapeHtml(item.title)}`;
+                        bindCalendarScheduleItemEvents(pillEl, item, cellDate, key);
+                        itemsContainer.appendChild(pillEl);
+                    });
+
+                    if (schedules.length > 3) {
+                        const moreEl = document.createElement('div');
+                        moreEl.className = 'text-[9.5px] font-bold text-indigo-600 pl-0.5';
+                        moreEl.textContent = `+${schedules.length - 3}개 더보기`;
+                        itemsContainer.appendChild(moreEl);
+                    }
 
                     cell.addEventListener('click', () => {
                         currentDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate());
@@ -2127,6 +2223,7 @@
 
             // 모달 열기 (새 일정)
             function openAddModal(defaultStart = '09:00', defaultEnd = '10:00', targetDateKey = null) {
+                hideCalendarTooltip();
                 returnToOverviewAfterEdit = false;
                 const baseDateKey = targetDateKey || getDateKey(currentDate);
                 modalTitle.textContent = '새 일정 추가';
@@ -2157,6 +2254,7 @@
 
             // 모달 열기 (일정 수정)
             function openEditModal(item, targetDateKey = null, fromOverview = false) {
+                hideCalendarTooltip();
                 returnToOverviewAfterEdit = Boolean(fromOverview);
                 const dateKey = targetDateKey || getDateKey(currentDate);
                 modalTitle.textContent = '일정 수정';
@@ -2196,6 +2294,7 @@
 
             // 전체일정 통합 모달 열기/닫기
             function openOverviewModal() {
+                hideCalendarTooltip();
                 returnToOverviewAfterEdit = false;
                 renderIntegratedOverview();
                 overviewModal.classList.remove('hidden');
