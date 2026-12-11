@@ -266,7 +266,7 @@
             <!-- 목표 · 할 일 · 회고 메모 영역 (모바일 1~3번째 순서, 데스크톱 우측 40%) -->
             <div class="flex flex-col gap-4 min-w-0 contents lg:flex lg:order-2">
 
-                <!-- 1. 오늘의 핵심 목표 (Top 3 Priorities - 모바일 1번째) -->
+                <!-- 1. 오늘의 핵심 목표 (Top 3 Priorities - 할 일 완료 상태 연동) -->
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 order-1">
                     <div class="flex items-center justify-between mb-2.5">
                         <div class="flex items-center gap-2">
@@ -278,27 +278,27 @@
                         <span class="text-[10px] font-medium text-slate-400">할 일 연동</span>
                     </div>
                     <div class="space-y-2" id="priorities-container">
-                        <div class="flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 select-none">
+                        <div data-priority-row-idx="0" class="priority-slot-row flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 transition-colors">
                             <div class="flex items-center gap-2 min-w-0 flex-1">
-                                <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">1</span>
+                                <span data-priority-badge-idx="0" class="priority-badge w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">1</span>
                                 <span data-priority-display-idx="0" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
                             </div>
                             <button type="button" data-clear-priority-idx="0" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
-                        <div class="flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 select-none">
+                        <div data-priority-row-idx="1" class="priority-slot-row flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 transition-colors">
                             <div class="flex items-center gap-2 min-w-0 flex-1">
-                                <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">2</span>
+                                <span data-priority-badge-idx="1" class="priority-badge w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">2</span>
                                 <span data-priority-display-idx="1" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
                             </div>
                             <button type="button" data-clear-priority-idx="1" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
-                        <div class="flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 select-none">
+                        <div data-priority-row-idx="2" class="priority-slot-row flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 transition-colors">
                             <div class="flex items-center gap-2 min-w-0 flex-1">
-                                <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">3</span>
+                                <span data-priority-badge-idx="2" class="priority-badge w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">3</span>
                                 <span data-priority-display-idx="2" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
                             </div>
                             <button type="button" data-clear-priority-idx="2" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
@@ -824,7 +824,6 @@
             const filterBtns = document.querySelectorAll('.filter-btn');
             const viewModeBtns = document.querySelectorAll('.view-mode-btn');
             const selectedDatePill = document.getElementById('selected-date-pill');
-            const progressBar = document.getElementById('progress-bar');
             const exportJsonBtn = document.getElementById('export-json-btn');
             const importJsonInput = document.getElementById('import-json-input');
 
@@ -879,6 +878,8 @@
             const currentTimeLine = document.getElementById('current-time-line');
             const currentTimeBadge = document.getElementById('current-time-badge');
 
+            const priorityRows = document.querySelectorAll('.priority-slot-row');
+            const priorityBadges = document.querySelectorAll('.priority-badge');
             const priorityDisplays = document.querySelectorAll('.priority-display');
             const clearPriorityBtns = document.querySelectorAll('.clear-priority-btn');
             const todoForm = document.getElementById('todo-form');
@@ -992,7 +993,7 @@
                             <span class="font-bold ${isWork ? 'text-indigo-300' : 'text-emerald-300'}">${isWork ? '업무' : '개인'}</span>
                             <span class="font-semibold text-slate-300">${item.start} ~ ${item.end}</span>
                         </div>
-                        <div class="text-[11px] font-bold text-white truncate ${item.completed ? 'line-through opacity-60' : ''}">${escapeHtml(item.title)}</div>
+                        <div class="text-[11px] font-bold truncate ${item.completed ? 'text-slate-400' : 'text-white'}">${escapeHtml(item.title)}</div>
                         ${item.note && item.note.trim() ? `<div class="text-[10px] text-slate-300 truncate">${escapeHtml(item.note.trim())}</div>` : ''}
                     `;
 
@@ -1439,7 +1440,6 @@
             function saveDayData() {
                 const key = getDateKey(currentDate);
                 DayFlowDB.putDaily(key, dayData);
-                updateProgressBar();
             }
 
             // 주간 목표 IndexedDB 저장하기
@@ -1477,7 +1477,7 @@
                 lucide.createIcons();
             }
 
-            // 공용 목표 리스트 렌더러 (달력 상단 카드용 - 태블릿·노트북 한 줄에 2개씩 표시)
+            // 공용 목표 리스트 렌더러 (달력 상단 카드용 - 완료 시 취소선 없이 색상만 변경)
             function renderGoalListInto(goalsArray, opts) {
                 const { listEl, emptyEl, badgeEl, badgeText, save, toastEdited, toastDeleted } = opts;
                 if (!listEl || !emptyEl) return;
@@ -1503,7 +1503,7 @@
                     li.innerHTML = `
                         <div class="flex items-center gap-2 min-w-0 flex-1">
                             <input type="checkbox" ${goal.completed ? 'checked' : ''} class="top-goal-cb w-3.5 h-3.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer shrink-0">
-                            <span class="top-goal-text text-xs truncate cursor-pointer ${goal.completed ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}" title="클릭하여 수정">
+                            <span class="top-goal-text text-xs truncate cursor-pointer ${goal.completed ? 'text-slate-400 font-normal' : 'text-slate-700 font-medium'}" title="클릭하여 수정">
                                 ${escapeHtml(goal.text)}
                             </span>
                         </div>
@@ -1572,6 +1572,18 @@
 
                     listEl.appendChild(li);
                 });
+            }
+
+            // Top 3 슬롯에 연결된 할 일 항목 찾기
+            function findLinkedTodoForSlot(slot) {
+                if (!slot) return null;
+                if (slot.todoId) {
+                    const byId = dayData.todos.find(t => t.id === slot.todoId);
+                    if (byId) return byId;
+                }
+                const trimmed = (slot.text || '').trim();
+                if (!trimmed) return null;
+                return dayData.todos.find(t => (t.text || '').trim() === trimmed) || null;
             }
 
             // 할 일 항목을 오늘의 핵심 목표 Top 3에 추가
@@ -1722,7 +1734,6 @@
                 renderAllGoalViews();
                 renderTodos();
                 renderPrioritiesAndMemo();
-                updateProgressBar();
                 updateCurrentTimeIndicator();
                 lucide.createIcons();
             }
@@ -1841,7 +1852,7 @@
                                 const dotClass = isWork ? 'bg-indigo-500' : 'bg-emerald-500';
 
                                 const pillEl = document.createElement('div');
-                                pillEl.className = `week-schedule-pill px-1.5 py-0.5 rounded-md border text-[10px] leading-tight transition-colors ${pillClass} ${item.completed ? 'opacity-55 line-through' : ''}`;
+                                pillEl.className = `week-schedule-pill px-1.5 py-0.5 rounded-md border text-[10px] leading-tight transition-colors ${pillClass} ${item.completed ? 'opacity-60 text-slate-500' : ''}`;
                                 pillEl.innerHTML = `
                                     <div class="flex items-center gap-1 font-bold text-[9px] opacity-80">
                                         <span class="w-1.5 h-1.5 rounded-full ${dotClass} shrink-0"></span>
@@ -1951,7 +1962,7 @@
                             : 'bg-emerald-50 text-emerald-800 border-emerald-200/80 hover:bg-emerald-100/80';
 
                         const pillEl = document.createElement('div');
-                        pillEl.className = `month-schedule-pill px-1 py-0.5 rounded border text-[9.5px] leading-tight truncate font-medium transition-colors ${badgeStyle} ${item.completed ? 'opacity-50 line-through' : ''}`;
+                        pillEl.className = `month-schedule-pill px-1 py-0.5 rounded border text-[9.5px] leading-tight truncate font-medium transition-colors ${badgeStyle} ${item.completed ? 'opacity-60 text-slate-500' : ''}`;
                         pillEl.innerHTML = `<span class="font-bold">${item.start}</span> ${escapeHtml(item.title)}`;
                         bindCalendarScheduleItemEvents(pillEl, item, cellDate, key);
                         itemsContainer.appendChild(pillEl);
@@ -2061,7 +2072,7 @@
                                 </span>
                                 <span class="text-[10.5px] font-semibold text-slate-500">${item.start}~${item.end}</span>
                             </div>
-                            <div class="font-semibold text-slate-800 truncate mt-1 ${item.completed ? 'line-through text-slate-400' : ''}">
+                            <div class="font-semibold truncate mt-1 ${item.completed ? 'text-slate-400 font-normal' : 'text-slate-800'}">
                                 ${escapeHtml(item.title)}
                             </div>
                         </div>
@@ -2115,7 +2126,7 @@
                 }));
             }
 
-            // 타임라인 일정 렌더링 (1시간 = 32px)
+            // 타임라인 일정 렌더링 (1시간 = 32px, 완료 시 취소선 없이 색상만 변경)
             function renderTimeline() {
                 scheduleBlocksContainer.innerHTML = '';
 
@@ -2142,10 +2153,10 @@
                     const isWork = item.category === 'work';
                     const colorClasses = isWork
                         ? (item.completed
-                            ? 'bg-indigo-50/70 border-indigo-300 text-indigo-900/60'
+                            ? 'bg-indigo-50/55 border-indigo-300 text-indigo-900/55'
                             : 'bg-indigo-50/95 border-indigo-500 text-indigo-950 hover:bg-indigo-100/90')
                         : (item.completed
-                            ? 'bg-emerald-50/70 border-emerald-300 text-emerald-900/60'
+                            ? 'bg-emerald-50/55 border-emerald-300 text-emerald-900/55'
                             : 'bg-emerald-50/95 border-emerald-500 text-emerald-950 hover:bg-emerald-100/90');
 
                     const badgeColor = isWork ? 'bg-indigo-600 text-white' : 'bg-emerald-600 text-white';
@@ -2169,7 +2180,7 @@
                                 }" title="완료 상태 변경">
                                     ${item.completed ? '<i data-lucide="check" class="w-2.5 h-2.5 stroke-[3]"></i>' : ''}
                                 </button>
-                                <span class="font-bold text-[11px] truncate ${item.completed ? 'line-through opacity-70' : ''}">
+                                <span class="font-bold text-[11px] truncate ${item.completed ? 'opacity-65 font-semibold' : ''}">
                                     ${escapeHtml(item.title)}
                                 </span>
                             </div>
@@ -2197,7 +2208,7 @@
                 });
             }
 
-            // 투두 리스트 렌더링 (인라인 수정 및 Top 3 연동 포함)
+            // 투두 리스트 렌더링 (완료 시 취소선 없이 글씨 색만 변경, Top 3 완료 상태 연동)
             function renderTodos() {
                 todoList.innerHTML = '';
 
@@ -2240,7 +2251,7 @@
                             }">
                                 ${isWork ? '업무' : '개인'}
                             </span>
-                            <span class="todo-text text-xs truncate ${todo.completed ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">
+                            <span class="todo-text text-xs truncate ${todo.completed ? 'text-slate-400 font-normal' : 'text-slate-700 font-medium'}">
                                 ${escapeHtml(todo.text)}
                             </span>
                         </div>
@@ -2262,11 +2273,12 @@
                         </div>
                     `;
 
-                    // 완료 토글
+                    // 완료 토글 (연결된 Top 3 완료 상태도 함께 갱신)
                     li.querySelector('.todo-checkbox').addEventListener('change', () => {
                         todo.completed = !todo.completed;
                         saveDayData();
                         renderTodos();
+                        renderPrioritiesAndMemo();
                         lucide.createIcons();
                     });
 
@@ -2339,20 +2351,49 @@
                 });
             }
 
-            // 핵심 목표(읽기 전용) & 메모 렌더링
+            // 핵심 목표(연결된 할 일 완료 상태 동기화 · 취소선 없이 글씨 색만 변경) & 메모 렌더링
             function renderPrioritiesAndMemo() {
                 priorityDisplays.forEach((el, idx) => {
                     const slot = normalizePrioritySlot(dayData.priorities?.[idx]);
                     const val = (slot.text || '').trim();
                     const clearBtn = clearPriorityBtns[idx];
+                    const rowEl = priorityRows[idx];
+                    const badgeEl = priorityBadges[idx];
+                    const linkedTodo = val ? findLinkedTodoForSlot(slot) : null;
+                    const isLinkedCompleted = Boolean(linkedTodo && linkedTodo.completed);
 
+                    if (rowEl) {
+                        rowEl.classList.remove('bg-slate-50/90', 'border-slate-200/90', 'bg-slate-100/70', 'border-slate-200/70');
+                        if (isLinkedCompleted) {
+                            rowEl.classList.add('bg-slate-100/70', 'border-slate-200/70');
+                        } else {
+                            rowEl.classList.add('bg-slate-50/90', 'border-slate-200/90');
+                        }
+                        rowEl.classList.toggle('cursor-pointer', Boolean(linkedTodo));
+                        rowEl.title = linkedTodo
+                            ? (isLinkedCompleted ? '연결된 할 일 완료됨 (클릭하여 완료 해제)' : '클릭하여 연결된 할 일 완료 처리')
+                            : '';
+                    }
+
+                    if (badgeEl) {
+                        badgeEl.classList.remove('bg-indigo-100', 'text-indigo-700', 'bg-emerald-100', 'text-emerald-700');
+                        if (isLinkedCompleted) {
+                            badgeEl.classList.add('bg-emerald-100', 'text-emerald-700');
+                        } else {
+                            badgeEl.classList.add('bg-indigo-100', 'text-indigo-700');
+                        }
+                    }
+
+                    el.classList.remove('text-slate-400', 'text-slate-700', 'font-normal', 'font-medium');
                     if (val) {
                         el.textContent = val;
-                        el.classList.remove('text-slate-400', 'font-normal');
-                        el.classList.add('text-slate-700', 'font-medium');
+                        if (isLinkedCompleted) {
+                            el.classList.add('text-slate-400', 'font-normal');
+                        } else {
+                            el.classList.add('text-slate-700', 'font-medium');
+                        }
                     } else {
                         el.textContent = '할 일 목록에서 + 버튼으로 추가하세요';
-                        el.classList.remove('text-slate-700', 'font-medium');
                         el.classList.add('text-slate-400', 'font-normal');
                     }
 
@@ -2361,21 +2402,6 @@
                     }
                 });
                 dailyMemo.value = dayData.memo || '';
-            }
-
-            // 상단 달성률 프로그레스 바 계산 및 업데이트
-            function updateProgressBar() {
-                if (!progressBar) return;
-                const relevantSchedules = dayData.schedules.filter(s => currentFilter === 'all' || s.category === currentFilter);
-                const relevantTodos = dayData.todos.filter(t => currentFilter === 'all' || t.category === currentFilter);
-
-                const totalCount = relevantSchedules.length + relevantTodos.length;
-                const completedCount =
-                    relevantSchedules.filter(s => s.completed).length +
-                    relevantTodos.filter(t => t.completed).length;
-
-                const percent = totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100);
-                progressBar.style.width = `${percent}%`;
             }
 
             // 현재 시간 빨간선 위치 업데이트
@@ -2887,9 +2913,26 @@
                 lucide.createIcons();
             });
 
+            // 핵심 목표 슬롯 클릭 시 연결된 할 일 완료 상태 토글
+            priorityRows.forEach((rowEl, idx) => {
+                rowEl.addEventListener('click', () => {
+                    const slot = normalizePrioritySlot(dayData.priorities?.[idx]);
+                    const linkedTodo = findLinkedTodoForSlot(slot);
+                    if (!linkedTodo) return;
+
+                    linkedTodo.completed = !linkedTodo.completed;
+                    saveDayData();
+                    renderTodos();
+                    renderPrioritiesAndMemo();
+                    lucide.createIcons();
+                    showToast(linkedTodo.completed ? '핵심 목표와 연결된 할 일을 완료 처리했습니다.' : '핵심 목표와 연결된 할 일 완료를 해제했습니다.');
+                });
+            });
+
             // 핵심 목표 개별 삭제 버튼
             clearPriorityBtns.forEach((btn, idx) => {
-                btn.addEventListener('click', () => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
                     if (!Array.isArray(dayData.priorities)) dayData.priorities = [];
                     dayData.priorities[idx] = { text: '', todoId: null };
                     saveDayData();
@@ -2921,3 +2964,4 @@
     </script>
 </body>
 </html>
+```[cite: 1, 7]
