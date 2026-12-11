@@ -87,19 +87,31 @@
                     </button>
                 </div>
 
-                <!-- 우측 컨트롤: 필터 탭 & 백업 버튼 -->
-                <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
-                    <!-- 카테고리 필터 -->
-                    <div class="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="tablist">
-                        <button data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-800 shadow-2xs transition-all">
-                            전체
-                        </button>
-                        <button data-filter="work" class="filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all">
-                            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>업무
-                        </button>
-                        <button data-filter="personal" class="filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-emerald-600 flex items-center gap-1 transition-all">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>개인
-                        </button>
+                <!-- 우측 컨트롤: 필터 탭, 모바일 일정/상세 전환 버튼 & 백업 버튼 -->
+                <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <!-- 카테고리 필터 -->
+                        <div class="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="tablist">
+                            <button data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-800 shadow-2xs transition-all">
+                                전체
+                            </button>
+                            <button data-filter="work" class="filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all">
+                                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>업무
+                            </button>
+                            <button data-filter="personal" class="filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-emerald-600 flex items-center gap-1 transition-all">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>개인
+                            </button>
+                        </div>
+
+                        <!-- 모바일 전용 화면 전환 버튼 (일정 / 상세) -->
+                        <div class="flex lg:hidden bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="tablist">
+                            <button type="button" data-mobile-pane="manage" class="mobile-pane-btn px-3 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition-all">
+                                일정
+                            </button>
+                            <button type="button" data-mobile-pane="detail" class="mobile-pane-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
+                                상세
+                            </button>
+                        </div>
                     </div>
 
                     <!-- JSON 데이터 백업/복원 컨트롤 -->
@@ -118,12 +130,12 @@
         </div>
     </header>
 
-    <!-- 메인 컨텐츠 영역: 모바일은 핵심 목표 -> 할 일 -> 회고 -> 일간/주간/월간 달력 순, 데스크톱은 좌 60% : 우 40% -->
+    <!-- 메인 컨텐츠 영역: 모바일은 '일정'(목표·할일·회고) / '상세'(일간·주간·월간 달력) 전환, 데스크톱은 좌 60% : 우 40% -->
     <main class="flex-1 w-full max-w-none px-4 sm:px-6 py-4">
         <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,6fr)_minmax(0,4fr)] gap-4 items-start">
 
-            <!-- 달력 / 타임라인 영역 (모바일 4번째, 데스크톱 좌측 60%) -->
-            <div class="min-w-0 flex flex-col gap-4 order-4 lg:order-1">
+            <!-- 달력 / 타임라인 영역 (모바일: '상세' 버튼 선택 시 표시 / 기본 숨김, 데스크톱 좌측 60%) -->
+            <div id="calendar-pane-wrapper" class="min-w-0 hidden lg:flex flex-col gap-4 order-2 lg:order-1">
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
                     <!-- 상단 뷰 모드 전환 & 일정 추가 헤더 -->
                     <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5 bg-white">
@@ -252,11 +264,11 @@
                 </section>
             </div>
 
-            <!-- 목표 · 할 일 · 회고 메모 영역 (모바일 1~3번째 순서, 데스크톱 우측 40%) -->
-            <div class="flex flex-col gap-4 min-w-0 contents lg:flex lg:order-2">
+            <!-- 목표 · 할 일 · 회고 메모 영역 (모바일: '일정' 버튼 선택 시 표시 / 기본 표시, 데스크톱 우측 40%) -->
+            <div id="management-pane-wrapper" class="flex flex-col gap-4 min-w-0 order-1 lg:order-2">
 
                 <!-- 1. 오늘의 핵심 목표 (Top 3 Priorities - 할 일 완료 상태 연동) -->
-                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 order-1">
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
                     <div class="flex items-center justify-between mb-2.5">
                         <div class="flex items-center gap-2">
                             <div class="p-1.5 rounded-lg bg-amber-50 text-amber-500">
@@ -296,8 +308,8 @@
                     </div>
                 </section>
 
-                <!-- 2. 할 일 목록 (To-Do List - 모바일 2번째) -->
-                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 order-2">
+                <!-- 2. 할 일 목록 (To-Do List) -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
                     <div class="flex items-center justify-between mb-2.5">
                         <div class="flex items-center gap-2">
                             <div class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
@@ -332,8 +344,8 @@
                     </div>
                 </section>
 
-                <!-- 3. 하루 회고 및 자유 메모장 (모바일 3번째) -->
-                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 order-3">
+                <!-- 3. 하루 회고 및 자유 메모장 -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
                     <div class="flex items-center justify-between mb-2">
                         <div class="flex items-center gap-2">
                             <div class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
@@ -593,7 +605,7 @@
             const LEGACY_WEEKLY_PREFIX = 'dayflow_weekly_';
             const INIT_FLAG_KEY = 'dayflow_idb_initialized_v2';
 
-            // 인메모리 캐시 (동기적 빠른 달력/요약 렌더링 및 비동기 IndexedDB 영구 반영)
+            // 인메모리 캐시
             const dailyCache = new Map();
             const weeklyCache = new Map();
             const monthlyCache = new Map();
@@ -795,6 +807,7 @@
             let currentDate = new Date();
             let currentView = 'day'; // 'day' | 'week' | 'month'
             let currentFilter = 'all'; // 'all' | 'work' | 'personal'
+            let mobilePane = 'manage'; // 'manage'(일정: 목표·할일·회고) | 'detail'(상세: 일간·주간·월간 달력)
             let dayData = normalizeDayData({});
             let weeklyGoals = []; // [{ id, text, completed }]
             let monthlyGoals = []; // [{ id, text, completed }]
@@ -808,6 +821,9 @@
             const nextPeriodBtn = document.getElementById('next-period-btn');
             const todayBtn = document.getElementById('today-btn');
             const filterBtns = document.querySelectorAll('.filter-btn');
+            const mobilePaneBtns = document.querySelectorAll('.mobile-pane-btn');
+            const calendarPaneWrapper = document.getElementById('calendar-pane-wrapper');
+            const managementPaneWrapper = document.getElementById('management-pane-wrapper');
             const viewModeBtns = document.querySelectorAll('.view-mode-btn');
             const selectedDatePill = document.getElementById('selected-date-pill');
             const exportJsonBtn = document.getElementById('export-json-btn');
@@ -904,6 +920,35 @@
             const overviewModal = document.getElementById('overview-modal');
             const openOverviewModalBtn = document.getElementById('open-overview-modal-btn');
             const closeOverviewModalBtn = document.getElementById('close-overview-modal-btn');
+
+            // 모바일 화면 전환(일정 / 상세) 상태 적용 (데스크톱 lg 이상에서는 양쪽 모두 항상 표시)
+            function setMobilePane(pane) {
+                mobilePane = pane === 'detail' ? 'detail' : 'manage';
+
+                mobilePaneBtns.forEach(btn => {
+                    const isActive = btn.dataset.mobilePane === mobilePane;
+                    if (isActive) {
+                        btn.classList.add('bg-indigo-600', 'text-white', 'font-bold', 'shadow-2xs');
+                        btn.classList.remove('text-slate-600', 'font-semibold');
+                    } else {
+                        btn.classList.remove('bg-indigo-600', 'text-white', 'font-bold', 'shadow-2xs');
+                        btn.classList.add('text-slate-600', 'font-semibold');
+                    }
+                });
+
+                if (mobilePane === 'detail') {
+                    managementPaneWrapper.classList.add('hidden', 'lg:flex');
+                    managementPaneWrapper.classList.remove('flex');
+                    calendarPaneWrapper.classList.remove('hidden');
+                    calendarPaneWrapper.classList.add('flex');
+                    updateCurrentTimeIndicator();
+                } else {
+                    calendarPaneWrapper.classList.add('hidden', 'lg:flex');
+                    calendarPaneWrapper.classList.remove('flex');
+                    managementPaneWrapper.classList.remove('hidden');
+                    managementPaneWrapper.classList.add('flex');
+                }
+            }
 
             // 호버 툴팁 위치 계산 및 표시/숨김
             function positionHoverTooltip(clientX, clientY) {
@@ -1095,7 +1140,6 @@
                     const movedIds = new Set(uncompleted.map(t => t.id));
                     const movedTexts = new Set(uncompleted.map(t => (t.text || '').trim()));
 
-                    // 이전 날짜에 이월된 할 일과 연결된 Top 3 항목이 남아있으면 함께 정리
                     srcData.todos = completedOnly;
                     srcData.priorities = srcData.priorities.map(slot => {
                         const norm = normalizePrioritySlot(slot);
@@ -1106,7 +1150,6 @@
                     });
                     await DayFlowDB.putDaily(dateKey, srcData);
 
-                    // 다음 날로 미완료 항목 이월
                     const nextKey = getNextDateKey(dateKey);
                     const nextData = normalizeDayData(dailyCache.get(nextKey) || {});
                     const existingIds = new Set(nextData.todos.map(t => t.id));
@@ -1186,7 +1229,7 @@
                 }
             }
 
-            // 유틸리티 함수: 특정 날짜의 데이터 읽기 (IndexedDB 캐시 기반 동기 조회)
+            // 유틸리티 함수: 특정 날짜의 데이터 읽기
             function readDayDataByKey(dateKey) {
                 if (dailyCache.has(dateKey)) {
                     return dailyCache.get(dateKey);
@@ -1221,7 +1264,7 @@
                 return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
             }
 
-            // 유틸리티 함수: 한국어 주차 라벨 (예: "12월 2주차 (W50)")
+            // 유틸리티 함수: 한국어 주차 라벨
             function getWeekDisplayLabel(date) {
                 const isoKey = getISOWeekKey(date);
                 const weekCode = isoKey.split('-')[1];
@@ -1235,7 +1278,7 @@
                 return `${month}월 ${weekOfMonth}주차 (${weekCode})`;
             }
 
-            // 유틸리티 함수: 한국어 월간 라벨 (예: "2026년 12월")
+            // 유틸리티 함수: 한국어 월간 라벨
             function getMonthDisplayLabel(date) {
                 return `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
             }
@@ -1297,7 +1340,6 @@
                 const initialized = await DayFlowDB.getMeta(INIT_FLAG_KEY);
                 if (initialized) return;
 
-                // 1) 기존 localStorage 데이터가 있으면 먼저 IndexedDB로 마이그레이션
                 const migratedDaily = {};
                 const migratedWeekly = {};
                 let hasLegacyData = false;
@@ -1325,7 +1367,6 @@
                     return;
                 }
 
-                // 2) 신규 사용자인 경우 오늘 + 이번 주 + 이번 달 + 주변 날짜 샘플 데이터 생성
                 const today = new Date();
                 const todayKey = getDateKey(today);
                 const weekKey = getISOWeekKey(today);
@@ -1518,7 +1559,7 @@
                 lucide.createIcons();
             }
 
-            // 공용 목표 리스트 렌더러 (달력 상단 카드용 - 완료 시 취소선 없이 색상만 변경)
+            // 공용 목표 리스트 렌더러
             function renderGoalListInto(goalsArray, opts) {
                 const { listEl, emptyEl, badgeEl, badgeText, save, toastEdited, toastDeleted } = opts;
                 if (!listEl || !emptyEl) return;
@@ -1638,7 +1679,6 @@
                     normalizePrioritySlot(dayData.priorities?.[2])
                 ];
 
-                // 이미 같은 todoId 또는 동일 텍스트가 등록되어 있는지 확인
                 const existingIdx = dayData.priorities.findIndex(
                     p => (todo.id && p.todoId === todo.id) || (p.text || '').trim() === trimmed
                 );
@@ -1651,7 +1691,6 @@
                     return;
                 }
 
-                // 빈 슬롯 탐색
                 const emptyIdx = dayData.priorities.findIndex(p => !(p.text || '').trim());
                 if (emptyIdx === -1) {
                     showToast('핵심 목표 Top 3가 모두 채워져 있습니다.');
@@ -1704,7 +1743,6 @@
 
             // 시간 눈금 및 모달 셀렉트 박스 초기화
             function initTimeControls() {
-                // 좌측 눈금 (06:00 ~ 23:00, 1시간 = 32px)
                 timeLabelsContainer.innerHTML = '';
                 for (let h = START_HOUR; h < END_HOUR; h++) {
                     const labelDiv = document.createElement('div');
@@ -1713,7 +1751,6 @@
                     timeLabelsContainer.appendChild(labelDiv);
                 }
 
-                // 모달 시간 옵션 (30분 단위: 06:00 ~ 23:30)
                 scheduleStartSelect.innerHTML = '';
                 scheduleEndSelect.innerHTML = '';
                 for (let h = START_HOUR; h <= 23; h++) {
@@ -1725,7 +1762,6 @@
                         scheduleEndSelect.add(opt2);
                     }
                 }
-                // 종료 시간 마지막 옵션 23:59 추가
                 scheduleEndSelect.add(new Option('23:59', '23:59'));
             }
 
@@ -1734,7 +1770,6 @@
                 hideCalendarTooltip();
                 hideMoreSchedulesTooltip();
 
-                // 헤더 날짜 & 데이트피커 값 업데이트
                 if (currentView === 'day') {
                     currentDateText.textContent = formatKoreanDate(currentDate);
                 } else if (currentView === 'week') {
@@ -1758,7 +1793,6 @@
                     todayBtn.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
                 }
 
-                // 활성 뷰 표시 전환
                 dayViewContainer.classList.toggle('hidden', currentView !== 'day');
                 weekViewContainer.classList.toggle('hidden', currentView !== 'week');
                 monthViewContainer.classList.toggle('hidden', currentView !== 'month');
@@ -1816,7 +1850,6 @@
                     const weekLabel = getWeekDisplayLabel(anchor);
                     const rangeStr = `${weekDays[0].getMonth() + 1}/${weekDays[0].getDate()} ~ ${weekDays[6].getMonth() + 1}/${weekDays[6].getDate()}`;
 
-                    // 해당 주 전체 일정 건수 집계
                     let weekScheduleCount = 0;
                     weekDays.forEach(d => {
                         const dData = readDayDataByKey(getDateKey(d));
@@ -1826,7 +1859,6 @@
                     const weekBlock = document.createElement('div');
                     weekBlock.className = `rounded-2xl border p-2.5 transition-all ${cfg.sectionStyle}`;
 
-                    // 주차 헤더
                     const headerHtml = `
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-200/70">
                             <div class="flex items-center gap-2">
@@ -1961,7 +1993,7 @@
                     const key = getDateKey(cellDate);
                     const isSelected = key === selectedKey;
                     const isTodayDate = isToday(cellDate);
-                    const weekday = cellIdx % 7; // 5:토, 6:일
+                    const weekday = cellIdx % 7;
 
                     const data = readDayDataByKey(key);
                     const schedules = data.schedules
@@ -2041,7 +2073,6 @@
                 overviewWeekTitle.textContent = `그 주의 일정 (${weekCode})`;
                 overviewMonthTitle.textContent = `그 달의 일정 (${monthNum}월)`;
 
-                // 1) 그날의 일정
                 const daySchedules = dayData.schedules
                     .filter(s => currentFilter === 'all' || s.category === currentFilter)
                     .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
@@ -2049,7 +2080,6 @@
                 overviewDayCount.textContent = `${daySchedules.length}건`;
                 renderOverviewList(overviewDayList, daySchedules.map(s => ({ ...s, dateKey: selectedKey, dateObj: currentDate })), false);
 
-                // 2) 그 주의 일정 (월~일)
                 const weekDays = getWeekDays(currentDate);
                 const weekSchedules = [];
                 weekDays.forEach(d => {
@@ -2064,7 +2094,6 @@
                 overviewWeekCount.textContent = `${weekSchedules.length}건`;
                 renderOverviewList(overviewWeekList, weekSchedules, true);
 
-                // 3) 그 달의 일정 (1일 ~ 말일)
                 const year = currentDate.getFullYear();
                 const month = currentDate.getMonth();
                 const lastDayNum = new Date(year, month + 1, 0).getDate();
@@ -2132,7 +2161,7 @@
                 });
             }
 
-            // 겹치는 일정 레이아웃 계산 (좌우 분할)
+            // 겹치는 일정 레이아웃 계산
             function computeScheduleLayout(schedules) {
                 const sorted = [...schedules].sort((a, b) => {
                     const startDiff = timeToMinutes(a.start) - timeToMinutes(b.start);
@@ -2166,11 +2195,10 @@
                 }));
             }
 
-            // 타임라인 일정 렌더링 (1시간 = 32px, 완료 시 취소선 없이 색상만 변경)
+            // 타임라인 일정 렌더링
             function renderTimeline() {
                 scheduleBlocksContainer.innerHTML = '';
 
-                // 필터 적용
                 const filteredSchedules = dayData.schedules.filter(s => {
                     if (currentFilter === 'all') return true;
                     return s.category === currentFilter;
@@ -2231,14 +2259,12 @@
                         ${showNote ? `<p class="text-[10px] opacity-75 truncate mt-0.5 pl-5">${escapeHtml(item.note)}</p>` : ''}
                     `;
 
-                    // 체크박스 클릭 이벤트 (완료 토글)
                     const checkBtn = block.querySelector('.toggle-schedule-check');
                     checkBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
                         toggleScheduleComplete(item.id);
                     });
 
-                    // 블록 클릭 이벤트 (수정 모달 열기)
                     block.addEventListener('click', (e) => {
                         e.stopPropagation();
                         openEditModal(item, null, false);
@@ -2248,7 +2274,7 @@
                 });
             }
 
-            // 투두 리스트 렌더링 (완료 시 취소선 없이 글씨 색만 변경, Top 3 완료 상태 연동)
+            // 투두 리스트 렌더링
             function renderTodos() {
                 todoList.innerHTML = '';
 
@@ -2257,7 +2283,6 @@
                     return t.category === currentFilter;
                 });
 
-                // 정렬: 미완료 우선 -> 중요(별표) 우선
                 const sortedTodos = [...filteredTodos].sort((a, b) => {
                     if (a.completed !== b.completed) return a.completed ? 1 : -1;
                     if (a.important !== b.important) return a.important ? -1 : 1;
@@ -2310,7 +2335,6 @@
                         </div>
                     `;
 
-                    // 완료 토글 (연결된 Top 3 완료 상태도 함께 갱신)
                     li.querySelector('.todo-checkbox').addEventListener('change', () => {
                         todo.completed = !todo.completed;
                         saveDayData();
@@ -2319,7 +2343,6 @@
                         lucide.createIcons();
                     });
 
-                    // 인라인 수정 (수정 시 Top 3 연동 항목도 함께 갱신)
                     li.querySelector('.edit-todo-btn').addEventListener('click', () => {
                         const textEl = li.querySelector('.todo-text');
                         if (!textEl) return;
@@ -2360,7 +2383,6 @@
                         });
                     });
 
-                    // 중요 별표 토글
                     li.querySelector('.star-btn').addEventListener('click', () => {
                         todo.important = !todo.important;
                         saveDayData();
@@ -2368,12 +2390,10 @@
                         lucide.createIcons();
                     });
 
-                    // 오늘의 핵심 목표 Top 3에 추가
                     li.querySelector('.add-top3-btn').addEventListener('click', () => {
                         addTodoToTop3(todo);
                     });
 
-                    // 삭제
                     li.querySelector('.delete-todo-btn').addEventListener('click', () => {
                         const prevText = todo.text;
                         dayData.todos = dayData.todos.filter(t => t.id !== todo.id);
@@ -2388,7 +2408,7 @@
                 });
             }
 
-            // 핵심 목표(연결된 할 일 완료 상태 동기화 · 취소선 없이 글씨 색만 변경) & 메모 렌더링
+            // 핵심 목표 & 메모 렌더링
             function renderPrioritiesAndMemo() {
                 priorityDisplays.forEach((el, idx) => {
                     const slot = normalizePrioritySlot(dayData.priorities?.[idx]);
@@ -2495,7 +2515,6 @@
                 scheduleEndSelect.value = defaultEnd;
                 syncAllDayButtonState();
 
-                // 현재 필터가 개인이면 개인 기본 선택
                 const defaultCat = currentFilter === 'personal' ? 'personal' : 'work';
                 document.querySelector(`input[name="schedule-category"][value="${defaultCat}"]`).checked = true;
 
@@ -2575,6 +2594,13 @@
 
             // ================= 이벤트 리스너 등록 =================
 
+            // 모바일 전용 일정/상세 전환 버튼
+            mobilePaneBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setMobilePane(btn.dataset.mobilePane);
+                });
+            });
+
             closeMoreTooltipBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 hideMoreSchedulesTooltip();
@@ -2597,7 +2623,7 @@
             scheduleStartSelect.addEventListener('change', syncAllDayButtonState);
             scheduleEndSelect.addEventListener('change', syncAllDayButtonState);
 
-            // 기간 버튼 토글 (시작~종료 날짜 입력 전환)
+            // 기간 버튼 토글
             toggleRangeBtn.addEventListener('click', () => {
                 if (!isDateRangeMode) {
                     const startVal = scheduleDateInput.value || getDateKey(currentDate);
@@ -2694,7 +2720,7 @@
                 showToast('월간 목표가 추가되었습니다.');
             });
 
-            // JSON 백업 (내보내기 - IndexedDB 전체 데이터 추출)
+            // JSON 백업
             exportJsonBtn.addEventListener('click', async () => {
                 const [allDaily, allWeekly, allMonthly] = await Promise.all([
                     DayFlowDB.getAllFromStore(STORE_DAILY),
@@ -2724,7 +2750,7 @@
                 showToast('전체 데이터가 백업되었습니다.');
             });
 
-            // JSON 복원 (가져오기 - IndexedDB에 일괄 저장)
+            // JSON 복원
             importJsonInput.addEventListener('change', (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
@@ -2788,7 +2814,7 @@
                 }
             });
 
-            // 타임라인 빈 영역 클릭 시 해당 시간대로 새 일정 추가 모달 열기
+            // 타임라인 빈 영역 클릭 시 새 일정 추가
             timelineCanvas.addEventListener('click', (e) => {
                 if (e.target !== timelineCanvas && e.target !== scheduleBlocksContainer) return;
                 const rect = timelineCanvas.getBoundingClientRect();
@@ -2800,7 +2826,7 @@
                 openAddModal(minutesToTime(clampedStartMins), minutesToTime(endMins));
             });
 
-            // 일정 저장 (추가 및 수정 - 단일 날짜 또는 시작~종료 기간 반영)
+            // 일정 저장
             scheduleForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const id = scheduleIdInput.value;
@@ -2847,7 +2873,6 @@
                 const isMultiDay = targetKeys.length > 1;
                 const newGroupId = isMultiDay ? (existingGroupId || ('grp-' + Date.now())) : null;
 
-                // 기존 수정 대상(단일 또는 기존 groupId 전체) 제거
                 if (id) {
                     if (existingGroupId) {
                         const prevGroupKeys = findGroupDateKeys(existingGroupId);
@@ -2863,7 +2888,6 @@
                     }
                 }
 
-                // 대상 날짜들(1일 또는 시작~종료 전체)에 일정 저장
                 for (let i = 0; i < targetKeys.length; i++) {
                     const k = targetKeys[i];
                     const dData = normalizeDayData(readDayDataByKey(k));
@@ -2890,7 +2914,6 @@
                         : (isMultiDay ? `기간(${startDateKey} ~ ${endDateKey}) 일정이 추가되었습니다.` : '새 일정이 추가되었습니다.')
                 );
 
-                // 저장한 시작 날짜로 선택 포커스 동기화
                 currentDate = parseDateKey(startDateKey);
                 await loadDayData(currentDate);
                 closeModal(true);
@@ -2900,7 +2923,7 @@
                 }
             });
 
-            // 일정 삭제 (기간 연결 일정이면 기간 전체 삭제)
+            // 일정 삭제
             deleteScheduleBtn.addEventListener('click', async () => {
                 const id = scheduleIdInput.value;
                 const existingGroupId = scheduleGroupIdInput.value;
@@ -2988,7 +3011,8 @@
                 }, 400);
             });
 
-            // 초기화 실행 (미완료 할 일 자동 이월 포함)
+            // 초기화 실행 (모바일 기본 화면: '일정' 관리 창, 미완료 할 일 자동 이월 포함)
+            setMobilePane('manage');
             initTimeControls();
             await initializeDatabaseAndSampleData();
             const movedTodosCount = await carryOverUncompletedTodos(new Date());
