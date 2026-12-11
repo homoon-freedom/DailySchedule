@@ -376,12 +376,31 @@
 
             <form id="schedule-form" class="p-5 space-y-3.5">
                 <input type="hidden" id="schedule-id">
+                <input type="hidden" id="schedule-group-id">
+                <input type="hidden" id="schedule-original-date">
                 <input type="hidden" id="schedule-target-date">
 
-                <!-- 대상 날짜 표시/변경 -->
+                <!-- 대상 날짜 및 기간 토글 -->
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">일정 날짜</label>
-                    <input type="date" id="schedule-date-input" required class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500">
+                    <div class="flex items-center justify-between mb-1">
+                        <label id="schedule-date-label" class="block text-[11px] font-bold text-slate-700">일정 날짜</label>
+                        <button type="button" id="toggle-range-btn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 transition-all">
+                            <i data-lucide="calendar-range" class="w-3 h-3"></i>
+                            <span>기간</span>
+                        </button>
+                    </div>
+
+                    <!-- 단일 날짜 입력 -->
+                    <div id="single-date-wrapper">
+                        <input type="date" id="schedule-date-input" required class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500">
+                    </div>
+
+                    <!-- 시작 ~ 종료 기간 입력 -->
+                    <div id="range-date-wrapper" class="hidden grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
+                        <input type="date" id="schedule-start-date-input" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500" title="시작 날짜">
+                        <span class="text-xs font-bold text-slate-400">~</span>
+                        <input type="date" id="schedule-end-date-input" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500" title="종료 날짜">
+                    </div>
                 </div>
 
                 <!-- 제목 -->
@@ -728,6 +747,7 @@
             let dayData = normalizeDayData({});
             let weeklyGoals = []; // [{ id, text, completed }]
             let returnToOverviewAfterEdit = false;
+            let isDateRangeMode = false;
 
             // DOM 요소 참조
             const currentDateText = document.getElementById('current-date-text');
@@ -792,7 +812,15 @@
             const modalTitle = document.getElementById('modal-title');
             const scheduleForm = document.getElementById('schedule-form');
             const scheduleIdInput = document.getElementById('schedule-id');
+            const scheduleGroupIdInput = document.getElementById('schedule-group-id');
+            const scheduleOriginalDateInput = document.getElementById('schedule-original-date');
+            const scheduleDateLabel = document.getElementById('schedule-date-label');
+            const toggleRangeBtn = document.getElementById('toggle-range-btn');
+            const singleDateWrapper = document.getElementById('single-date-wrapper');
+            const rangeDateWrapper = document.getElementById('range-date-wrapper');
             const scheduleDateInput = document.getElementById('schedule-date-input');
+            const scheduleStartDateInput = document.getElementById('schedule-start-date-input');
+            const scheduleEndDateInput = document.getElementById('schedule-end-date-input');
             const scheduleTitleInput = document.getElementById('schedule-title');
             const scheduleStartSelect = document.getElementById('schedule-start');
             const scheduleEndSelect = document.getElementById('schedule-end');
@@ -814,6 +842,74 @@
                 const m = String(date.getMonth() + 1).padStart(2, '0');
                 const d = String(date.getDate()).padStart(2, '0');
                 return `${y}-${m}-${d}`;
+            }
+
+            // 유틸리티 함수: YYYY-MM-DD 문자열 -> Date 객체
+            function parseDateKey(dateKey) {
+                const [y, m, d] = dateKey.split('-').map(Number);
+                return new Date(y, m - 1, d);
+            }
+
+            // 유틸리티 함수: 시작일 ~ 종료일 날짜 키 배열 생성 (포함)
+            function enumerateDateKeys(startKey, endKey) {
+                const start = parseDateKey(startKey);
+                const end = parseDateKey(endKey);
+                const keys = [];
+                const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+                const target = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+                while (cursor <= target) {
+                    keys.push(getDateKey(cursor));
+                    cursor.setDate(cursor.getDate() + 1);
+                }
+                return keys;
+            }
+
+            // 특정 groupId에 속한 모든 날짜 키 조회
+            function findGroupDateKeys(groupId) {
+                if (!groupId) return [];
+                const matched = [];
+                dailyCache.forEach((data, dateKey) => {
+                    if (Array.isArray(data.schedules) && data.schedules.some(s => s.groupId === groupId)) {
+                        matched.push(dateKey);
+                    }
+                });
+                return matched.sort();
+            }
+
+            // 기간 입력 모드 전환 UI 반영
+            function setDateRangeMode(active, startVal = '', endVal = '') {
+                isDateRangeMode = Boolean(active);
+                if (isDateRangeMode) {
+                    scheduleDateLabel.textContent = '일정 기간 (시작 ~ 종료)';
+                    singleDateWrapper.classList.add('hidden');
+                    rangeDateWrapper.classList.remove('hidden');
+                    scheduleDateInput.required = false;
+                    scheduleStartDateInput.required = true;
+                    scheduleEndDateInput.required = true;
+
+                    const baseStart = startVal || scheduleDateInput.value || getDateKey(currentDate);
+                    scheduleStartDateInput.value = baseStart;
+                    scheduleEndDateInput.value = endVal || baseStart;
+
+                    toggleRangeBtn.classList.remove('border-slate-200', 'bg-slate-50', 'text-slate-600');
+                    toggleRangeBtn.classList.add('border-indigo-500', 'bg-indigo-50', 'text-indigo-700');
+                } else {
+                    scheduleDateLabel.textContent = '일정 날짜';
+                    rangeDateWrapper.classList.add('hidden');
+                    singleDateWrapper.classList.remove('hidden');
+                    scheduleStartDateInput.required = false;
+                    scheduleEndDateInput.required = false;
+                    scheduleDateInput.required = true;
+
+                    if (startVal) {
+                        scheduleDateInput.value = startVal;
+                    } else if (scheduleStartDateInput.value) {
+                        scheduleDateInput.value = scheduleStartDateInput.value;
+                    }
+
+                    toggleRangeBtn.classList.remove('border-indigo-500', 'bg-indigo-50', 'text-indigo-700');
+                    toggleRangeBtn.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-600');
+                }
             }
 
             // 유틸리티 함수: 특정 날짜의 데이터 읽기 (IndexedDB 캐시 기반 동기 조회)
@@ -2009,9 +2105,16 @@
             // 모달 열기 (새 일정)
             function openAddModal(defaultStart = '09:00', defaultEnd = '10:00', targetDateKey = null) {
                 returnToOverviewAfterEdit = false;
+                const baseDateKey = targetDateKey || getDateKey(currentDate);
                 modalTitle.textContent = '새 일정 추가';
                 scheduleIdInput.value = '';
-                scheduleDateInput.value = targetDateKey || getDateKey(currentDate);
+                scheduleGroupIdInput.value = '';
+                scheduleOriginalDateInput.value = baseDateKey;
+                scheduleDateInput.value = baseDateKey;
+                scheduleStartDateInput.value = baseDateKey;
+                scheduleEndDateInput.value = baseDateKey;
+                setDateRangeMode(false, baseDateKey, baseDateKey);
+
                 scheduleTitleInput.value = '';
                 scheduleNoteInput.value = '';
                 scheduleStartSelect.value = defaultStart;
@@ -2031,9 +2134,20 @@
             // 모달 열기 (일정 수정)
             function openEditModal(item, targetDateKey = null, fromOverview = false) {
                 returnToOverviewAfterEdit = Boolean(fromOverview);
+                const dateKey = targetDateKey || getDateKey(currentDate);
                 modalTitle.textContent = '일정 수정';
                 scheduleIdInput.value = item.id;
-                scheduleDateInput.value = targetDateKey || getDateKey(currentDate);
+                scheduleGroupIdInput.value = item.groupId || '';
+                scheduleOriginalDateInput.value = dateKey;
+                scheduleDateInput.value = dateKey;
+
+                const groupKeys = item.groupId ? findGroupDateKeys(item.groupId) : [];
+                if (groupKeys.length > 1) {
+                    setDateRangeMode(true, groupKeys[0], groupKeys[groupKeys.length - 1]);
+                } else {
+                    setDateRangeMode(false, dateKey, dateKey);
+                }
+
                 scheduleTitleInput.value = item.title;
                 scheduleNoteInput.value = item.note || '';
                 scheduleStartSelect.value = item.start;
@@ -2080,6 +2194,16 @@
             }
 
             // ================= 이벤트 리스너 등록 =================
+
+            // 기간 버튼 토글 (시작~종료 날짜 입력 전환)
+            toggleRangeBtn.addEventListener('click', () => {
+                if (!isDateRangeMode) {
+                    const startVal = scheduleDateInput.value || getDateKey(currentDate);
+                    setDateRangeMode(true, startVal, startVal);
+                } else {
+                    setDateRangeMode(false, scheduleStartDateInput.value || scheduleDateInput.value);
+                }
+            });
 
             // 이전/다음 기간 이동 (<, > 버튼: 일간은 1일, 주간은 7일, 월간은 1개월 단위 이동)
             prevPeriodBtn.addEventListener('click', () => {
@@ -2251,11 +2375,12 @@
                 openAddModal(minutesToTime(clampedStartMins), minutesToTime(endMins));
             });
 
-            // 일정 저장 (추가 및 수정 - 지정된 날짜 키에 IndexedDB 반영)
+            // 일정 저장 (추가 및 수정 - 단일 날짜 또는 시작~종료 기간 반영)
             scheduleForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const id = scheduleIdInput.value;
-                const targetDateKey = scheduleDateInput.value || getDateKey(currentDate);
+                const existingGroupId = scheduleGroupIdInput.value;
+                const originalDateKey = scheduleOriginalDateInput.value || getDateKey(currentDate);
                 const title = scheduleTitleInput.value.trim();
                 const category = document.querySelector('input[name="schedule-category"]:checked').value;
                 const start = scheduleStartSelect.value;
@@ -2274,45 +2399,56 @@
                     return;
                 }
 
-                const shouldReopenOverview = returnToOverviewAfterEdit;
-                const currentSelectedKey = getDateKey(currentDate);
+                let startDateKey = scheduleDateInput.value || getDateKey(currentDate);
+                let endDateKey = startDateKey;
 
-                // 수정 중 날짜가 변경된 경우 기존 날짜에서 제거
-                if (id && targetDateKey !== currentSelectedKey) {
-                    dayData.schedules = dayData.schedules.filter(s => s.id !== id);
-                    await DayFlowDB.putDaily(currentSelectedKey, dayData);
+                if (isDateRangeMode) {
+                    startDateKey = scheduleStartDateInput.value;
+                    endDateKey = scheduleEndDateInput.value || startDateKey;
+                    if (!startDateKey || !endDateKey) {
+                        modalErrorMsg.textContent = '시작 날짜와 종료 날짜를 모두 입력해주세요.';
+                        modalErrorMsg.classList.remove('hidden');
+                        return;
+                    }
+                    if (endDateKey < startDateKey) {
+                        modalErrorMsg.textContent = '종료 날짜는 시작 날짜보다 빠를 수 없습니다.';
+                        modalErrorMsg.classList.remove('hidden');
+                        return;
+                    }
                 }
 
-                const targetData = targetDateKey === currentSelectedKey
-                    ? dayData
-                    : normalizeDayData(readDayDataByKey(targetDateKey));
+                const shouldReopenOverview = returnToOverviewAfterEdit;
+                const targetKeys = enumerateDateKeys(startDateKey, endDateKey);
+                const isMultiDay = targetKeys.length > 1;
+                const newGroupId = isMultiDay ? (existingGroupId || ('grp-' + Date.now())) : null;
 
+                // 기존 수정 대상(단일 또는 기존 groupId 전체) 제거
                 if (id) {
-                    const idx = targetData.schedules.findIndex(s => s.id === id);
-                    if (idx !== -1) {
-                        targetData.schedules[idx] = {
-                            ...targetData.schedules[idx],
-                            title,
-                            category,
-                            start,
-                            end,
-                            note
-                        };
+                    if (existingGroupId) {
+                        const prevGroupKeys = findGroupDateKeys(existingGroupId);
+                        for (const k of prevGroupKeys) {
+                            const dData = normalizeDayData(readDayDataByKey(k));
+                            dData.schedules = dData.schedules.filter(s => s.groupId !== existingGroupId);
+                            await DayFlowDB.putDaily(k, dData);
+                        }
                     } else {
-                        targetData.schedules.push({
-                            id,
-                            title,
-                            category,
-                            start,
-                            end,
-                            note,
-                            completed: false
-                        });
+                        const origData = normalizeDayData(readDayDataByKey(originalDateKey));
+                        origData.schedules = origData.schedules.filter(s => s.id !== id);
+                        await DayFlowDB.putDaily(originalDateKey, origData);
                     }
-                    showToast('일정이 수정되었습니다.');
-                } else {
-                    targetData.schedules.push({
-                        id: 'sch-' + Date.now(),
+                }
+
+                // 대상 날짜들(1일 또는 시작~종료 전체)에 일정 저장
+                for (let i = 0; i < targetKeys.length; i++) {
+                    const k = targetKeys[i];
+                    const dData = normalizeDayData(readDayDataByKey(k));
+                    const itemId = (i === 0 && id && !existingGroupId)
+                        ? id
+                        : `sch-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`;
+
+                    dData.schedules.push({
+                        id: itemId,
+                        groupId: newGroupId,
                         title,
                         category,
                         start,
@@ -2320,14 +2456,17 @@
                         note,
                         completed: false
                     });
-                    showToast('새 일정이 추가되었습니다.');
+                    await DayFlowDB.putDaily(k, dData);
                 }
 
-                await DayFlowDB.putDaily(targetDateKey, targetData);
+                showToast(
+                    id
+                        ? (isMultiDay ? `기간(${startDateKey} ~ ${endDateKey}) 일정이 수정되었습니다.` : '일정이 수정되었습니다.')
+                        : (isMultiDay ? `기간(${startDateKey} ~ ${endDateKey}) 일정이 추가되었습니다.` : '새 일정이 추가되었습니다.')
+                );
 
-                // 저장한 날짜로 선택 포커스 동기화
-                const [ty, tm, td] = targetDateKey.split('-').map(Number);
-                currentDate = new Date(ty, tm - 1, td);
+                // 저장한 시작 날짜로 선택 포커스 동기화
+                currentDate = parseDateKey(startDateKey);
                 loadDayData(currentDate);
                 closeModal(true);
 
@@ -2336,21 +2475,29 @@
                 }
             });
 
-            // 일정 삭제
+            // 일정 삭제 (기간 연결 일정이면 기간 전체 삭제)
             deleteScheduleBtn.addEventListener('click', async () => {
                 const id = scheduleIdInput.value;
-                const targetDateKey = scheduleDateInput.value || getDateKey(currentDate);
+                const existingGroupId = scheduleGroupIdInput.value;
+                const targetDateKey = scheduleOriginalDateInput.value || scheduleDateInput.value || getDateKey(currentDate);
                 const shouldReopenOverview = returnToOverviewAfterEdit;
 
                 if (id) {
-                    const targetData = targetDateKey === getDateKey(currentDate)
-                        ? dayData
-                        : normalizeDayData(readDayDataByKey(targetDateKey));
-                    targetData.schedules = targetData.schedules.filter(s => s.id !== id);
-                    await DayFlowDB.putDaily(targetDateKey, targetData);
+                    if (existingGroupId) {
+                        const groupKeys = findGroupDateKeys(existingGroupId);
+                        for (const k of groupKeys) {
+                            const dData = normalizeDayData(readDayDataByKey(k));
+                            dData.schedules = dData.schedules.filter(s => s.groupId !== existingGroupId);
+                            await DayFlowDB.putDaily(k, dData);
+                        }
+                    } else {
+                        const targetData = normalizeDayData(readDayDataByKey(targetDateKey));
+                        targetData.schedules = targetData.schedules.filter(s => s.id !== id);
+                        await DayFlowDB.putDaily(targetDateKey, targetData);
+                    }
                     loadDayData(currentDate);
                     closeModal(true);
-                    showToast('일정이 삭제되었습니다.');
+                    showToast(existingGroupId ? '기간 일정이 모두 삭제되었습니다.' : '일정이 삭제되었습니다.');
 
                     if (shouldReopenOverview) {
                         openOverviewModal();
