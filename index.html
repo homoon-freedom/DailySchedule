@@ -67,6 +67,10 @@
                             <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
                         </div>
                         <span class="font-bold text-base tracking-tight text-slate-800 hidden sm:inline">DayFlow</span>
+                        <span class="hidden xl:inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200/70" title="IndexedDB 로컬 데이터베이스 저장 방식">
+                            <i data-lucide="database" class="w-3 h-3 text-indigo-500"></i>
+                            IndexedDB
+                        </span>
                     </div>
 
                     <div class="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80">
@@ -142,7 +146,7 @@
     <main class="flex-1 w-full max-w-none px-4 sm:px-6 py-4">
         <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] gap-4 items-start">
 
-            <!-- 좌측 영역 (70%): 일간 타임라인 / 주간 달력 / 월간 달력 + 일·주·월 통합 일정 패널 -->
+            <!-- 좌측 영역 (70%): 일간 타임라인 / 주간 달력 / 월간 달력 -->
             <div class="min-w-0 flex flex-col gap-4">
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
                     <!-- 상단 뷰 모드 전환 & 일정 추가 헤더 -->
@@ -514,16 +518,174 @@
     <script>
         /**
          * DayFlow - 데일리 업무 & 개인 일정 스케줄러
-         * localStorage 기반 날짜별 & 주차별(ISO Week) 상태 관리 및 타임라인 렌더링
+         * IndexedDB(dayflow_db_v1) 기반 날짜별 & 주차별(ISO Week) 영구 저장 및 메모리 캐시 동기화
          */
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             // 상수 정의
             const START_HOUR = 6;  // 06:00
             const END_HOUR = 24;   // 24:00 (23:59까지 표시)
             const PIXELS_PER_HOUR = 64;
-            const STORAGE_PREFIX = 'dayflow_data_';
-            const WEEKLY_STORAGE_PREFIX = 'dayflow_weekly_';
-            const INIT_FLAG_KEY = 'dayflow_initialized_v1';
+
+            // IndexedDB 설정
+            const DB_NAME = 'dayflow_db_v1';
+            const DB_VERSION = 1;
+            const STORE_DAILY = 'daily_entries';
+            const STORE_WEEKLY = 'weekly_goals';
+            const STORE_META = 'app_meta';
+
+            // 구 localStorage 마이그레이션용 키 접두사
+            const LEGACY_STORAGE_PREFIX = 'dayflow_data_';
+            const LEGACY_WEEKLY_PREFIX = 'dayflow_weekly_';
+            const INIT_FLAG_KEY = 'dayflow_idb_initialized_v1';
+
+            // 인메모리 캐시 (동기적 빠른 달력/요약 렌더링 및 비동기 IndexedDB 영구 반영)
+            const dailyCache = new Map();
+            const weeklyCache = new Map();
+
+            // IndexedDB 래퍼 객체
+            const DayFlowDB = {
+                db: null,
+
+                open() {
+                    return new Promise((resolve, reject) => {
+                        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+                        request.onupgradeneeded = (e) => {
+                            const db = e.target.result;
+                            if (!db.objectStoreNames.contains(STORE_DAILY)) {
+                                db.createObjectStore(STORE_DAILY, { keyPath: 'dateKey' });
+                            }
+                            if (!db.objectStoreNames.contains(STORE_WEEKLY)) {
+                                db.createObjectStore(STORE_WEEKLY, { keyPath: 'weekKey' });
+                            }
+                            if (!db.objectStoreNames.contains(STORE_META)) {
+                                db.createObjectStore(STORE_META, { keyPath: 'key' });
+                            }
+                        };
+
+                        request.onsuccess = (e) => {
+                            this.db = e.target.result;
+                            resolve(this.db);
+                        };
+
+                        request.onerror = (e) => {
+                            console.error('IndexedDB open error:', e.target.error);
+                            reject(e.target.error);
+                        };
+                    });
+                },
+
+                getAllFromStore(storeName) {
+                    return new Promise((resolve, reject) => {
+                        if (!this.db) return resolve([]);
+                        const tx = this.db.transaction(storeName, 'readonly');
+                        const store = tx.objectStore(storeName);
+                        const req = store.getAll();
+                        req.onsuccess = () => resolve(req.result || []);
+                        req.onerror = () => reject(req.error);
+                    });
+                },
+
+                getMeta(key) {
+                    return new Promise((resolve) => {
+                        if (!this.db) return resolve(null);
+                        const tx = this.db.transaction(STORE_META, 'readonly');
+                        const store = tx.objectStore(STORE_META);
+                        const req = store.get(key);
+                        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+                        req.onerror = () => resolve(null);
+                    });
+                },
+
+                setMeta(key, value) {
+                    return new Promise((resolve, reject) => {
+                        if (!this.db) return resolve();
+                        const tx = this.db.transaction(STORE_META, 'readwrite');
+                        const store = tx.objectStore(STORE_META);
+                        const req = store.put({ key, value });
+                        req.onsuccess = () => resolve();
+                        req.onerror = () => reject(req.error);
+                    });
+                },
+
+                putDaily(dateKey, data) {
+                    const normalized = normalizeDayData(data);
+                    dailyCache.set(dateKey, normalized);
+                    return new Promise((resolve, reject) => {
+                        if (!this.db) return resolve();
+                        const tx = this.db.transaction(STORE_DAILY, 'readwrite');
+                        const store = tx.objectStore(STORE_DAILY);
+                        const req = store.put({ dateKey, ...normalized });
+                        req.onsuccess = () => resolve();
+                        req.onerror = () => reject(req.error);
+                    });
+                },
+
+                putWeekly(weekKey, goals) {
+                    const normalized = Array.isArray(goals) ? goals : [];
+                    weeklyCache.set(weekKey, normalized);
+                    return new Promise((resolve, reject) => {
+                        if (!this.db) return resolve();
+                        const tx = this.db.transaction(STORE_WEEKLY, 'readwrite');
+                        const store = tx.objectStore(STORE_WEEKLY);
+                        const req = store.put({ weekKey, goals: normalized });
+                        req.onsuccess = () => resolve();
+                        req.onerror = () => reject(req.error);
+                    });
+                },
+
+                async bulkImport(dailyObj = {}, weeklyObj = {}) {
+                    if (!this.db) return;
+                    const stores = [STORE_DAILY, STORE_WEEKLY];
+                    const tx = this.db.transaction(stores, 'readwrite');
+                    const dailyStore = tx.objectStore(STORE_DAILY);
+                    const weeklyStore = tx.objectStore(STORE_WEEKLY);
+
+                    Object.entries(dailyObj).forEach(([dateKey, val]) => {
+                        const normalized = normalizeDayData(val);
+                        dailyCache.set(dateKey, normalized);
+                        dailyStore.put({ dateKey, ...normalized });
+                    });
+
+                    Object.entries(weeklyObj).forEach(([weekKey, val]) => {
+                        const normalized = Array.isArray(val) ? val : [];
+                        weeklyCache.set(weekKey, normalized);
+                        weeklyStore.put({ weekKey, goals: normalized });
+                    });
+
+                    return new Promise((resolve, reject) => {
+                        tx.oncomplete = () => resolve();
+                        tx.onerror = () => reject(tx.error);
+                    });
+                },
+
+                async hydrateCaches() {
+                    const [allDaily, allWeekly] = await Promise.all([
+                        this.getAllFromStore(STORE_DAILY),
+                        this.getAllFromStore(STORE_WEEKLY)
+                    ]);
+                    dailyCache.clear();
+                    weeklyCache.clear();
+
+                    allDaily.forEach(item => {
+                        const { dateKey, ...rest } = item;
+                        dailyCache.set(dateKey, normalizeDayData(rest));
+                    });
+
+                    allWeekly.forEach(item => {
+                        weeklyCache.set(item.weekKey, Array.isArray(item.goals) ? item.goals : []);
+                    });
+                }
+            };
+
+            function normalizeDayData(raw) {
+                return {
+                    schedules: Array.isArray(raw?.schedules) ? raw.schedules : [],
+                    todos: Array.isArray(raw?.todos) ? raw.todos : [],
+                    priorities: Array.isArray(raw?.priorities) ? raw.priorities : ['', '', ''],
+                    memo: raw?.memo || ''
+                };
+            }
 
             // 애플리케이션 상태
             let currentDate = new Date();
@@ -623,21 +785,10 @@
                 return `${y}-${m}-${d}`;
             }
 
-            // 유틸리티 함수: 특정 날짜의 데이터 읽기 (상태 변경 없이 조회용)
+            // 유틸리티 함수: 특정 날짜의 데이터 읽기 (IndexedDB 캐시 기반 동기 조회)
             function readDayDataByKey(dateKey) {
-                const raw = localStorage.getItem(STORAGE_PREFIX + dateKey);
-                if (raw) {
-                    try {
-                        const parsed = JSON.parse(raw);
-                        return {
-                            schedules: Array.isArray(parsed.schedules) ? parsed.schedules : [],
-                            todos: Array.isArray(parsed.todos) ? parsed.todos : [],
-                            priorities: Array.isArray(parsed.priorities) ? parsed.priorities : ['', '', ''],
-                            memo: parsed.memo || ''
-                        };
-                    } catch (e) {
-                        return { schedules: [], todos: [], priorities: ['', '', ''], memo: '' };
-                    }
+                if (dailyCache.has(dateKey)) {
+                    return dailyCache.get(dateKey);
                 }
                 return { schedules: [], todos: [], priorities: ['', '', ''], memo: '' };
             }
@@ -732,149 +883,172 @@
                 }, 2400);
             }
 
-            // 초기 샘플 데이터 세팅 (오늘 + 이번 주 + 이번 달 주요 일정 포함)
-            function initializeSampleDataIfNeeded() {
-                if (!localStorage.getItem(INIT_FLAG_KEY)) {
-                    const today = new Date();
-                    const todayKey = getDateKey(today);
-                    const weekKey = getISOWeekKey(today);
+            // 구 localStorage 데이터 마이그레이션 및 초기 샘플 데이터 세팅
+            async function initializeDatabaseAndSampleData() {
+                await DayFlowDB.open();
+                await DayFlowDB.hydrateCaches();
 
-                    const sampleWeeklyGoals = [
-                        { id: 'wg-1', text: '신규 프로젝트 1단계 기획 및 와이어프레임 완료', completed: false },
-                        { id: 'wg-2', text: '주 3회 이상 유산소 및 근력 운동 실천하기', completed: true },
-                        { id: 'wg-3', text: '주말 전까지 독서 1권 완독하기', completed: false }
-                    ];
-                    localStorage.setItem(WEEKLY_STORAGE_PREFIX + weekKey, JSON.stringify(sampleWeeklyGoals));
+                const initialized = await DayFlowDB.getMeta(INIT_FLAG_KEY);
+                if (initialized) return;
 
-                    const sampleData = {
-                        schedules: [
-                            {
-                                id: 'sample-1',
-                                title: '모닝 루틴 & 커피 타임',
-                                category: 'personal',
-                                start: '07:30',
-                                end: '08:30',
-                                note: '가벼운 스트레칭 및 오늘의 뉴스 브리핑 읽기',
-                                completed: true
-                            },
-                            {
-                                id: 'sample-2',
-                                title: '오전 팀 스탠드업 미팅',
-                                category: 'work',
-                                start: '09:30',
-                                end: '10:30',
-                                note: '주간 스프린트 진행 상황 공유 및 이슈 체크',
-                                completed: true
-                            },
-                            {
-                                id: 'sample-3',
-                                title: '핵심 프로젝트 기획안 작성 (딥워크)',
-                                category: 'work',
-                                start: '10:30',
-                                end: '12:00',
-                                note: '슬랙 알림 끄고 집중하기',
-                                completed: false
-                            },
-                            {
-                                id: 'sample-4',
-                                title: '점심 식사 및 산책',
-                                category: 'personal',
-                                start: '12:00',
-                                end: '13:00',
-                                note: '근처 공원 15분 걷기',
-                                completed: false
-                            },
-                            {
-                                id: 'sample-5',
-                                title: '클라이언트 미팅 및 피드백 정리',
-                                category: 'work',
-                                start: '14:30',
-                                end: '16:00',
-                                note: '회의록 노션에 업데이트',
-                                completed: false
-                            },
-                            {
-                                id: 'sample-6',
-                                title: '퇴근 후 헬스장 유산소 & 근력 운동',
-                                category: 'personal',
-                                start: '19:00',
-                                end: '20:30',
-                                note: '운동복 챙기기',
-                                completed: false
-                            }
-                        ],
-                        todos: [
-                            { id: 'todo-1', text: '이메일 답장 및 견적서 발송', category: 'work', completed: true, important: true },
-                            { id: 'todo-2', text: '디자인 시안 최종 검토하기', category: 'work', completed: false, important: true },
-                            { id: 'todo-3', text: '영양제 주문 및 택배 확인', category: 'personal', completed: false, important: false },
-                            { id: 'todo-4', text: '주말 독서 모임 책 2챕터 읽기', category: 'personal', completed: false, important: false }
-                        ],
-                        priorities: [
-                            '신규 프로젝트 1차 기획서 초안 완성하기',
-                            '클라이언트 미팅 핵심 요구사항 확정',
-                            '퇴근 후 1시간 이상 운동하기'
-                        ],
-                        memo: '오전 집중력이 가장 좋으니 중요한 기획 업무는 오전에 배치하자. 물 자주 마시기!'
-                    };
-                    localStorage.setItem(STORAGE_PREFIX + todayKey, JSON.stringify(sampleData));
+                // 1) 기존 localStorage 데이터가 있으면 먼저 IndexedDB로 마이그레이션
+                const migratedDaily = {};
+                const migratedWeekly = {};
+                let hasLegacyData = false;
 
-                    // 주간/월간 달력에서 한눈에 볼 수 있도록 주변 날짜에도 샘플 주요 일정 생성
-                    const extraSamples = [
-                        { offset: -2, title: '주간 스프린트 킥오프', category: 'work', start: '10:00', end: '11:30', note: '이번 주 목표 배분' },
-                        { offset: -1, title: '디자인 시스템 리뷰', category: 'work', start: '15:00', end: '16:30', note: 'UI 컴포넌트 점검' },
-                        { offset: 1, title: '주말 브런치 & 가족 모임', category: 'personal', start: '11:30', end: '13:30', note: '예약 확인 필요' },
-                        { offset: 3, title: '월간 성과 지표 보고', category: 'work', start: '14:00', end: '15:30', note: 'KPI 대시보드 공유' },
-                        { offset: 6, title: '치과 정기 검진', category: 'personal', start: '10:30', end: '11:30', note: '스케일링 예약' }
-                    ];
-                    extraSamples.forEach((ex, idx) => {
-                        const d = new Date(today);
-                        d.setDate(today.getDate() + ex.offset);
-                        const k = getDateKey(d);
-                        if (k !== todayKey && !localStorage.getItem(STORAGE_PREFIX + k)) {
-                            localStorage.setItem(STORAGE_PREFIX + k, JSON.stringify({
-                                schedules: [{
-                                    id: `sample-extra-${idx}`,
-                                    title: ex.title,
-                                    category: ex.category,
-                                    start: ex.start,
-                                    end: ex.end,
-                                    note: ex.note,
-                                    completed: ex.offset < 0
-                                }],
-                                todos: [],
-                                priorities: ['', '', ''],
-                                memo: ''
-                            }));
-                        }
-                    });
-
-                    localStorage.setItem(INIT_FLAG_KEY, 'true');
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key && key.startsWith(LEGACY_STORAGE_PREFIX)) {
+                        try {
+                            const dateKey = key.replace(LEGACY_STORAGE_PREFIX, '');
+                            migratedDaily[dateKey] = JSON.parse(localStorage.getItem(key));
+                            hasLegacyData = true;
+                        } catch (e) {}
+                    } else if (key && key.startsWith(LEGACY_WEEKLY_PREFIX)) {
+                        try {
+                            const weekKey = key.replace(LEGACY_WEEKLY_PREFIX, '');
+                            migratedWeekly[weekKey] = JSON.parse(localStorage.getItem(key));
+                            hasLegacyData = true;
+                        } catch (e) {}
+                    }
                 }
+
+                if (hasLegacyData) {
+                    await DayFlowDB.bulkImport(migratedDaily, migratedWeekly);
+                    await DayFlowDB.setMeta(INIT_FLAG_KEY, true);
+                    return;
+                }
+
+                // 2) 신규 사용자인 경우 오늘 + 이번 주 + 주변 날짜 샘플 데이터 생성
+                const today = new Date();
+                const todayKey = getDateKey(today);
+                const weekKey = getISOWeekKey(today);
+
+                const sampleWeeklyGoals = [
+                    { id: 'wg-1', text: '신규 프로젝트 1단계 기획 및 와이어프레임 완료', completed: false },
+                    { id: 'wg-2', text: '주 3회 이상 유산소 및 근력 운동 실천하기', completed: true },
+                    { id: 'wg-3', text: '주말 전까지 독서 1권 완독하기', completed: false }
+                ];
+
+                const sampleTodayData = {
+                    schedules: [
+                        {
+                            id: 'sample-1',
+                            title: '모닝 루틴 & 커피 타임',
+                            category: 'personal',
+                            start: '07:30',
+                            end: '08:30',
+                            note: '가벼운 스트레칭 및 오늘의 뉴스 브리핑 읽기',
+                            completed: true
+                        },
+                        {
+                            id: 'sample-2',
+                            title: '오전 팀 스탠드업 미팅',
+                            category: 'work',
+                            start: '09:30',
+                            end: '10:30',
+                            note: '주간 스프린트 진행 상황 공유 및 이슈 체크',
+                            completed: true
+                        },
+                        {
+                            id: 'sample-3',
+                            title: '핵심 프로젝트 기획안 작성 (딥워크)',
+                            category: 'work',
+                            start: '10:30',
+                            end: '12:00',
+                            note: '슬랙 알림 끄고 집중하기',
+                            completed: false
+                        },
+                        {
+                            id: 'sample-4',
+                            title: '점심 식사 및 산책',
+                            category: 'personal',
+                            start: '12:00',
+                            end: '13:00',
+                            note: '근처 공원 15분 걷기',
+                            completed: false
+                        },
+                        {
+                            id: 'sample-5',
+                            title: '클라이언트 미팅 및 피드백 정리',
+                            category: 'work',
+                            start: '14:30',
+                            end: '16:00',
+                            note: '회의록 노션에 업데이트',
+                            completed: false
+                        },
+                        {
+                            id: 'sample-6',
+                            title: '퇴근 후 헬스장 유산소 & 근력 운동',
+                            category: 'personal',
+                            start: '19:00',
+                            end: '20:30',
+                            note: '운동복 챙기기',
+                            completed: false
+                        }
+                    ],
+                    todos: [
+                        { id: 'todo-1', text: '이메일 답장 및 견적서 발송', category: 'work', completed: true, important: true },
+                        { id: 'todo-2', text: '디자인 시안 최종 검토하기', category: 'work', completed: false, important: true },
+                        { id: 'todo-3', text: '영양제 주문 및 택배 확인', category: 'personal', completed: false, important: false },
+                        { id: 'todo-4', text: '주말 독서 모임 책 2챕터 읽기', category: 'personal', completed: false, important: false }
+                    ],
+                    priorities: [
+                        '신규 프로젝트 1차 기획서 초안 완성하기',
+                        '클라이언트 미팅 핵심 요구사항 확정',
+                        '퇴근 후 1시간 이상 운동하기'
+                    ],
+                    memo: '오전 집중력이 가장 좋으니 중요한 기획 업무는 오전에 배치하자. 물 자주 마시기!'
+                };
+
+                const initialDailyMap = { [todayKey]: sampleTodayData };
+
+                const extraSamples = [
+                    { offset: -2, title: '주간 스프린트 킥오프', category: 'work', start: '10:00', end: '11:30', note: '이번 주 목표 배분' },
+                    { offset: -1, title: '디자인 시스템 리뷰', category: 'work', start: '15:00', end: '16:30', note: 'UI 컴포넌트 점검' },
+                    { offset: 1, title: '주말 브런치 & 가족 모임', category: 'personal', start: '11:30', end: '13:30', note: '예약 확인 필요' },
+                    { offset: 3, title: '월간 성과 지표 보고', category: 'work', start: '14:00', end: '15:30', note: 'KPI 대시보드 공유' },
+                    { offset: 6, title: '치과 정기 검진', category: 'personal', start: '10:30', end: '11:30', note: '스케일링 예약' }
+                ];
+
+                extraSamples.forEach((ex, idx) => {
+                    const d = new Date(today);
+                    d.setDate(today.getDate() + ex.offset);
+                    const k = getDateKey(d);
+                    if (k !== todayKey && !dailyCache.has(k)) {
+                        initialDailyMap[k] = {
+                            schedules: [{
+                                id: `sample-extra-${idx}`,
+                                title: ex.title,
+                                category: ex.category,
+                                start: ex.start,
+                                end: ex.end,
+                                note: ex.note,
+                                completed: ex.offset < 0
+                            }],
+                            todos: [],
+                            priorities: ['', '', ''],
+                            memo: ''
+                        };
+                    }
+                });
+
+                await DayFlowDB.bulkImport(initialDailyMap, { [weekKey]: sampleWeeklyGoals });
+                await DayFlowDB.setMeta(INIT_FLAG_KEY, true);
             }
 
             // 데이터 불러오기 (일간 + 주간)
             function loadDayData(date) {
-                const key = STORAGE_PREFIX + getDateKey(date);
-                const raw = localStorage.getItem(key);
-                if (raw) {
-                    try {
-                        dayData = JSON.parse(raw);
-                    } catch (e) {
-                        dayData = { schedules: [], todos: [], priorities: ['', '', ''], memo: '' };
-                    }
+                const key = getDateKey(date);
+                if (dailyCache.has(key)) {
+                    dayData = normalizeDayData(dailyCache.get(key));
                 } else {
                     dayData = { schedules: [], todos: [], priorities: ['', '', ''], memo: '' };
                 }
 
-                // 주간 목표 로드
-                const weekKey = WEEKLY_STORAGE_PREFIX + getISOWeekKey(date);
-                const weeklyRaw = localStorage.getItem(weekKey);
-                if (weeklyRaw) {
-                    try {
-                        weeklyGoals = JSON.parse(weeklyRaw);
-                    } catch (e) {
-                        weeklyGoals = [];
-                    }
+                const weekKey = getISOWeekKey(date);
+                if (weeklyCache.has(weekKey)) {
+                    weeklyGoals = [...weeklyCache.get(weekKey)];
                 } else {
                     weeklyGoals = [];
                 }
@@ -882,17 +1056,17 @@
                 renderAll();
             }
 
-            // 일간 데이터 저장하기
+            // 일간 데이터 IndexedDB 저장하기
             function saveDayData() {
-                const key = STORAGE_PREFIX + getDateKey(currentDate);
-                localStorage.setItem(key, JSON.stringify(dayData));
+                const key = getDateKey(currentDate);
+                DayFlowDB.putDaily(key, dayData);
                 updateProgressBar();
             }
 
-            // 주간 목표 저장하기
+            // 주간 목표 IndexedDB 저장하기
             function saveWeeklyGoals() {
-                const weekKey = WEEKLY_STORAGE_PREFIX + getISOWeekKey(currentDate);
-                localStorage.setItem(weekKey, JSON.stringify(weeklyGoals));
+                const weekKey = getISOWeekKey(currentDate);
+                DayFlowDB.putWeekly(weekKey, weeklyGoals);
             }
 
             // 시간 눈금 및 모달 셀렉트 박스 초기화
@@ -1792,17 +1966,22 @@
                 showToast('주간 목표가 추가되었습니다.');
             });
 
-            // JSON 백업 (내보내기)
-            exportJsonBtn.addEventListener('click', () => {
+            // JSON 백업 (내보내기 - IndexedDB 전체 데이터 추출)
+            exportJsonBtn.addEventListener('click', async () => {
+                const [allDaily, allWeekly] = await Promise.all([
+                    DayFlowDB.getAllFromStore(STORE_DAILY),
+                    DayFlowDB.getAllFromStore(STORE_WEEKLY)
+                ]);
+
                 const exportObj = { daily: {}, weekly: {} };
-                for (let i = 0; i < localStorage.length; i++) {
-                    const key = localStorage.key(i);
-                    if (key && key.startsWith(STORAGE_PREFIX)) {
-                        exportObj.daily[key.replace(STORAGE_PREFIX, '')] = JSON.parse(localStorage.getItem(key));
-                    } else if (key && key.startsWith(WEEKLY_STORAGE_PREFIX)) {
-                        exportObj.weekly[key.replace(WEEKLY_STORAGE_PREFIX, '')] = JSON.parse(localStorage.getItem(key));
-                    }
-                }
+                allDaily.forEach(item => {
+                    const { dateKey, ...rest } = item;
+                    exportObj.daily[dateKey] = rest;
+                });
+                allWeekly.forEach(item => {
+                    exportObj.weekly[item.weekKey] = item.goals || [];
+                });
+
                 const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -1810,35 +1989,24 @@
                 a.download = `dayflow_backup_${getDateKey(new Date())}.json`;
                 a.click();
                 URL.revokeObjectURL(url);
-                showToast('전체 스케줄 데이터가 백업되었습니다.');
+                showToast('IndexedDB 전체 데이터가 백업되었습니다.');
             });
 
-            // JSON 복원 (가져오기)
+            // JSON 복원 (가져오기 - IndexedDB에 일괄 저장)
             importJsonInput.addEventListener('change', (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
                 const reader = new FileReader();
-                reader.onload = (ev) => {
+                reader.onload = async (ev) => {
                     try {
                         const parsed = JSON.parse(ev.target.result);
                         if (parsed.daily || parsed.weekly) {
-                            if (parsed.daily) {
-                                Object.entries(parsed.daily).forEach(([dateKey, val]) => {
-                                    localStorage.setItem(STORAGE_PREFIX + dateKey, JSON.stringify(val));
-                                });
-                            }
-                            if (parsed.weekly) {
-                                Object.entries(parsed.weekly).forEach(([weekKey, val]) => {
-                                    localStorage.setItem(WEEKLY_STORAGE_PREFIX + weekKey, JSON.stringify(val));
-                                });
-                            }
+                            await DayFlowDB.bulkImport(parsed.daily || {}, parsed.weekly || {});
                         } else {
-                            Object.entries(parsed).forEach(([dateKey, val]) => {
-                                localStorage.setItem(STORAGE_PREFIX + dateKey, JSON.stringify(val));
-                            });
+                            await DayFlowDB.bulkImport(parsed, {});
                         }
                         loadDayData(currentDate);
-                        showToast('백업 데이터가 복원되었습니다.');
+                        showToast('백업 데이터가 IndexedDB에 복원되었습니다.');
                     } catch (err) {
                         showToast('올바른 JSON 백업 파일이 아닙니다.');
                     }
@@ -1898,8 +2066,8 @@
                 openAddModal(minutesToTime(clampedStartMins), minutesToTime(endMins));
             });
 
-            // 일정 저장 (추가 및 수정 - 지정된 날짜 키에 반영)
-            scheduleForm.addEventListener('submit', (e) => {
+            // 일정 저장 (추가 및 수정 - 지정된 날짜 키에 IndexedDB 반영)
+            scheduleForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const id = scheduleIdInput.value;
                 const targetDateKey = scheduleDateInput.value || getDateKey(currentDate);
@@ -1926,10 +2094,12 @@
                 // 수정 중 날짜가 변경된 경우 기존 날짜에서 제거
                 if (id && targetDateKey !== currentSelectedKey) {
                     dayData.schedules = dayData.schedules.filter(s => s.id !== id);
-                    saveDayData();
+                    await DayFlowDB.putDaily(currentSelectedKey, dayData);
                 }
 
-                const targetData = targetDateKey === currentSelectedKey ? dayData : readDayDataByKey(targetDateKey);
+                const targetData = targetDateKey === currentSelectedKey
+                    ? dayData
+                    : normalizeDayData(readDayDataByKey(targetDateKey));
 
                 if (id) {
                     const idx = targetData.schedules.findIndex(s => s.id === id);
@@ -1967,7 +2137,7 @@
                     showToast('새 일정이 추가되었습니다.');
                 }
 
-                localStorage.setItem(STORAGE_PREFIX + targetDateKey, JSON.stringify(targetData));
+                await DayFlowDB.putDaily(targetDateKey, targetData);
 
                 // 저장한 날짜로 선택 포커스 동기화
                 const [ty, tm, td] = targetDateKey.split('-').map(Number);
@@ -1977,13 +2147,15 @@
             });
 
             // 일정 삭제
-            deleteScheduleBtn.addEventListener('click', () => {
+            deleteScheduleBtn.addEventListener('click', async () => {
                 const id = scheduleIdInput.value;
                 const targetDateKey = scheduleDateInput.value || getDateKey(currentDate);
                 if (id) {
-                    const targetData = targetDateKey === getDateKey(currentDate) ? dayData : readDayDataByKey(targetDateKey);
+                    const targetData = targetDateKey === getDateKey(currentDate)
+                        ? dayData
+                        : normalizeDayData(readDayDataByKey(targetDateKey));
                     targetData.schedules = targetData.schedules.filter(s => s.id !== id);
-                    localStorage.setItem(STORAGE_PREFIX + targetDateKey, JSON.stringify(targetData));
+                    await DayFlowDB.putDaily(targetDateKey, targetData);
                     loadDayData(currentDate);
                     closeModal();
                     showToast('일정이 삭제되었습니다.');
@@ -2033,7 +2205,7 @@
 
             // 초기화 실행
             initTimeControls();
-            initializeSampleDataIfNeeded();
+            await initializeDatabaseAndSampleData();
             loadDayData(currentDate);
 
             // 현재 시간선 1분마다 갱신
