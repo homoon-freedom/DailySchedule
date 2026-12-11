@@ -727,6 +727,7 @@
             let currentFilter = 'all'; // 'all' | 'work' | 'personal'
             let dayData = normalizeDayData({});
             let weeklyGoals = []; // [{ id, text, completed }]
+            let returnToOverviewAfterEdit = false;
 
             // DOM 요소 참조
             const currentDateText = document.getElementById('current-date-text');
@@ -1576,8 +1577,8 @@
                             currentDate = new Date(item.dateObj.getFullYear(), item.dateObj.getMonth(), item.dateObj.getDate());
                             loadDayData(currentDate);
                         }
-                        closeOverviewModal();
-                        openEditModal(item, item.dateKey);
+                        closeOverviewModal(true);
+                        openEditModal(item, item.dateKey, true);
                     });
 
                     container.appendChild(row);
@@ -1693,7 +1694,7 @@
                     // 블록 클릭 이벤트 (수정 모달 열기)
                     block.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        openEditModal(item);
+                        openEditModal(item, null, false);
                     });
 
                     scheduleBlocksContainer.appendChild(block);
@@ -2007,6 +2008,7 @@
 
             // 모달 열기 (새 일정)
             function openAddModal(defaultStart = '09:00', defaultEnd = '10:00', targetDateKey = null) {
+                returnToOverviewAfterEdit = false;
                 modalTitle.textContent = '새 일정 추가';
                 scheduleIdInput.value = '';
                 scheduleDateInput.value = targetDateKey || getDateKey(currentDate);
@@ -2027,7 +2029,8 @@
             }
 
             // 모달 열기 (일정 수정)
-            function openEditModal(item, targetDateKey = null) {
+            function openEditModal(item, targetDateKey = null, fromOverview = false) {
+                returnToOverviewAfterEdit = Boolean(fromOverview);
                 modalTitle.textContent = '일정 수정';
                 scheduleIdInput.value = item.id;
                 scheduleDateInput.value = targetDateKey || getDateKey(currentDate);
@@ -2044,20 +2047,27 @@
             }
 
             // 모달 닫기
-            function closeModal() {
+            function closeModal(preserveOverviewReturn = false) {
+                if (!preserveOverviewReturn) {
+                    returnToOverviewAfterEdit = false;
+                }
                 scheduleModal.classList.add('hidden');
                 scheduleModal.classList.remove('flex');
             }
 
             // 전체일정 통합 모달 열기/닫기
             function openOverviewModal() {
+                returnToOverviewAfterEdit = false;
                 renderIntegratedOverview();
                 overviewModal.classList.remove('hidden');
                 overviewModal.classList.add('flex');
                 lucide.createIcons();
             }
 
-            function closeOverviewModal() {
+            function closeOverviewModal(keepReturnFlag = false) {
+                if (!keepReturnFlag) {
+                    returnToOverviewAfterEdit = false;
+                }
                 overviewModal.classList.add('hidden');
                 overviewModal.classList.remove('flex');
             }
@@ -2206,25 +2216,25 @@
 
             // 일정 추가 버튼 및 모달 닫기 이벤트
             openAddModalBtn.addEventListener('click', () => openAddModal('09:00', '10:00'));
-            closeModalBtn.addEventListener('click', closeModal);
-            cancelModalBtn.addEventListener('click', closeModal);
+            closeModalBtn.addEventListener('click', () => closeModal(false));
+            cancelModalBtn.addEventListener('click', () => closeModal(false));
             scheduleModal.addEventListener('click', (e) => {
-                if (e.target === scheduleModal) closeModal();
+                if (e.target === scheduleModal) closeModal(false);
             });
 
             // 전체일정 통합 모달 열기/닫기 이벤트
             openOverviewModalBtn.addEventListener('click', openOverviewModal);
-            closeOverviewModalBtn.addEventListener('click', closeOverviewModal);
+            closeOverviewModalBtn.addEventListener('click', () => closeOverviewModal(false));
             overviewModal.addEventListener('click', (e) => {
-                if (e.target === overviewModal) closeOverviewModal();
+                if (e.target === overviewModal) closeOverviewModal(false);
             });
 
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
                     if (!scheduleModal.classList.contains('hidden')) {
-                        closeModal();
+                        closeModal(false);
                     } else if (!overviewModal.classList.contains('hidden')) {
-                        closeOverviewModal();
+                        closeOverviewModal(false);
                     }
                 }
             });
@@ -2264,6 +2274,7 @@
                     return;
                 }
 
+                const shouldReopenOverview = returnToOverviewAfterEdit;
                 const currentSelectedKey = getDateKey(currentDate);
 
                 // 수정 중 날짜가 변경된 경우 기존 날짜에서 제거
@@ -2318,13 +2329,19 @@
                 const [ty, tm, td] = targetDateKey.split('-').map(Number);
                 currentDate = new Date(ty, tm - 1, td);
                 loadDayData(currentDate);
-                closeModal();
+                closeModal(true);
+
+                if (shouldReopenOverview) {
+                    openOverviewModal();
+                }
             });
 
             // 일정 삭제
             deleteScheduleBtn.addEventListener('click', async () => {
                 const id = scheduleIdInput.value;
                 const targetDateKey = scheduleDateInput.value || getDateKey(currentDate);
+                const shouldReopenOverview = returnToOverviewAfterEdit;
+
                 if (id) {
                     const targetData = targetDateKey === getDateKey(currentDate)
                         ? dayData
@@ -2332,8 +2349,12 @@
                     targetData.schedules = targetData.schedules.filter(s => s.id !== id);
                     await DayFlowDB.putDaily(targetDateKey, targetData);
                     loadDayData(currentDate);
-                    closeModal();
+                    closeModal(true);
                     showToast('일정이 삭제되었습니다.');
+
+                    if (shouldReopenOverview) {
+                        openOverviewModal();
+                    }
                 }
             });
 
