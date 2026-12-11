@@ -278,17 +278,26 @@
                         <span class="text-[10px] font-medium text-slate-400">자동 저장됨</span>
                     </div>
                     <div class="space-y-2" id="priorities-container">
-                        <div class="flex items-center gap-2 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 border border-slate-200 rounded-xl px-2.5 py-1.5 transition-all">
+                        <div class="flex items-center gap-2 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 border border-slate-200 rounded-xl px-2.5 py-1.5 transition-all group">
                             <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">1</span>
                             <input type="text" data-priority-idx="0" placeholder="가장 중요한 첫 번째 목표..." class="priority-input w-full bg-transparent text-xs text-slate-700 placeholder-slate-400 focus:outline-none">
+                            <button type="button" data-clear-priority-idx="0" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 삭제">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
                         </div>
-                        <div class="flex items-center gap-2 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 border border-slate-200 rounded-xl px-2.5 py-1.5 transition-all">
+                        <div class="flex items-center gap-2 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 border border-slate-200 rounded-xl px-2.5 py-1.5 transition-all group">
                             <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">2</span>
                             <input type="text" data-priority-idx="1" placeholder="두 번째 핵심 목표..." class="priority-input w-full bg-transparent text-xs text-slate-700 placeholder-slate-400 focus:outline-none">
+                            <button type="button" data-clear-priority-idx="1" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 삭제">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
                         </div>
-                        <div class="flex items-center gap-2 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 border border-slate-200 rounded-xl px-2.5 py-1.5 transition-all">
+                        <div class="flex items-center gap-2 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 border border-slate-200 rounded-xl px-2.5 py-1.5 transition-all group">
                             <span class="w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">3</span>
                             <input type="text" data-priority-idx="2" placeholder="세 번째 핵심 목표..." class="priority-input w-full bg-transparent text-xs text-slate-700 placeholder-slate-400 focus:outline-none">
+                            <button type="button" data-clear-priority-idx="2" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 삭제">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
                         </div>
                     </div>
                 </section>
@@ -747,6 +756,7 @@
             const weeklyGoalsEmpty = document.getElementById('weekly-goals-empty');
 
             const priorityInputs = document.querySelectorAll('.priority-input');
+            const clearPriorityBtns = document.querySelectorAll('.clear-priority-btn');
             const todoForm = document.getElementById('todo-form');
             const todoInput = document.getElementById('todo-input');
             const todoCategorySelect = document.getElementById('todo-category-select');
@@ -1815,7 +1825,12 @@
             // 핵심 목표 & 메모 렌더링
             function renderPrioritiesAndMemo() {
                 priorityInputs.forEach((input, idx) => {
-                    input.value = (dayData.priorities && dayData.priorities[idx]) ? dayData.priorities[idx] : '';
+                    const val = (dayData.priorities && dayData.priorities[idx]) ? dayData.priorities[idx] : '';
+                    input.value = val;
+                    const clearBtn = clearPriorityBtns[idx];
+                    if (clearBtn) {
+                        clearBtn.classList.toggle('hidden', !val.trim());
+                    }
                 });
                 dailyMemo.value = dayData.memo || '';
             }
@@ -2225,7 +2240,22 @@
                 input.addEventListener('input', () => {
                     if (!dayData.priorities) dayData.priorities = ['', '', ''];
                     dayData.priorities[idx] = input.value;
+                    const clearBtn = clearPriorityBtns[idx];
+                    if (clearBtn) {
+                        clearBtn.classList.toggle('hidden', !input.value.trim());
+                    }
                     saveDayData();
+                });
+            });
+
+            // 핵심 목표 개별 삭제 버튼
+            clearPriorityBtns.forEach((btn, idx) => {
+                btn.addEventListener('click', () => {
+                    if (!dayData.priorities) dayData.priorities = ['', '', ''];
+                    dayData.priorities[idx] = '';
+                    saveDayData();
+                    renderPrioritiesAndMemo();
+                    showToast(`핵심 목표 ${idx + 1}번이 삭제되었습니다.`);
                 });
             });
 
