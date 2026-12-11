@@ -167,7 +167,6 @@
                                     <span>월간 달력</span>
                                 </button>
                             </div>
-                            <span id="view-subtitle-hint" class="text-[11px] text-slate-400 hidden sm:inline">· 빈 시간대를 클릭해 바로 추가</span>
                         </div>
 
                         <div class="flex items-center gap-2">
@@ -206,28 +205,74 @@
                         </div>
                     </div>
 
-                    <!-- 2) 주간 달력 뷰 (지난 주 · 이번 주 · 다음 주 3주 표시) -->
-                    <div id="week-view-container" class="hidden p-3 sm:p-4 bg-slate-50/40 max-h-[780px] overflow-y-auto">
+                    <!-- 2) 주간 달력 뷰 (상단 주간 주요 목표 + 지난 주 · 이번 주 · 다음 주 3주 표시) -->
+                    <div id="week-view-container" class="hidden p-3 sm:p-4 bg-slate-50/40 max-h-[780px] overflow-y-auto space-y-3">
+                        <!-- 주간 주요 목표 영역 -->
+                        <div class="bg-white rounded-2xl border border-violet-200/80 p-3 shadow-2xs">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <div class="p-1.5 rounded-lg bg-violet-50 text-violet-600 shrink-0">
+                                        <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-slate-800 text-xs sm:text-sm truncate">주간 주요 목표</h3>
+                                    <span id="week-top-goal-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 shrink-0">12월 2주차 (W50)</span>
+                                </div>
+                                <span id="week-top-goal-count" class="text-[10.5px] font-semibold text-slate-400 shrink-0">0/0 완료</span>
+                            </div>
+                            <form id="week-top-goal-form" class="flex gap-1.5 mb-2">
+                                <input type="text" id="week-top-goal-input" placeholder="이번 주 주요 목표 추가..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
+                                <button type="submit" class="px-3 py-1 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
+                                    추가
+                                </button>
+                            </form>
+                            <ul id="week-top-goals-list" class="grid grid-cols-1 md:grid-cols-2 gap-1.5 max-h-[120px] overflow-y-auto pr-0.5"></ul>
+                            <p id="week-top-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-1.5">등록된 주간 주요 목표가 없습니다.</p>
+                        </div>
+
                         <div class="space-y-3" id="weekly-calendar-grid">
                             <!-- JS로 지난 주 / 이번 주 / 다음 주 3주 블록 렌더링 -->
                         </div>
                     </div>
 
-                    <!-- 3) 월간 달력 뷰 (날짜 아래 간략한 주요 일정 표시) -->
-                    <div id="month-view-container" class="hidden p-3 sm:p-4 bg-white">
-                        <!-- 요일 헤더 -->
-                        <div class="grid grid-cols-7 gap-1 mb-1.5 text-center text-[11px] font-bold text-slate-500">
-                            <div class="py-1 text-slate-600">월</div>
-                            <div class="py-1 text-slate-600">화</div>
-                            <div class="py-1 text-slate-600">수</div>
-                            <div class="py-1 text-slate-600">목</div>
-                            <div class="py-1 text-slate-600">금</div>
-                            <div class="py-1 text-indigo-600">토</div>
-                            <div class="py-1 text-rose-500">일</div>
+                    <!-- 3) 월간 달력 뷰 (상단 월간 주요 목표 + 날짜 아래 간략한 주요 일정 표시) -->
+                    <div id="month-view-container" class="hidden p-3 sm:p-4 bg-white space-y-3">
+                        <!-- 월간 주요 목표 영역 -->
+                        <div class="bg-slate-50/50 rounded-2xl border border-violet-200/80 p-3 shadow-2xs">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <div class="p-1.5 rounded-lg bg-violet-50 text-violet-600 shrink-0">
+                                        <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-slate-800 text-xs sm:text-sm truncate">월간 주요 목표</h3>
+                                    <span id="month-top-goal-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 shrink-0">2026년 12월</span>
+                                </div>
+                                <span id="month-top-goal-count" class="text-[10.5px] font-semibold text-slate-400 shrink-0">0/0 완료</span>
+                            </div>
+                            <form id="month-top-goal-form" class="flex gap-1.5 mb-2">
+                                <input type="text" id="month-top-goal-input" placeholder="이번 달 주요 목표 추가..." class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
+                                <button type="submit" class="px-3 py-1 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
+                                    추가
+                                </button>
+                            </form>
+                            <ul id="month-top-goals-list" class="grid grid-cols-1 md:grid-cols-2 gap-1.5 max-h-[120px] overflow-y-auto pr-0.5"></ul>
+                            <p id="month-top-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-1.5">등록된 월간 주요 목표가 없습니다.</p>
                         </div>
-                        <!-- 날짜 그리드 -->
-                        <div class="grid grid-cols-7 gap-1 sm:gap-1.5" id="monthly-calendar-grid">
-                            <!-- JS로 월간 달력 셀 렌더링 -->
+
+                        <div>
+                            <!-- 요일 헤더 -->
+                            <div class="grid grid-cols-7 gap-1 mb-1.5 text-center text-[11px] font-bold text-slate-500">
+                                <div class="py-1 text-slate-600">월</div>
+                                <div class="py-1 text-slate-600">화</div>
+                                <div class="py-1 text-slate-600">수</div>
+                                <div class="py-1 text-slate-600">목</div>
+                                <div class="py-1 text-slate-600">금</div>
+                                <div class="py-1 text-indigo-600">토</div>
+                                <div class="py-1 text-rose-500">일</div>
+                            </div>
+                            <!-- 날짜 그리드 -->
+                            <div class="grid grid-cols-7 gap-1 sm:gap-1.5" id="monthly-calendar-grid">
+                                <!-- JS로 월간 달력 셀 렌더링 -->
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -833,19 +878,32 @@
             const todayBtn = document.getElementById('today-btn');
             const filterBtns = document.querySelectorAll('.filter-btn');
             const viewModeBtns = document.querySelectorAll('.view-mode-btn');
-            const viewSubtitleHint = document.getElementById('view-subtitle-hint');
             const selectedDatePill = document.getElementById('selected-date-pill');
             const progressText = document.getElementById('progress-text');
             const progressBar = document.getElementById('progress-bar');
             const exportJsonBtn = document.getElementById('export-json-btn');
             const importJsonInput = document.getElementById('import-json-input');
 
-            // 뷰 컨테이너
+            // 뷰 컨테이너 & 달력 상단 주간/월간 주요 목표 DOM
             const dayViewContainer = document.getElementById('day-view-container');
             const weekViewContainer = document.getElementById('week-view-container');
             const monthViewContainer = document.getElementById('month-view-container');
             const weeklyCalendarGrid = document.getElementById('weekly-calendar-grid');
             const monthlyCalendarGrid = document.getElementById('monthly-calendar-grid');
+
+            const weekTopGoalBadge = document.getElementById('week-top-goal-badge');
+            const weekTopGoalCount = document.getElementById('week-top-goal-count');
+            const weekTopGoalForm = document.getElementById('week-top-goal-form');
+            const weekTopGoalInput = document.getElementById('week-top-goal-input');
+            const weekTopGoalsList = document.getElementById('week-top-goals-list');
+            const weekTopGoalsEmpty = document.getElementById('week-top-goals-empty');
+
+            const monthTopGoalBadge = document.getElementById('month-top-goal-badge');
+            const monthTopGoalCount = document.getElementById('month-top-goal-count');
+            const monthTopGoalForm = document.getElementById('month-top-goal-form');
+            const monthTopGoalInput = document.getElementById('month-top-goal-input');
+            const monthTopGoalsList = document.getElementById('month-top-goals-list');
+            const monthTopGoalsEmpty = document.getElementById('month-top-goals-empty');
 
             // 호버 툴팁 DOM
             const calendarHoverTooltip = document.getElementById('calendar-hover-tooltip');
@@ -1464,6 +1522,131 @@
                 DayFlowDB.putMonthly(monthKey, monthlyGoals);
             }
 
+            // 모든 주간/월간 목표 UI 동기화
+            function renderAllGoalViews() {
+                renderPeriodGoals();
+                renderGoalListInto(weeklyGoals, {
+                    listEl: weekTopGoalsList,
+                    emptyEl: weekTopGoalsEmpty,
+                    badgeEl: weekTopGoalBadge,
+                    countEl: weekTopGoalCount,
+                    badgeText: getWeekDisplayLabel(currentDate),
+                    save: saveWeeklyGoals,
+                    toastEdited: '주간 목표가 수정되었습니다.',
+                    toastDeleted: '주간 목표가 삭제되었습니다.'
+                });
+                renderGoalListInto(monthlyGoals, {
+                    listEl: monthTopGoalsList,
+                    emptyEl: monthTopGoalsEmpty,
+                    badgeEl: monthTopGoalBadge,
+                    countEl: monthTopGoalCount,
+                    badgeText: getMonthDisplayLabel(currentDate),
+                    save: saveMonthlyGoals,
+                    toastEdited: '월간 목표가 수정되었습니다.',
+                    toastDeleted: '월간 목표가 삭제되었습니다.'
+                });
+                lucide.createIcons();
+            }
+
+            // 공용 목표 리스트 렌더러 (달력 상단 카드용)
+            function renderGoalListInto(goalsArray, opts) {
+                const { listEl, emptyEl, badgeEl, countEl, badgeText, save, toastEdited, toastDeleted } = opts;
+                if (!listEl || !emptyEl) return;
+
+                if (badgeEl) badgeEl.textContent = badgeText;
+                const doneCount = Array.isArray(goalsArray) ? goalsArray.filter(g => g.completed).length : 0;
+                const totalCount = Array.isArray(goalsArray) ? goalsArray.length : 0;
+                if (countEl) countEl.textContent = `${doneCount}/${totalCount} 완료`;
+
+                listEl.innerHTML = '';
+                if (!totalCount) {
+                    emptyEl.classList.remove('hidden');
+                    return;
+                }
+                emptyEl.classList.add('hidden');
+
+                goalsArray.forEach(goal => {
+                    const li = document.createElement('li');
+                    li.className = `flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border transition-all group ${
+                        goal.completed
+                            ? 'bg-violet-50/40 border-violet-100 text-slate-400'
+                            : 'bg-white border-slate-200/80 hover:border-violet-300 shadow-2xs'
+                    }`;
+
+                    li.innerHTML = `
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <input type="checkbox" ${goal.completed ? 'checked' : ''} class="top-goal-cb w-3.5 h-3.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer shrink-0">
+                            <span class="top-goal-text text-xs truncate cursor-pointer ${goal.completed ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}" title="클릭하여 수정">
+                                ${escapeHtml(goal.text)}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-0.5 shrink-0">
+                            <button type="button" class="edit-top-goal p-0.5 rounded-md text-slate-300 hover:text-violet-600 hover:bg-violet-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="수정">
+                                <i data-lucide="pencil" class="w-3 h-3"></i>
+                            </button>
+                            <button type="button" class="del-top-goal p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="삭제">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                            </button>
+                        </div>
+                    `;
+
+                    li.querySelector('.top-goal-cb').addEventListener('change', () => {
+                        goal.completed = !goal.completed;
+                        save();
+                        renderAllGoalViews();
+                    });
+
+                    const startEdit = () => {
+                        const span = li.querySelector('.top-goal-text');
+                        if (!span) return;
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.value = goal.text;
+                        input.className = 'w-full bg-violet-50/70 border border-violet-300 rounded-lg px-2 py-0.5 text-xs text-slate-800 focus:outline-none';
+                        span.replaceWith(input);
+                        input.focus();
+                        input.select();
+
+                        let finished = false;
+                        const commit = () => {
+                            if (finished) return;
+                            finished = true;
+                            const nextVal = input.value.trim();
+                            if (nextVal && nextVal !== goal.text) {
+                                goal.text = nextVal;
+                                save();
+                                showToast(toastEdited);
+                            }
+                            renderAllGoalViews();
+                        };
+
+                        input.addEventListener('blur', commit);
+                        input.addEventListener('keydown', (e) => {
+                            if (e.key === 'Enter') {
+                                e.preventDefault();
+                                commit();
+                            } else if (e.key === 'Escape') {
+                                finished = true;
+                                renderAllGoalViews();
+                            }
+                        });
+                    };
+
+                    li.querySelector('.top-goal-text').addEventListener('click', startEdit);
+                    li.querySelector('.edit-top-goal').addEventListener('click', startEdit);
+
+                    li.querySelector('.del-top-goal').addEventListener('click', () => {
+                        const idx = goalsArray.findIndex(g => g.id === goal.id);
+                        if (idx !== -1) goalsArray.splice(idx, 1);
+                        save();
+                        renderAllGoalViews();
+                        showToast(toastDeleted);
+                    });
+
+                    listEl.appendChild(li);
+                });
+            }
+
             // 할 일 항목을 오늘의 핵심 목표 Top 3에 추가
             function addTodoToTop3(todo) {
                 const trimmed = (todo?.text || '').trim();
@@ -1601,18 +1784,15 @@
                 monthViewContainer.classList.toggle('hidden', currentView !== 'month');
 
                 if (currentView === 'day') {
-                    viewSubtitleHint.textContent = '· 빈 시간대를 클릭해 바로 추가';
                     renderTimeline();
                 } else if (currentView === 'week') {
-                    viewSubtitleHint.textContent = '· 일정 클릭 시 수정 · 더보기 클릭 시 전체 일정 툴팁';
                     renderWeeklyCalendar();
                 } else {
-                    viewSubtitleHint.textContent = '· 일정 클릭 시 수정 · 더보기 클릭 시 전체 일정 툴팁';
                     renderMonthlyCalendar();
                 }
 
                 renderIntegratedOverview();
-                renderPeriodGoals();
+                renderAllGoalViews();
                 renderTodos();
                 renderPrioritiesAndMemo();
                 updateProgressBar();
@@ -2118,7 +2298,7 @@
                 };
             }
 
-            // 이번 주 / 이번 달 주요 목표 렌더링
+            // 이번 주 / 이번 달 주요 목표 렌더링 (우측 패널)
             function renderPeriodGoals() {
                 const ctx = getActiveGoalsContext();
                 periodGoalsHeading.textContent = currentGoalTab === 'month' ? '이번 달 주요 목표' : '이번 주 주요 목표';
@@ -2162,8 +2342,7 @@
                     li.querySelector('.pg-checkbox').addEventListener('change', () => {
                         goal.completed = !goal.completed;
                         ctx.save();
-                        renderPeriodGoals();
-                        lucide.createIcons();
+                        renderAllGoalViews();
                     });
 
                     const startInlineEdit = () => {
@@ -2177,15 +2356,17 @@
                         input.focus();
                         input.select();
 
+                        let committed = false;
                         const commitEdit = () => {
+                            if (committed) return;
+                            committed = true;
                             const updated = input.value.trim();
                             if (updated && updated !== goal.text) {
                                 goal.text = updated;
                                 ctx.save();
                                 showToast(ctx.toastEdited);
                             }
-                            renderPeriodGoals();
-                            lucide.createIcons();
+                            renderAllGoalViews();
                         };
 
                         input.addEventListener('blur', commitEdit);
@@ -2194,8 +2375,8 @@
                                 e.preventDefault();
                                 commitEdit();
                             } else if (e.key === 'Escape') {
-                                renderPeriodGoals();
-                                lucide.createIcons();
+                                committed = true;
+                                renderAllGoalViews();
                             }
                         });
                     };
@@ -2206,8 +2387,7 @@
                     li.querySelector('.delete-pg-btn').addEventListener('click', () => {
                         ctx.setGoals(ctx.goals.filter(g => g.id !== goal.id));
                         ctx.save();
-                        renderPeriodGoals();
-                        lucide.createIcons();
+                        renderAllGoalViews();
                         showToast(ctx.toastDeleted);
                     });
 
@@ -2613,7 +2793,7 @@
                 });
             });
 
-            // 이번 주 / 이번 달 목표 탭 전환
+            // 이번 주 / 이번 달 목표 탭 전환 (우측 패널)
             goalTabBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
                     currentGoalTab = btn.dataset.goalTab;
@@ -2628,7 +2808,7 @@
                 });
             });
 
-            // 이번 주 / 이번 달 주요 목표 추가 폼
+            // 우측 패널 주요 목표 추가 폼
             periodGoalForm.addEventListener('submit', (e) => {
                 e.preventDefault();
                 const text = periodGoalInput.value.trim();
@@ -2643,9 +2823,44 @@
 
                 periodGoalInput.value = '';
                 ctx.save();
-                renderPeriodGoals();
-                lucide.createIcons();
+                renderAllGoalViews();
                 showToast(ctx.toastAdded);
+            });
+
+            // 주간 달력 상단 주간 주요 목표 추가 폼
+            weekTopGoalForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const text = weekTopGoalInput.value.trim();
+                if (!text) return;
+
+                weeklyGoals.push({
+                    id: 'week-' + Date.now(),
+                    text,
+                    completed: false
+                });
+
+                weekTopGoalInput.value = '';
+                saveWeeklyGoals();
+                renderAllGoalViews();
+                showToast('주간 목표가 추가되었습니다.');
+            });
+
+            // 월간 달력 상단 월간 주요 목표 추가 폼
+            monthTopGoalForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const text = monthTopGoalInput.value.trim();
+                if (!text) return;
+
+                monthlyGoals.push({
+                    id: 'month-' + Date.now(),
+                    text,
+                    completed: false
+                });
+
+                monthTopGoalInput.value = '';
+                saveMonthlyGoals();
+                renderAllGoalViews();
+                showToast('월간 목표가 추가되었습니다.');
             });
 
             // JSON 백업 (내보내기 - IndexedDB 전체 데이터 추출)
@@ -2938,3 +3153,4 @@
     </script>
 </body>
 </html>
+```[cite: 1]
