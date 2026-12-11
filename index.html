@@ -233,36 +233,45 @@
                 </section>
             </div>
 
-            <!-- 우측 영역 (40%): 이번 주 주요 목표 + 오늘의 핵심 목표 + 투두 리스트 + 회고 메모 -->
+            <!-- 우측 영역 (40%): 이번 주/이번 달 주요 목표 + 오늘의 핵심 목표 + 투두 리스트 + 회고 메모 -->
             <div class="flex flex-col gap-4 min-w-0">
 
-                <!-- 1. 이번 주 주요 목표 (This Week's Key Goals) -->
+                <!-- 1. 이번 주 / 이번 달 주요 목표 (탭 구분) -->
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
-                    <div class="flex items-center justify-between mb-2.5">
-                        <div class="flex items-center gap-2">
-                            <div class="p-1.5 rounded-lg bg-violet-50 text-violet-600">
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="p-1.5 rounded-lg bg-violet-50 text-violet-600 shrink-0">
                                 <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                             </div>
-                            <h2 class="font-bold text-slate-800 text-sm">이번 주 주요 목표</h2>
-                            <span id="week-label-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100">12월 2주차</span>
+                            <h2 id="period-goals-heading" class="font-bold text-slate-800 text-sm truncate">주요 목표</h2>
+                            <span id="period-label-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 shrink-0">12월 2주차</span>
                         </div>
-                        <span class="text-[10px] font-medium text-slate-400">주간 공유</span>
+
+                        <!-- 이번 주 / 이번 달 탭 -->
+                        <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 shrink-0" role="tablist">
+                            <button type="button" data-goal-tab="week" class="goal-tab-btn px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-white text-violet-700 shadow-2xs transition-all">
+                                이번 주
+                            </button>
+                            <button type="button" data-goal-tab="month" class="goal-tab-btn px-2.5 py-1 rounded-lg text-[10.5px] font-semibold text-slate-600 hover:text-violet-700 transition-all">
+                                이번 달
+                            </button>
+                        </div>
                     </div>
 
-                    <!-- 주간 목표 입력 폼 -->
-                    <form id="weekly-goal-form" class="flex gap-1.5 mb-2.5">
-                        <input type="text" id="weekly-goal-input" placeholder="이번 주에 꼭 달성할 주요 목표 추가..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
+                    <!-- 주요 목표 입력 폼 -->
+                    <form id="period-goal-form" class="flex gap-1.5 mb-2.5">
+                        <input type="text" id="period-goal-input" placeholder="이번 주에 꼭 달성할 주요 목표 추가..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
                         <button type="submit" class="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
                             추가
                         </button>
                     </form>
 
-                    <!-- 주간 목표 리스트 -->
-                    <ul id="weekly-goals-list" class="space-y-1.5 max-h-[160px] overflow-y-auto pr-0.5">
+                    <!-- 주요 목표 리스트 -->
+                    <ul id="period-goals-list" class="space-y-1.5 max-h-[160px] overflow-y-auto pr-0.5">
                         <!-- JS로 렌더링 -->
                     </ul>
-                    <div id="weekly-goals-empty" class="hidden py-3 text-center">
-                        <p class="text-[11px] text-slate-400">등록된 주간 목표가 없습니다.</p>
+                    <div id="period-goals-empty" class="hidden py-3 text-center">
+                        <p id="period-goals-empty-text" class="text-[11px] text-slate-400">등록된 주간 목표가 없습니다.</p>
                     </div>
                 </section>
 
@@ -559,6 +568,20 @@
         <div id="tooltip-note" class="hidden text-[10.5px] text-slate-300 mt-1 pt-1 border-t border-slate-700/80 leading-snug break-words"></div>
     </div>
 
+    <!-- 더보기 클릭 시 표시되는 일자 전체 일정 목록 툴팁 -->
+    <div id="more-schedules-tooltip" class="fixed z-50 hidden w-[290px] max-w-[calc(100vw-24px)] bg-slate-900/95 text-white rounded-xl p-3 shadow-2xl border border-slate-700/80 backdrop-blur-2xs">
+        <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-700/80">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <i data-lucide="calendar" class="w-3.5 h-3.5 text-indigo-300 shrink-0"></i>
+                <span id="more-tooltip-date-title" class="text-[11px] font-bold text-white truncate">12월 17일 (목) 전체 일정</span>
+            </div>
+            <button type="button" id="close-more-tooltip-btn" class="p-0.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0" title="닫기">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
+        <div id="more-tooltip-items" class="space-y-1.5 max-h-[240px] overflow-y-auto pr-0.5"></div>
+    </div>
+
     <!-- 토스트 알림 -->
     <div id="toast-notification" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
         <div class="bg-slate-800 text-white text-[11px] font-medium px-3.5 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
@@ -570,7 +593,7 @@
     <script>
         /**
          * DayFlow - 데일리 업무 & 개인 일정 스케줄러
-         * IndexedDB(dayflow_db_v1) 기반 날짜별 & 주차별(ISO Week) 영구 저장 및 메모리 캐시 동기화
+         * IndexedDB(dayflow_db_v1) 기반 날짜별·주간·월간 영구 저장 및 메모리 캐시 동기화
          */
         document.addEventListener('DOMContentLoaded', async () => {
             // 상수 정의
@@ -582,19 +605,21 @@
 
             // IndexedDB 설정
             const DB_NAME = 'dayflow_db_v1';
-            const DB_VERSION = 1;
+            const DB_VERSION = 2;
             const STORE_DAILY = 'daily_entries';
             const STORE_WEEKLY = 'weekly_goals';
+            const STORE_MONTHLY = 'monthly_goals';
             const STORE_META = 'app_meta';
 
             // 구 localStorage 마이그레이션용 키 접두사
             const LEGACY_STORAGE_PREFIX = 'dayflow_data_';
             const LEGACY_WEEKLY_PREFIX = 'dayflow_weekly_';
-            const INIT_FLAG_KEY = 'dayflow_idb_initialized_v1';
+            const INIT_FLAG_KEY = 'dayflow_idb_initialized_v2';
 
             // 인메모리 캐시 (동기적 빠른 달력/요약 렌더링 및 비동기 IndexedDB 영구 반영)
             const dailyCache = new Map();
             const weeklyCache = new Map();
+            const monthlyCache = new Map();
 
             // priorities 슬롯 정규화: { text: string, todoId: string | null }
             function normalizePrioritySlot(item) {
@@ -639,6 +664,9 @@
                             }
                             if (!db.objectStoreNames.contains(STORE_WEEKLY)) {
                                 db.createObjectStore(STORE_WEEKLY, { keyPath: 'weekKey' });
+                            }
+                            if (!db.objectStoreNames.contains(STORE_MONTHLY)) {
+                                db.createObjectStore(STORE_MONTHLY, { keyPath: 'monthKey' });
                             }
                             if (!db.objectStoreNames.contains(STORE_META)) {
                                 db.createObjectStore(STORE_META, { keyPath: 'key' });
@@ -716,12 +744,26 @@
                     });
                 },
 
-                async bulkImport(dailyObj = {}, weeklyObj = {}) {
+                putMonthly(monthKey, goals) {
+                    const normalized = Array.isArray(goals) ? goals : [];
+                    monthlyCache.set(monthKey, normalized);
+                    return new Promise((resolve, reject) => {
+                        if (!this.db) return resolve();
+                        const tx = this.db.transaction(STORE_MONTHLY, 'readwrite');
+                        const store = tx.objectStore(STORE_MONTHLY);
+                        const req = store.put({ monthKey, goals: normalized });
+                        req.onsuccess = () => resolve();
+                        req.onerror = () => reject(req.error);
+                    });
+                },
+
+                async bulkImport(dailyObj = {}, weeklyObj = {}, monthlyObj = {}) {
                     if (!this.db) return;
-                    const stores = [STORE_DAILY, STORE_WEEKLY];
+                    const stores = [STORE_DAILY, STORE_WEEKLY, STORE_MONTHLY];
                     const tx = this.db.transaction(stores, 'readwrite');
                     const dailyStore = tx.objectStore(STORE_DAILY);
                     const weeklyStore = tx.objectStore(STORE_WEEKLY);
+                    const monthlyStore = tx.objectStore(STORE_MONTHLY);
 
                     Object.entries(dailyObj).forEach(([dateKey, val]) => {
                         const normalized = normalizeDayData(val);
@@ -735,6 +777,12 @@
                         weeklyStore.put({ weekKey, goals: normalized });
                     });
 
+                    Object.entries(monthlyObj).forEach(([monthKey, val]) => {
+                        const normalized = Array.isArray(val) ? val : [];
+                        monthlyCache.set(monthKey, normalized);
+                        monthlyStore.put({ monthKey, goals: normalized });
+                    });
+
                     return new Promise((resolve, reject) => {
                         tx.oncomplete = () => resolve();
                         tx.onerror = () => reject(tx.error);
@@ -742,12 +790,14 @@
                 },
 
                 async hydrateCaches() {
-                    const [allDaily, allWeekly] = await Promise.all([
+                    const [allDaily, allWeekly, allMonthly] = await Promise.all([
                         this.getAllFromStore(STORE_DAILY),
-                        this.getAllFromStore(STORE_WEEKLY)
+                        this.getAllFromStore(STORE_WEEKLY),
+                        this.getAllFromStore(STORE_MONTHLY)
                     ]);
                     dailyCache.clear();
                     weeklyCache.clear();
+                    monthlyCache.clear();
 
                     allDaily.forEach(item => {
                         const { dateKey, ...rest } = item;
@@ -757,6 +807,10 @@
                     allWeekly.forEach(item => {
                         weeklyCache.set(item.weekKey, Array.isArray(item.goals) ? item.goals : []);
                     });
+
+                    allMonthly.forEach(item => {
+                        monthlyCache.set(item.monthKey, Array.isArray(item.goals) ? item.goals : []);
+                    });
                 }
             };
 
@@ -764,8 +818,10 @@
             let currentDate = new Date();
             let currentView = 'day'; // 'day' | 'week' | 'month'
             let currentFilter = 'all'; // 'all' | 'work' | 'personal'
+            let currentGoalTab = 'week'; // 'week' | 'month'
             let dayData = normalizeDayData({});
             let weeklyGoals = []; // [{ id, text, completed }]
+            let monthlyGoals = []; // [{ id, text, completed }]
             let returnToOverviewAfterEdit = false;
             let isDateRangeMode = false;
 
@@ -791,13 +847,19 @@
             const weeklyCalendarGrid = document.getElementById('weekly-calendar-grid');
             const monthlyCalendarGrid = document.getElementById('monthly-calendar-grid');
 
-            // 툴팁 DOM
+            // 호버 툴팁 DOM
             const calendarHoverTooltip = document.getElementById('calendar-hover-tooltip');
             const tooltipCategoryDot = document.getElementById('tooltip-category-dot');
             const tooltipCategoryLabel = document.getElementById('tooltip-category-label');
             const tooltipTimeRange = document.getElementById('tooltip-time-range');
             const tooltipTitle = document.getElementById('tooltip-title');
             const tooltipNote = document.getElementById('tooltip-note');
+
+            // 더보기 클릭 툴팁 DOM
+            const moreSchedulesTooltip = document.getElementById('more-schedules-tooltip');
+            const moreTooltipDateTitle = document.getElementById('more-tooltip-date-title');
+            const moreTooltipItems = document.getElementById('more-tooltip-items');
+            const closeMoreTooltipBtn = document.getElementById('close-more-tooltip-btn');
 
             // 일·주·월 통합 요약 DOM
             const overviewAnchorBadge = document.getElementById('overview-anchor-badge');
@@ -817,12 +879,15 @@
             const currentTimeLine = document.getElementById('current-time-line');
             const currentTimeBadge = document.getElementById('current-time-badge');
 
-            // 주간 목표 요소
-            const weekLabelBadge = document.getElementById('week-label-badge');
-            const weeklyGoalForm = document.getElementById('weekly-goal-form');
-            const weeklyGoalInput = document.getElementById('weekly-goal-input');
-            const weeklyGoalsList = document.getElementById('weekly-goals-list');
-            const weeklyGoalsEmpty = document.getElementById('weekly-goals-empty');
+            // 주간/월간 목표 요소
+            const goalTabBtns = document.querySelectorAll('.goal-tab-btn');
+            const periodGoalsHeading = document.getElementById('period-goals-heading');
+            const periodLabelBadge = document.getElementById('period-label-badge');
+            const periodGoalForm = document.getElementById('period-goal-form');
+            const periodGoalInput = document.getElementById('period-goal-input');
+            const periodGoalsList = document.getElementById('period-goals-list');
+            const periodGoalsEmpty = document.getElementById('period-goals-empty');
+            const periodGoalsEmptyText = document.getElementById('period-goals-empty-text');
 
             const priorityDisplays = document.querySelectorAll('.priority-display');
             const clearPriorityBtns = document.querySelectorAll('.clear-priority-btn');
@@ -865,8 +930,8 @@
             const openOverviewModalBtn = document.getElementById('open-overview-modal-btn');
             const closeOverviewModalBtn = document.getElementById('close-overview-modal-btn');
 
-            // 툴팁 위치 계산 및 표시/숨김
-            function positionTooltip(clientX, clientY) {
+            // 호버 툴팁 위치 계산 및 표시/숨김
+            function positionHoverTooltip(clientX, clientY) {
                 if (!calendarHoverTooltip || calendarHoverTooltip.classList.contains('hidden')) return;
                 const pad = 12;
                 const rect = calendarHoverTooltip.getBoundingClientRect();
@@ -902,7 +967,7 @@
                 }
 
                 calendarHoverTooltip.classList.remove('hidden');
-                positionTooltip(e.clientX, e.clientY);
+                positionHoverTooltip(e.clientX, e.clientY);
             }
 
             function hideCalendarTooltip() {
@@ -910,13 +975,77 @@
                 calendarHoverTooltip.classList.add('hidden');
             }
 
+            // 더보기 클릭 시 표시되는 일자 전체 일정 툴팁
+            function hideMoreSchedulesTooltip() {
+                if (!moreSchedulesTooltip) return;
+                moreSchedulesTooltip.classList.add('hidden');
+            }
+
+            function showMoreSchedulesTooltip(anchorEl, schedules, dateObj, dateKey) {
+                if (!moreSchedulesTooltip) return;
+                hideCalendarTooltip();
+
+                moreTooltipDateTitle.textContent = `${formatShortDate(dateObj)} 전체 일정 (${schedules.length}건)`;
+                moreTooltipItems.innerHTML = '';
+
+                schedules.forEach(item => {
+                    const isWork = item.category === 'work';
+                    const row = document.createElement('button');
+                    row.type = 'button';
+                    row.className = `w-full text-left p-2 rounded-lg border transition-colors flex flex-col gap-0.5 ${
+                        isWork
+                            ? 'bg-indigo-950/60 border-indigo-700/60 hover:bg-indigo-900/70'
+                            : 'bg-emerald-950/60 border-emerald-700/60 hover:bg-emerald-900/70'
+                    }`;
+                    row.innerHTML = `
+                        <div class="flex items-center justify-between gap-1.5 text-[10px]">
+                            <span class="font-bold ${isWork ? 'text-indigo-300' : 'text-emerald-300'}">${isWork ? '업무' : '개인'}</span>
+                            <span class="font-semibold text-slate-300">${item.start} ~ ${item.end}</span>
+                        </div>
+                        <div class="text-[11px] font-bold text-white truncate ${item.completed ? 'line-through opacity-60' : ''}">${escapeHtml(item.title)}</div>
+                        ${item.note && item.note.trim() ? `<div class="text-[10px] text-slate-300 truncate">${escapeHtml(item.note.trim())}</div>` : ''}
+                    `;
+
+                    row.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        hideMoreSchedulesTooltip();
+                        currentDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+                        loadDayData(currentDate);
+                        openEditModal(item, dateKey, false);
+                    });
+
+                    moreTooltipItems.appendChild(row);
+                });
+
+                moreSchedulesTooltip.classList.remove('hidden');
+                lucide.createIcons();
+
+                const pad = 12;
+                const rect = anchorEl.getBoundingClientRect();
+                const tipRect = moreSchedulesTooltip.getBoundingClientRect();
+                let left = rect.left;
+                let top = rect.bottom + 6;
+
+                if (left + tipRect.width > window.innerWidth - pad) {
+                    left = Math.max(pad, window.innerWidth - tipRect.width - pad);
+                }
+                if (top + tipRect.height > window.innerHeight - pad) {
+                    top = Math.max(pad, rect.top - tipRect.height - 6);
+                }
+
+                moreSchedulesTooltip.style.left = `${left}px`;
+                moreSchedulesTooltip.style.top = `${top}px`;
+            }
+
             // 주간/월간 달력 일정 항목 클릭 시 해당 날짜로 동기화 후 수정 모달 열기
             function bindCalendarScheduleItemEvents(el, item, dateObj, dateKey) {
                 el.addEventListener('mouseenter', (e) => {
+                    if (!moreSchedulesTooltip.classList.contains('hidden')) return;
                     showCalendarTooltip(item, e);
                 });
                 el.addEventListener('mousemove', (e) => {
-                    positionTooltip(e.clientX, e.clientY);
+                    if (!moreSchedulesTooltip.classList.contains('hidden')) return;
+                    positionHoverTooltip(e.clientX, e.clientY);
                 });
                 el.addEventListener('mouseleave', () => {
                     hideCalendarTooltip();
@@ -924,6 +1053,7 @@
                 el.addEventListener('click', (e) => {
                     e.stopPropagation();
                     hideCalendarTooltip();
+                    hideMoreSchedulesTooltip();
                     currentDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
                     loadDayData(currentDate);
                     openEditModal(item, dateKey, false);
@@ -936,6 +1066,13 @@
                 const m = String(date.getMonth() + 1).padStart(2, '0');
                 const d = String(date.getDate()).padStart(2, '0');
                 return `${y}-${m}-${d}`;
+            }
+
+            // 유틸리티 함수: 월 키 생성 (YYYY-MM)
+            function getMonthKey(date) {
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                return `${y}-${m}`;
             }
 
             // 유틸리티 함수: YYYY-MM-DD 문자열 -> Date 객체
@@ -1068,6 +1205,11 @@
                 return `${month}월 ${weekOfMonth}주차 (${weekCode})`;
             }
 
+            // 유틸리티 함수: 한국어 월간 라벨 (예: "2026년 12월")
+            function getMonthDisplayLabel(date) {
+                return `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
+            }
+
             // 유틸리티 함수: 한국어 날짜 포맷
             function formatKoreanDate(date) {
                 const days = ['일', '월', '화', '수', '목', '금', '토'];
@@ -1148,20 +1290,26 @@
                 }
 
                 if (hasLegacyData) {
-                    await DayFlowDB.bulkImport(migratedDaily, migratedWeekly);
+                    await DayFlowDB.bulkImport(migratedDaily, migratedWeekly, {});
                     await DayFlowDB.setMeta(INIT_FLAG_KEY, true);
                     return;
                 }
 
-                // 2) 신규 사용자인 경우 오늘 + 이번 주 + 주변 날짜 샘플 데이터 생성
+                // 2) 신규 사용자인 경우 오늘 + 이번 주 + 이번 달 + 주변 날짜 샘플 데이터 생성
                 const today = new Date();
                 const todayKey = getDateKey(today);
                 const weekKey = getISOWeekKey(today);
+                const monthKey = getMonthKey(today);
 
                 const sampleWeeklyGoals = [
                     { id: 'wg-1', text: '신규 프로젝트 1단계 기획 및 와이어프레임 완료', completed: false },
                     { id: 'wg-2', text: '주 3회 이상 유산소 및 근력 운동 실천하기', completed: true },
                     { id: 'wg-3', text: '주말 전까지 독서 1권 완독하기', completed: false }
+                ];
+
+                const sampleMonthlyGoals = [
+                    { id: 'mg-1', text: '12월 핵심 마일스톤 납품 및 검수 완료', completed: false },
+                    { id: 'mg-2', text: '연말 회고 및 내년 1분기 실행 계획 수립', completed: false }
                 ];
 
                 const sampleTodayData = {
@@ -1267,11 +1415,11 @@
                     }
                 });
 
-                await DayFlowDB.bulkImport(initialDailyMap, { [weekKey]: sampleWeeklyGoals });
+                await DayFlowDB.bulkImport(initialDailyMap, { [weekKey]: sampleWeeklyGoals }, { [monthKey]: sampleMonthlyGoals });
                 await DayFlowDB.setMeta(INIT_FLAG_KEY, true);
             }
 
-            // 데이터 불러오기 (일간 + 주간)
+            // 데이터 불러오기 (일간 + 주간 + 월간)
             function loadDayData(date) {
                 const key = getDateKey(date);
                 if (dailyCache.has(key)) {
@@ -1285,6 +1433,13 @@
                     weeklyGoals = [...weeklyCache.get(weekKey)];
                 } else {
                     weeklyGoals = [];
+                }
+
+                const monthKey = getMonthKey(date);
+                if (monthlyCache.has(monthKey)) {
+                    monthlyGoals = [...monthlyCache.get(monthKey)];
+                } else {
+                    monthlyGoals = [];
                 }
 
                 renderAll();
@@ -1301,6 +1456,12 @@
             function saveWeeklyGoals() {
                 const weekKey = getISOWeekKey(currentDate);
                 DayFlowDB.putWeekly(weekKey, weeklyGoals);
+            }
+
+            // 월간 목표 IndexedDB 저장하기
+            function saveMonthlyGoals() {
+                const monthKey = getMonthKey(currentDate);
+                DayFlowDB.putMonthly(monthKey, monthlyGoals);
             }
 
             // 할 일 항목을 오늘의 핵심 목표 Top 3에 추가
@@ -1408,6 +1569,7 @@
             // 전체 화면 렌더링
             function renderAll() {
                 hideCalendarTooltip();
+                hideMoreSchedulesTooltip();
 
                 // 헤더 날짜 & 데이트피커 값 업데이트
                 if (currentView === 'day') {
@@ -1423,7 +1585,6 @@
                 }
 
                 datePickerInput.value = getDateKey(currentDate);
-                weekLabelBadge.textContent = getWeekDisplayLabel(currentDate);
                 selectedDatePill.textContent = `선택: ${formatShortDate(currentDate)}`;
 
                 if (isToday(currentDate)) {
@@ -1443,15 +1604,15 @@
                     viewSubtitleHint.textContent = '· 빈 시간대를 클릭해 바로 추가';
                     renderTimeline();
                 } else if (currentView === 'week') {
-                    viewSubtitleHint.textContent = '· 일정 클릭 시 수정 · 마우스 오버 시 툴팁 확인';
+                    viewSubtitleHint.textContent = '· 일정 클릭 시 수정 · 더보기 클릭 시 전체 일정 툴팁';
                     renderWeeklyCalendar();
                 } else {
-                    viewSubtitleHint.textContent = '· 일정 클릭 시 수정 · 마우스 오버 시 툴팁 확인';
+                    viewSubtitleHint.textContent = '· 일정 클릭 시 수정 · 더보기 클릭 시 전체 일정 툴팁';
                     renderMonthlyCalendar();
                 }
 
                 renderIntegratedOverview();
-                renderWeeklyGoals();
+                renderPeriodGoals();
                 renderTodos();
                 renderPrioritiesAndMemo();
                 updateProgressBar();
@@ -1585,14 +1746,20 @@
                                 itemsContainer.appendChild(pillEl);
                             });
                             if (schedules.length > 2) {
-                                const moreEl = document.createElement('div');
-                                moreEl.className = 'text-[9.5px] font-bold text-indigo-600 pl-1';
-                                moreEl.textContent = `+${schedules.length - 2}개 더보기`;
-                                itemsContainer.appendChild(moreEl);
+                                const moreBtn = document.createElement('button');
+                                moreBtn.type = 'button';
+                                moreBtn.className = 'text-[9.5px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline pl-1 text-left';
+                                moreBtn.textContent = `+${schedules.length - 2}개 더보기`;
+                                moreBtn.addEventListener('click', (e) => {
+                                    e.stopPropagation();
+                                    showMoreSchedulesTooltip(moreBtn, schedules, d, key);
+                                });
+                                itemsContainer.appendChild(moreBtn);
                             }
                         }
 
                         card.addEventListener('click', () => {
+                            hideMoreSchedulesTooltip();
                             currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
                             loadDayData(currentDate);
                         });
@@ -1600,6 +1767,7 @@
                         card.querySelector('.quick-add-cell-btn').addEventListener('click', (e) => {
                             e.stopPropagation();
                             hideCalendarTooltip();
+                            hideMoreSchedulesTooltip();
                             currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
                             loadDayData(currentDate);
                             openAddModal('09:00', '10:00', key);
@@ -1614,7 +1782,7 @@
                 });
             }
 
-            // 월간 달력 렌더링 (높이 3/4 축소 · 클릭 수정 및 툴팁 지원)
+            // 월간 달력 렌더링 (높이 3/4 축소 · 클릭 수정 및 더보기 툴팁 지원)
             function renderMonthlyCalendar() {
                 monthlyCalendarGrid.innerHTML = '';
                 const year = currentDate.getFullYear();
@@ -1683,13 +1851,19 @@
                     });
 
                     if (schedules.length > 2) {
-                        const moreEl = document.createElement('div');
-                        moreEl.className = 'text-[9.5px] font-bold text-indigo-600 pl-0.5';
-                        moreEl.textContent = `+${schedules.length - 2}개 더보기`;
-                        itemsContainer.appendChild(moreEl);
+                        const moreBtn = document.createElement('button');
+                        moreBtn.type = 'button';
+                        moreBtn.className = 'text-[9.5px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline pl-0.5 text-left';
+                        moreBtn.textContent = `+${schedules.length - 2}개 더보기`;
+                        moreBtn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            showMoreSchedulesTooltip(moreBtn, schedules, cellDate, key);
+                        });
+                        itemsContainer.appendChild(moreBtn);
                     }
 
                     cell.addEventListener('click', () => {
+                        hideMoreSchedulesTooltip();
                         currentDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate());
                         loadDayData(currentDate);
                     });
@@ -1916,17 +2090,51 @@
                 });
             }
 
-            // 이번 주 주요 목표 렌더링
-            function renderWeeklyGoals() {
-                weeklyGoalsList.innerHTML = '';
+            // 활성 탭(이번 주 / 이번 달) 기준 목표 배열 및 저장 함수 반환
+            function getActiveGoalsContext() {
+                if (currentGoalTab === 'month') {
+                    return {
+                        goals: monthlyGoals,
+                        setGoals: (next) => { monthlyGoals = next; },
+                        save: saveMonthlyGoals,
+                        label: getMonthDisplayLabel(currentDate),
+                        placeholder: '이번 달에 꼭 달성할 주요 목표 추가...',
+                        emptyText: '등록된 월간 목표가 없습니다.',
+                        toastAdded: '월간 목표가 추가되었습니다.',
+                        toastEdited: '월간 목표가 수정되었습니다.',
+                        toastDeleted: '월간 목표가 삭제되었습니다.'
+                    };
+                }
+                return {
+                    goals: weeklyGoals,
+                    setGoals: (next) => { weeklyGoals = next; },
+                    save: saveWeeklyGoals,
+                    label: getWeekDisplayLabel(currentDate),
+                    placeholder: '이번 주에 꼭 달성할 주요 목표 추가...',
+                    emptyText: '등록된 주간 목표가 없습니다.',
+                    toastAdded: '주간 목표가 추가되었습니다.',
+                    toastEdited: '주간 목표가 수정되었습니다.',
+                    toastDeleted: '주간 목표가 삭제되었습니다.'
+                };
+            }
 
-                if (!Array.isArray(weeklyGoals) || weeklyGoals.length === 0) {
-                    weeklyGoalsEmpty.classList.remove('hidden');
+            // 이번 주 / 이번 달 주요 목표 렌더링
+            function renderPeriodGoals() {
+                const ctx = getActiveGoalsContext();
+                periodGoalsHeading.textContent = currentGoalTab === 'month' ? '이번 달 주요 목표' : '이번 주 주요 목표';
+                periodLabelBadge.textContent = ctx.label;
+                periodGoalInput.placeholder = ctx.placeholder;
+                periodGoalsEmptyText.textContent = ctx.emptyText;
+
+                periodGoalsList.innerHTML = '';
+
+                if (!Array.isArray(ctx.goals) || ctx.goals.length === 0) {
+                    periodGoalsEmpty.classList.remove('hidden');
                     return;
                 }
-                weeklyGoalsEmpty.classList.add('hidden');
+                periodGoalsEmpty.classList.add('hidden');
 
-                weeklyGoals.forEach(goal => {
+                ctx.goals.forEach(goal => {
                     const li = document.createElement('li');
                     li.className = `flex items-center justify-between gap-2 p-2 rounded-xl border transition-all group ${
                         goal.completed
@@ -1936,30 +2144,30 @@
 
                     li.innerHTML = `
                         <div class="flex items-center gap-2 min-w-0 flex-1">
-                            <input type="checkbox" ${goal.completed ? 'checked' : ''} class="wg-checkbox w-3.5 h-3.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer shrink-0">
-                            <span class="wg-text text-xs truncate cursor-pointer ${goal.completed ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}" title="클릭하여 수정">
+                            <input type="checkbox" ${goal.completed ? 'checked' : ''} class="pg-checkbox w-3.5 h-3.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer shrink-0">
+                            <span class="pg-text text-xs truncate cursor-pointer ${goal.completed ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}" title="클릭하여 수정">
                                 ${escapeHtml(goal.text)}
                             </span>
                         </div>
                         <div class="flex items-center gap-0.5 shrink-0">
-                            <button type="button" class="edit-wg-btn p-1 rounded-lg text-slate-300 hover:text-violet-600 hover:bg-violet-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="수정">
+                            <button type="button" class="edit-pg-btn p-1 rounded-lg text-slate-300 hover:text-violet-600 hover:bg-violet-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="수정">
                                 <i data-lucide="pencil" class="w-3 h-3"></i>
                             </button>
-                            <button type="button" class="delete-wg-btn p-1 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="삭제">
+                            <button type="button" class="delete-pg-btn p-1 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="삭제">
                                 <i data-lucide="trash-2" class="w-3 h-3"></i>
                             </button>
                         </div>
                     `;
 
-                    li.querySelector('.wg-checkbox').addEventListener('change', () => {
+                    li.querySelector('.pg-checkbox').addEventListener('change', () => {
                         goal.completed = !goal.completed;
-                        saveWeeklyGoals();
-                        renderWeeklyGoals();
+                        ctx.save();
+                        renderPeriodGoals();
                         lucide.createIcons();
                     });
 
                     const startInlineEdit = () => {
-                        const textSpan = li.querySelector('.wg-text');
+                        const textSpan = li.querySelector('.pg-text');
                         if (!textSpan) return;
                         const input = document.createElement('input');
                         input.type = 'text';
@@ -1973,10 +2181,10 @@
                             const updated = input.value.trim();
                             if (updated && updated !== goal.text) {
                                 goal.text = updated;
-                                saveWeeklyGoals();
-                                showToast('주간 목표가 수정되었습니다.');
+                                ctx.save();
+                                showToast(ctx.toastEdited);
                             }
-                            renderWeeklyGoals();
+                            renderPeriodGoals();
                             lucide.createIcons();
                         };
 
@@ -1986,24 +2194,24 @@
                                 e.preventDefault();
                                 commitEdit();
                             } else if (e.key === 'Escape') {
-                                renderWeeklyGoals();
+                                renderPeriodGoals();
                                 lucide.createIcons();
                             }
                         });
                     };
 
-                    li.querySelector('.wg-text').addEventListener('click', startInlineEdit);
-                    li.querySelector('.edit-wg-btn').addEventListener('click', startInlineEdit);
+                    li.querySelector('.pg-text').addEventListener('click', startInlineEdit);
+                    li.querySelector('.edit-pg-btn').addEventListener('click', startInlineEdit);
 
-                    li.querySelector('.delete-wg-btn').addEventListener('click', () => {
-                        weeklyGoals = weeklyGoals.filter(g => g.id !== goal.id);
-                        saveWeeklyGoals();
-                        renderWeeklyGoals();
+                    li.querySelector('.delete-pg-btn').addEventListener('click', () => {
+                        ctx.setGoals(ctx.goals.filter(g => g.id !== goal.id));
+                        ctx.save();
+                        renderPeriodGoals();
                         lucide.createIcons();
-                        showToast('주간 목표가 삭제되었습니다.');
+                        showToast(ctx.toastDeleted);
                     });
 
-                    weeklyGoalsList.appendChild(li);
+                    periodGoalsList.appendChild(li);
                 });
             }
 
@@ -2224,6 +2432,7 @@
             // 모달 열기 (새 일정)
             function openAddModal(defaultStart = '09:00', defaultEnd = '10:00', targetDateKey = null) {
                 hideCalendarTooltip();
+                hideMoreSchedulesTooltip();
                 returnToOverviewAfterEdit = false;
                 const baseDateKey = targetDateKey || getDateKey(currentDate);
                 modalTitle.textContent = '새 일정 추가';
@@ -2255,6 +2464,7 @@
             // 모달 열기 (일정 수정)
             function openEditModal(item, targetDateKey = null, fromOverview = false) {
                 hideCalendarTooltip();
+                hideMoreSchedulesTooltip();
                 returnToOverviewAfterEdit = Boolean(fromOverview);
                 const dateKey = targetDateKey || getDateKey(currentDate);
                 modalTitle.textContent = '일정 수정';
@@ -2295,6 +2505,7 @@
             // 전체일정 통합 모달 열기/닫기
             function openOverviewModal() {
                 hideCalendarTooltip();
+                hideMoreSchedulesTooltip();
                 returnToOverviewAfterEdit = false;
                 renderIntegratedOverview();
                 overviewModal.classList.remove('hidden');
@@ -2318,6 +2529,17 @@
             }
 
             // ================= 이벤트 리스너 등록 =================
+
+            closeMoreTooltipBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                hideMoreSchedulesTooltip();
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!moreSchedulesTooltip.classList.contains('hidden') && !moreSchedulesTooltip.contains(e.target)) {
+                    hideMoreSchedulesTooltip();
+                }
+            });
 
             // All Day 버튼 클릭 시 08:30 ~ 17:30 자동 설정
             allDayTimeBtn.addEventListener('click', () => {
@@ -2391,39 +2613,59 @@
                 });
             });
 
-            // 이번 주 주요 목표 추가 폼
-            weeklyGoalForm.addEventListener('submit', (e) => {
+            // 이번 주 / 이번 달 목표 탭 전환
+            goalTabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentGoalTab = btn.dataset.goalTab;
+                    goalTabBtns.forEach(b => {
+                        b.classList.remove('bg-white', 'text-violet-700', 'font-bold', 'shadow-2xs');
+                        b.classList.add('text-slate-600', 'font-semibold');
+                    });
+                    btn.classList.add('bg-white', 'text-violet-700', 'font-bold', 'shadow-2xs');
+                    btn.classList.remove('text-slate-600', 'font-semibold');
+                    renderPeriodGoals();
+                    lucide.createIcons();
+                });
+            });
+
+            // 이번 주 / 이번 달 주요 목표 추가 폼
+            periodGoalForm.addEventListener('submit', (e) => {
                 e.preventDefault();
-                const text = weeklyGoalInput.value.trim();
+                const text = periodGoalInput.value.trim();
                 if (!text) return;
 
-                weeklyGoals.push({
-                    id: 'wg-' + Date.now(),
+                const ctx = getActiveGoalsContext();
+                ctx.goals.push({
+                    id: `${currentGoalTab}-` + Date.now(),
                     text,
                     completed: false
                 });
 
-                weeklyGoalInput.value = '';
-                saveWeeklyGoals();
-                renderWeeklyGoals();
+                periodGoalInput.value = '';
+                ctx.save();
+                renderPeriodGoals();
                 lucide.createIcons();
-                showToast('주간 목표가 추가되었습니다.');
+                showToast(ctx.toastAdded);
             });
 
             // JSON 백업 (내보내기 - IndexedDB 전체 데이터 추출)
             exportJsonBtn.addEventListener('click', async () => {
-                const [allDaily, allWeekly] = await Promise.all([
+                const [allDaily, allWeekly, allMonthly] = await Promise.all([
                     DayFlowDB.getAllFromStore(STORE_DAILY),
-                    DayFlowDB.getAllFromStore(STORE_WEEKLY)
+                    DayFlowDB.getAllFromStore(STORE_WEEKLY),
+                    DayFlowDB.getAllFromStore(STORE_MONTHLY)
                 ]);
 
-                const exportObj = { daily: {}, weekly: {} };
+                const exportObj = { daily: {}, weekly: {}, monthly: {} };
                 allDaily.forEach(item => {
                     const { dateKey, ...rest } = item;
                     exportObj.daily[dateKey] = rest;
                 });
                 allWeekly.forEach(item => {
                     exportObj.weekly[item.weekKey] = item.goals || [];
+                });
+                allMonthly.forEach(item => {
+                    exportObj.monthly[item.monthKey] = item.goals || [];
                 });
 
                 const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
@@ -2444,10 +2686,10 @@
                 reader.onload = async (ev) => {
                     try {
                         const parsed = JSON.parse(ev.target.result);
-                        if (parsed.daily || parsed.weekly) {
-                            await DayFlowDB.bulkImport(parsed.daily || {}, parsed.weekly || {});
+                        if (parsed.daily || parsed.weekly || parsed.monthly) {
+                            await DayFlowDB.bulkImport(parsed.daily || {}, parsed.weekly || {}, parsed.monthly || {});
                         } else {
-                            await DayFlowDB.bulkImport(parsed, {});
+                            await DayFlowDB.bulkImport(parsed, {}, {});
                         }
                         loadDayData(currentDate);
                         showToast('백업 데이터가 IndexedDB에 복원되었습니다.');
@@ -2490,7 +2732,9 @@
 
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
-                    if (!scheduleModal.classList.contains('hidden')) {
+                    if (!moreSchedulesTooltip.classList.contains('hidden')) {
+                        hideMoreSchedulesTooltip();
+                    } else if (!scheduleModal.classList.contains('hidden')) {
                         closeModal(false);
                     } else if (!overviewModal.classList.contains('hidden')) {
                         closeOverviewModal(false);
