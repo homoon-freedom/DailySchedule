@@ -1777,7 +1777,7 @@
                     const nextWeekDays = getWeekDays(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() + 7));
                     const startStr = `${prevWeekDays[0].getMonth() + 1}월 ${prevWeekDays[0].getDate()}일`;
                     const endStr = `${nextWeekDays[6].getMonth() + 1}월 ${nextWeekDays[6].getDate()}일`;
-                    currentDateText.textContent = `3주 보기 · ${startStr} ~ ${endStr}`;
+                    currentDateText.textContent = `${startStr} ~ ${endStr}`;
                 } else {
                     currentDateText.textContent = `${currentDate.getFullYear()}년 ${currentDate.getMonth() + 1}월`;
                 }
