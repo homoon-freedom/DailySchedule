@@ -207,24 +207,23 @@
 
                     <!-- 2) 주간 달력 뷰 (상단 주간 주요 목표 + 지난 주 · 이번 주 · 다음 주 3주 표시) -->
                     <div id="week-view-container" class="hidden p-3 sm:p-4 bg-slate-50/40 max-h-[780px] overflow-y-auto space-y-3">
-                        <!-- 주간 주요 목표 영역 -->
+                        <!-- 주간 주요 목표 영역: 태블릿·노트북(md 이상)에서 날짜 배지 바로 우측에 입력창·추가 버튼 배치 -->
                         <div class="bg-white rounded-2xl border border-violet-200/80 p-3 shadow-2xs">
-                            <div class="flex items-center justify-between gap-2 mb-2">
-                                <div class="flex items-center gap-2 min-w-0">
+                            <div class="flex flex-col md:flex-row md:items-center gap-2 mb-2.5">
+                                <div class="flex items-center gap-2 shrink-0">
                                     <div class="p-1.5 rounded-lg bg-violet-50 text-violet-600 shrink-0">
                                         <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                                     </div>
-                                    <h3 class="font-bold text-slate-800 text-xs sm:text-sm truncate">주간 주요 목표</h3>
-                                    <span id="week-top-goal-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 shrink-0">12월 2주차 (W50)</span>
+                                    <h3 class="font-bold text-slate-800 text-xs sm:text-sm whitespace-nowrap">주간 주요 목표</h3>
+                                    <span id="week-top-goal-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 whitespace-nowrap">12월 2주차 (W50)</span>
                                 </div>
-                                <span id="week-top-goal-count" class="text-[10.5px] font-semibold text-slate-400 shrink-0">0/0 완료</span>
+                                <form id="week-top-goal-form" class="flex items-center gap-1.5 flex-1 min-w-0">
+                                    <input type="text" id="week-top-goal-input" placeholder="이번 주 주요 목표 추가..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
+                                    <button type="submit" class="px-3 py-1 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
+                                        추가
+                                    </button>
+                                </form>
                             </div>
-                            <form id="week-top-goal-form" class="flex gap-1.5 mb-2">
-                                <input type="text" id="week-top-goal-input" placeholder="이번 주 주요 목표 추가..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
-                                <button type="submit" class="px-3 py-1 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
-                                    추가
-                                </button>
-                            </form>
                             <ul id="week-top-goals-list" class="grid grid-cols-1 md:grid-cols-2 gap-1.5 max-h-[120px] overflow-y-auto pr-0.5"></ul>
                             <p id="week-top-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-1.5">등록된 주간 주요 목표가 없습니다.</p>
                         </div>
@@ -236,24 +235,23 @@
 
                     <!-- 3) 월간 달력 뷰 (상단 월간 주요 목표 + 날짜 아래 간략한 주요 일정 표시) -->
                     <div id="month-view-container" class="hidden p-3 sm:p-4 bg-white space-y-3">
-                        <!-- 월간 주요 목표 영역 -->
+                        <!-- 월간 주요 목표 영역: 태블릿·노트북(md 이상)에서 날짜 배지 바로 우측에 입력창·추가 버튼 배치 -->
                         <div class="bg-slate-50/50 rounded-2xl border border-violet-200/80 p-3 shadow-2xs">
-                            <div class="flex items-center justify-between gap-2 mb-2">
-                                <div class="flex items-center gap-2 min-w-0">
+                            <div class="flex flex-col md:flex-row md:items-center gap-2 mb-2.5">
+                                <div class="flex items-center gap-2 shrink-0">
                                     <div class="p-1.5 rounded-lg bg-violet-50 text-violet-600 shrink-0">
                                         <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                                     </div>
-                                    <h3 class="font-bold text-slate-800 text-xs sm:text-sm truncate">월간 주요 목표</h3>
-                                    <span id="month-top-goal-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 shrink-0">2026년 12월</span>
+                                    <h3 class="font-bold text-slate-800 text-xs sm:text-sm whitespace-nowrap">월간 주요 목표</h3>
+                                    <span id="month-top-goal-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 whitespace-nowrap">2026년 12월</span>
                                 </div>
-                                <span id="month-top-goal-count" class="text-[10.5px] font-semibold text-slate-400 shrink-0">0/0 완료</span>
+                                <form id="month-top-goal-form" class="flex items-center gap-1.5 flex-1 min-w-0">
+                                    <input type="text" id="month-top-goal-input" placeholder="이번 달 주요 목표 추가..." class="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-1 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
+                                    <button type="submit" class="px-3 py-1 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
+                                        추가
+                                    </button>
+                                </form>
                             </div>
-                            <form id="month-top-goal-form" class="flex gap-1.5 mb-2">
-                                <input type="text" id="month-top-goal-input" placeholder="이번 달 주요 목표 추가..." class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
-                                <button type="submit" class="px-3 py-1 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
-                                    추가
-                                </button>
-                            </form>
                             <ul id="month-top-goals-list" class="grid grid-cols-1 md:grid-cols-2 gap-1.5 max-h-[120px] overflow-y-auto pr-0.5"></ul>
                             <p id="month-top-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-1.5">등록된 월간 주요 목표가 없습니다.</p>
                         </div>
@@ -278,17 +276,17 @@
                 </section>
             </div>
 
-            <!-- 우측 영역 (40%): 이번 주/이번 달 주요 목표 + 오늘의 핵심 목표 + 투두 리스트 + 회고 메모 -->
+            <!-- 우측 영역 (40%): 이번 주/이번 달 주요 목표(조회·체크) + 오늘의 핵심 목표 + 투두 리스트 + 회고 메모 -->
             <div class="flex flex-col gap-4 min-w-0">
 
-                <!-- 1. 이번 주 / 이번 달 주요 목표 (탭 구분) -->
+                <!-- 1. 이번 주 / 이번 달 주요 목표 (탭 구분 - 주간/월간 달력에서 추가) -->
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
                     <div class="flex items-center justify-between gap-2 mb-2.5">
                         <div class="flex items-center gap-2 min-w-0">
                             <div class="p-1.5 rounded-lg bg-violet-50 text-violet-600 shrink-0">
                                 <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                             </div>
-                            <h2 id="period-goals-heading" class="font-bold text-slate-800 text-sm truncate">주요 목표</h2>
+                            <h2 id="period-goals-heading" class="font-bold text-slate-800 text-sm truncate">이번 주 주요 목표</h2>
                             <span id="period-label-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 shrink-0">12월 2주차</span>
                         </div>
 
@@ -303,20 +301,12 @@
                         </div>
                     </div>
 
-                    <!-- 주요 목표 입력 폼 -->
-                    <form id="period-goal-form" class="flex gap-1.5 mb-2.5">
-                        <input type="text" id="period-goal-input" placeholder="이번 주에 꼭 달성할 주요 목표 추가..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
-                        <button type="submit" class="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
-                            추가
-                        </button>
-                    </form>
-
                     <!-- 주요 목표 리스트 -->
                     <ul id="period-goals-list" class="space-y-1.5 max-h-[160px] overflow-y-auto pr-0.5">
                         <!-- JS로 렌더링 -->
                     </ul>
                     <div id="period-goals-empty" class="hidden py-3 text-center">
-                        <p id="period-goals-empty-text" class="text-[11px] text-slate-400">등록된 주간 목표가 없습니다.</p>
+                        <p id="period-goals-empty-text" class="text-[11px] text-slate-400">주간 달력 상단에서 이번 주 주요 목표를 추가해보세요.</p>
                     </div>
                 </section>
 
@@ -892,14 +882,12 @@
             const monthlyCalendarGrid = document.getElementById('monthly-calendar-grid');
 
             const weekTopGoalBadge = document.getElementById('week-top-goal-badge');
-            const weekTopGoalCount = document.getElementById('week-top-goal-count');
             const weekTopGoalForm = document.getElementById('week-top-goal-form');
             const weekTopGoalInput = document.getElementById('week-top-goal-input');
             const weekTopGoalsList = document.getElementById('week-top-goals-list');
             const weekTopGoalsEmpty = document.getElementById('week-top-goals-empty');
 
             const monthTopGoalBadge = document.getElementById('month-top-goal-badge');
-            const monthTopGoalCount = document.getElementById('month-top-goal-count');
             const monthTopGoalForm = document.getElementById('month-top-goal-form');
             const monthTopGoalInput = document.getElementById('month-top-goal-input');
             const monthTopGoalsList = document.getElementById('month-top-goals-list');
@@ -937,12 +925,10 @@
             const currentTimeLine = document.getElementById('current-time-line');
             const currentTimeBadge = document.getElementById('current-time-badge');
 
-            // 주간/월간 목표 요소
+            // 우측 주간/월간 목표 요소
             const goalTabBtns = document.querySelectorAll('.goal-tab-btn');
             const periodGoalsHeading = document.getElementById('period-goals-heading');
             const periodLabelBadge = document.getElementById('period-label-badge');
-            const periodGoalForm = document.getElementById('period-goal-form');
-            const periodGoalInput = document.getElementById('period-goal-input');
             const periodGoalsList = document.getElementById('period-goals-list');
             const periodGoalsEmpty = document.getElementById('period-goals-empty');
             const periodGoalsEmptyText = document.getElementById('period-goals-empty-text');
@@ -1529,7 +1515,6 @@
                     listEl: weekTopGoalsList,
                     emptyEl: weekTopGoalsEmpty,
                     badgeEl: weekTopGoalBadge,
-                    countEl: weekTopGoalCount,
                     badgeText: getWeekDisplayLabel(currentDate),
                     save: saveWeeklyGoals,
                     toastEdited: '주간 목표가 수정되었습니다.',
@@ -1539,7 +1524,6 @@
                     listEl: monthTopGoalsList,
                     emptyEl: monthTopGoalsEmpty,
                     badgeEl: monthTopGoalBadge,
-                    countEl: monthTopGoalCount,
                     badgeText: getMonthDisplayLabel(currentDate),
                     save: saveMonthlyGoals,
                     toastEdited: '월간 목표가 수정되었습니다.',
@@ -1548,15 +1532,13 @@
                 lucide.createIcons();
             }
 
-            // 공용 목표 리스트 렌더러 (달력 상단 카드용)
+            // 공용 목표 리스트 렌더러 (달력 상단 카드용 - 태블릿·노트북 한 줄에 2개씩 표시)
             function renderGoalListInto(goalsArray, opts) {
-                const { listEl, emptyEl, badgeEl, countEl, badgeText, save, toastEdited, toastDeleted } = opts;
+                const { listEl, emptyEl, badgeEl, badgeText, save, toastEdited, toastDeleted } = opts;
                 if (!listEl || !emptyEl) return;
 
                 if (badgeEl) badgeEl.textContent = badgeText;
-                const doneCount = Array.isArray(goalsArray) ? goalsArray.filter(g => g.completed).length : 0;
                 const totalCount = Array.isArray(goalsArray) ? goalsArray.length : 0;
-                if (countEl) countEl.textContent = `${doneCount}/${totalCount} 완료`;
 
                 listEl.innerHTML = '';
                 if (!totalCount) {
@@ -1567,7 +1549,7 @@
 
                 goalsArray.forEach(goal => {
                     const li = document.createElement('li');
-                    li.className = `flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border transition-all group ${
+                    li.className = `flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border transition-all group min-w-0 ${
                         goal.completed
                             ? 'bg-violet-50/40 border-violet-100 text-slate-400'
                             : 'bg-white border-slate-200/80 hover:border-violet-300 shadow-2xs'
@@ -2278,9 +2260,7 @@
                         setGoals: (next) => { monthlyGoals = next; },
                         save: saveMonthlyGoals,
                         label: getMonthDisplayLabel(currentDate),
-                        placeholder: '이번 달에 꼭 달성할 주요 목표 추가...',
-                        emptyText: '등록된 월간 목표가 없습니다.',
-                        toastAdded: '월간 목표가 추가되었습니다.',
+                        emptyText: '월간 달력 상단에서 이번 달 주요 목표를 추가해보세요.',
                         toastEdited: '월간 목표가 수정되었습니다.',
                         toastDeleted: '월간 목표가 삭제되었습니다.'
                     };
@@ -2290,20 +2270,17 @@
                     setGoals: (next) => { weeklyGoals = next; },
                     save: saveWeeklyGoals,
                     label: getWeekDisplayLabel(currentDate),
-                    placeholder: '이번 주에 꼭 달성할 주요 목표 추가...',
-                    emptyText: '등록된 주간 목표가 없습니다.',
-                    toastAdded: '주간 목표가 추가되었습니다.',
+                    emptyText: '주간 달력 상단에서 이번 주 주요 목표를 추가해보세요.',
                     toastEdited: '주간 목표가 수정되었습니다.',
                     toastDeleted: '주간 목표가 삭제되었습니다.'
                 };
             }
 
-            // 이번 주 / 이번 달 주요 목표 렌더링 (우측 패널)
+            // 이번 주 / 이번 달 주요 목표 렌더링 (우측 패널 - 조회·체크·수정·삭제)
             function renderPeriodGoals() {
                 const ctx = getActiveGoalsContext();
                 periodGoalsHeading.textContent = currentGoalTab === 'month' ? '이번 달 주요 목표' : '이번 주 주요 목표';
                 periodLabelBadge.textContent = ctx.label;
-                periodGoalInput.placeholder = ctx.placeholder;
                 periodGoalsEmptyText.textContent = ctx.emptyText;
 
                 periodGoalsList.innerHTML = '';
@@ -2808,25 +2785,6 @@
                 });
             });
 
-            // 우측 패널 주요 목표 추가 폼
-            periodGoalForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-                const text = periodGoalInput.value.trim();
-                if (!text) return;
-
-                const ctx = getActiveGoalsContext();
-                ctx.goals.push({
-                    id: `${currentGoalTab}-` + Date.now(),
-                    text,
-                    completed: false
-                });
-
-                periodGoalInput.value = '';
-                ctx.save();
-                renderAllGoalViews();
-                showToast(ctx.toastAdded);
-            });
-
             // 주간 달력 상단 주간 주요 목표 추가 폼
             weekTopGoalForm.addEventListener('submit', (e) => {
                 e.preventDefault();
@@ -3153,4 +3111,3 @@
     </script>
 </body>
 </html>
-```[cite: 1]
