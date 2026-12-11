@@ -45,7 +45,7 @@
         }
         .timeline-grid {
             background-image: linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
-            background-size: 100% 32px; /* 1시간 = 32px (기존 64px의 절반) */
+            background-size: 100% 32px; /* 1시간 = 32px */
         }
         .half-hour-line {
             background-image: linear-gradient(to bottom, transparent 15px, #f1f5f9 16px, transparent 16px);
@@ -142,11 +142,11 @@
         </div>
     </header>
 
-    <!-- 메인 컨텐츠 영역 (좌측 타임라인 50% : 우측 목표·할 일·회고 메모 50% 비율, 좌우 풀 와이드) -->
+    <!-- 메인 컨텐츠 영역 (좌측 타임라인·주간·월간 60% : 우측 목표·할 일·회고 메모 40% 비율, 좌우 풀 와이드) -->
     <main class="flex-1 w-full max-w-none px-4 sm:px-6 py-4">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,6fr)_minmax(0,4fr)] gap-4 items-start">
 
-            <!-- 좌측 영역 (50%): 일간 타임라인 / 주간 달력 / 월간 달력 -->
+            <!-- 좌측 영역 (60%): 일간 타임라인 / 주간 달력 / 월간 달력 -->
             <div class="min-w-0 flex flex-col gap-4">
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
                     <!-- 상단 뷰 모드 전환 & 일정 추가 헤더 -->
@@ -208,7 +208,7 @@
 
                     <!-- 2) 주간 달력 뷰 (지난 주 · 이번 주 · 다음 주 3주 표시) -->
                     <div id="week-view-container" class="hidden p-3 sm:p-4 bg-slate-50/40 max-h-[780px] overflow-y-auto">
-                        <div class="space-y-4" id="weekly-calendar-grid">
+                        <div class="space-y-3" id="weekly-calendar-grid">
                             <!-- JS로 지난 주 / 이번 주 / 다음 주 3주 블록 렌더링 -->
                         </div>
                     </div>
@@ -233,7 +233,7 @@
                 </section>
             </div>
 
-            <!-- 우측 영역 (50%): 이번 주 주요 목표 + 오늘의 핵심 목표 + 투두 리스트 + 회고 메모 -->
+            <!-- 우측 영역 (40%): 이번 주 주요 목표 + 오늘의 핵심 목표 + 투두 리스트 + 회고 메모 -->
             <div class="flex flex-col gap-4 min-w-0">
 
                 <!-- 1. 이번 주 주요 목표 (This Week's Key Goals) -->
@@ -576,7 +576,7 @@
             // 상수 정의
             const START_HOUR = 6;  // 06:00
             const END_HOUR = 24;   // 24:00 (23:59까지 표시)
-            const PIXELS_PER_HOUR = 32; // 기존 64px의 절반 간격
+            const PIXELS_PER_HOUR = 32; // 1시간 = 32px
             const ALL_DAY_START = '08:30';
             const ALL_DAY_END = '17:30';
 
@@ -1459,7 +1459,7 @@
                 lucide.createIcons();
             }
 
-            // 주간 달력 렌더링: 지난 주 · 이번 주 · 다음 주 총 3주 표시
+            // 주간 달력 렌더링: 지난 주 · 이번 주 · 다음 주 총 3주 표시 (높이 3/4 축소)
             function renderWeeklyCalendar() {
                 weeklyCalendarGrid.innerHTML = '';
                 const selectedKey = getDateKey(currentDate);
@@ -1504,11 +1504,11 @@
                     });
 
                     const weekBlock = document.createElement('div');
-                    weekBlock.className = `rounded-2xl border p-3 transition-all ${cfg.sectionStyle}`;
+                    weekBlock.className = `rounded-2xl border p-2.5 transition-all ${cfg.sectionStyle}`;
 
                     // 주차 헤더
                     const headerHtml = `
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-200/70">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-200/70">
                             <div class="flex items-center gap-2">
                                 <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border ${cfg.badgeStyle}">
                                     ${cfg.relationLabel}
@@ -1521,7 +1521,7 @@
                     `;
 
                     const daysGrid = document.createElement('div');
-                    daysGrid.className = 'grid grid-cols-1 sm:grid-cols-7 gap-2';
+                    daysGrid.className = 'grid grid-cols-1 sm:grid-cols-7 gap-1.5';
 
                     weekDays.forEach((d, idx) => {
                         const key = getDateKey(d);
@@ -1533,7 +1533,7 @@
                             .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
 
                         const card = document.createElement('div');
-                        card.className = `rounded-xl border p-2 flex flex-col min-h-[145px] cursor-pointer transition-all ${
+                        card.className = `rounded-xl border p-1.5 flex flex-col min-h-[108px] cursor-pointer transition-all ${
                             isSelected
                                 ? 'bg-indigo-50/70 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xs'
                                 : 'bg-white border-slate-200/90 hover:border-indigo-300'
@@ -1556,15 +1556,15 @@
                                     <i data-lucide="plus" class="w-3 h-3"></i>
                                 </button>
                             </div>
-                            <div class="week-card-items space-y-1 flex-1 mt-1.5"></div>
+                            <div class="week-card-items space-y-1 flex-1 mt-1"></div>
                         `;
 
                         const itemsContainer = card.querySelector('.week-card-items');
                         if (schedules.length === 0) {
-                            itemsContainer.className = 'flex-1 flex items-center justify-center text-[10px] text-slate-300 py-4';
+                            itemsContainer.className = 'flex-1 flex items-center justify-center text-[10px] text-slate-300 py-2';
                             itemsContainer.textContent = '일정 없음';
                         } else {
-                            const visibleItems = schedules.slice(0, 3);
+                            const visibleItems = schedules.slice(0, 2);
                             visibleItems.forEach(item => {
                                 const isWork = item.category === 'work';
                                 const pillClass = isWork
@@ -1573,21 +1573,21 @@
                                 const dotClass = isWork ? 'bg-indigo-500' : 'bg-emerald-500';
 
                                 const pillEl = document.createElement('div');
-                                pillEl.className = `week-schedule-pill px-1.5 py-1 rounded-lg border text-[10px] leading-tight transition-colors ${pillClass} ${item.completed ? 'opacity-55 line-through' : ''}`;
+                                pillEl.className = `week-schedule-pill px-1.5 py-0.5 rounded-md border text-[10px] leading-tight transition-colors ${pillClass} ${item.completed ? 'opacity-55 line-through' : ''}`;
                                 pillEl.innerHTML = `
                                     <div class="flex items-center gap-1 font-bold text-[9px] opacity-80">
                                         <span class="w-1.5 h-1.5 rounded-full ${dotClass} shrink-0"></span>
                                         <span>${item.start}</span>
                                     </div>
-                                    <div class="truncate font-semibold mt-0.5">${escapeHtml(item.title)}</div>
+                                    <div class="truncate font-semibold">${escapeHtml(item.title)}</div>
                                 `;
                                 bindCalendarScheduleItemEvents(pillEl, item, d, key);
                                 itemsContainer.appendChild(pillEl);
                             });
-                            if (schedules.length > 3) {
+                            if (schedules.length > 2) {
                                 const moreEl = document.createElement('div');
                                 moreEl.className = 'text-[9.5px] font-bold text-indigo-600 pl-1';
-                                moreEl.textContent = `+${schedules.length - 3}개 더보기`;
+                                moreEl.textContent = `+${schedules.length - 2}개 더보기`;
                                 itemsContainer.appendChild(moreEl);
                             }
                         }
@@ -1614,7 +1614,7 @@
                 });
             }
 
-            // 월간 달력 렌더링 (각 날짜 아래 간략한 주요 일정 표시 · 클릭 수정 및 툴팁 지원)
+            // 월간 달력 렌더링 (높이 3/4 축소 · 클릭 수정 및 툴팁 지원)
             function renderMonthlyCalendar() {
                 monthlyCalendarGrid.innerHTML = '';
                 const year = currentDate.getFullYear();
@@ -1643,7 +1643,7 @@
                         .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
 
                     const cell = document.createElement('div');
-                    cell.className = `rounded-xl border p-1.5 min-h-[105px] sm:min-h-[118px] flex flex-col cursor-pointer transition-all ${
+                    cell.className = `rounded-xl border p-1.5 min-h-[78px] sm:min-h-[88px] flex flex-col cursor-pointer transition-all ${
                         isSelected
                             ? 'bg-indigo-50/50 border-indigo-500 ring-2 ring-indigo-500/20'
                             : (isCurrentMonth
@@ -1668,7 +1668,7 @@
                     `;
 
                     const itemsContainer = cell.querySelector('.month-cell-items');
-                    const visibleItems = schedules.slice(0, 3);
+                    const visibleItems = schedules.slice(0, 2);
                     visibleItems.forEach(item => {
                         const isWork = item.category === 'work';
                         const badgeStyle = isWork
@@ -1682,10 +1682,10 @@
                         itemsContainer.appendChild(pillEl);
                     });
 
-                    if (schedules.length > 3) {
+                    if (schedules.length > 2) {
                         const moreEl = document.createElement('div');
                         moreEl.className = 'text-[9.5px] font-bold text-indigo-600 pl-0.5';
-                        moreEl.textContent = `+${schedules.length - 3}개 더보기`;
+                        moreEl.textContent = `+${schedules.length - 2}개 더보기`;
                         itemsContainer.appendChild(moreEl);
                     }
 
