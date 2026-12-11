@@ -13,7 +13,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         html {
-            font-size: 14.5px; /* 전체 UI 기본 폰트 크기를 살짝 키워 가독성 개선 */
+            font-size: 16px; /* 전체 UI 기본 폰트 크기를 한 단계 올려 가독성 극대화 */
         }
         body {
             font-family: 'Pretendard', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
@@ -45,11 +45,11 @@
         }
         .timeline-grid {
             background-image: linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
-            background-size: 100% 58px; /* 1시간 = 58px로 폰트 크기에 맞춰 비례 조정 */
+            background-size: 100% 64px; /* 1시간 = 64px로 폰트 크기에 맞춰 비례 조정 */
         }
         .half-hour-line {
-            background-image: linear-gradient(to bottom, transparent 28px, #f1f5f9 29px, transparent 29px);
-            background-size: 100% 58px;
+            background-image: linear-gradient(to bottom, transparent 31px, #f1f5f9 32px, transparent 32px);
+            background-size: 100% 64px;
         }
     </style>
 </head>
@@ -174,8 +174,8 @@
 
                     <!-- 1) 일간 타임라인 뷰 -->
                     <div id="day-view-container" class="block">
-                        <div id="timeline-scroll-area" class="relative overflow-y-auto max-h-[680px] select-none bg-white">
-                            <div class="flex relative min-h-[1044px]" id="timeline-inner">
+                        <div id="timeline-scroll-area" class="relative overflow-y-auto max-h-[720px] select-none bg-white">
+                            <div class="flex relative min-h-[1152px]" id="timeline-inner">
                                 <!-- 시간 축 (06:00 ~ 23:00) -->
                                 <div class="w-14 sm:w-16 shrink-0 border-r border-slate-100 bg-slate-50/50 text-right pr-2.5 pt-0" id="time-labels">
                                     <!-- JS로 시간 라벨 생성 -->
@@ -506,7 +506,7 @@
             // 상수 정의
             const START_HOUR = 6;  // 06:00
             const END_HOUR = 24;   // 24:00 (23:59까지 표시)
-            const PIXELS_PER_HOUR = 58;
+            const PIXELS_PER_HOUR = 64;
             const STORAGE_PREFIX = 'dayflow_data_';
             const WEEKLY_STORAGE_PREFIX = 'dayflow_weekly_';
             const INIT_FLAG_KEY = 'dayflow_initialized_v1';
@@ -881,7 +881,7 @@
                 timeLabelsContainer.innerHTML = '';
                 for (let h = START_HOUR; h < END_HOUR; h++) {
                     const labelDiv = document.createElement('div');
-                    labelDiv.className = 'h-[58px] text-[11px] font-medium text-slate-400 relative -top-2';
+                    labelDiv.className = 'h-[64px] text-[11px] font-medium text-slate-400 relative -top-2';
                     labelDiv.textContent = `${String(h).padStart(2, '0')}:00`;
                     timeLabelsContainer.appendChild(labelDiv);
                 }
