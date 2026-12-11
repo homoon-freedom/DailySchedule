@@ -98,7 +98,7 @@
                     </button>
                 </div>
 
-                <!-- 우측 컨트롤: 필터 탭 & 프로그레스 바 & 백업 버튼 -->
+                <!-- 우측 컨트롤: 필터 탭 & 백업 버튼 -->
                 <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
                     <!-- 카테고리 필터 -->
                     <div class="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="tablist">
@@ -111,18 +111,6 @@
                         <button data-filter="personal" class="filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-emerald-600 flex items-center gap-1 transition-all">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>개인
                         </button>
-                    </div>
-
-                    <!-- 전체 완료율 프로그레스 바 -->
-                    <div class="flex items-center gap-2.5 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80 min-w-[165px]">
-                        <div class="flex-1">
-                            <div class="flex justify-between items-center text-[10px] mb-1.5">
-                                <span class="font-medium text-slate-500">선택일 달성률</span>
-                            </div>
-                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                                <div id="progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
-                            </div>
-                        </div>
                     </div>
 
                     <!-- JSON 데이터 백업/복원 컨트롤 -->
@@ -159,11 +147,11 @@
                                 </button>
                                 <button type="button" data-view="week" class="view-mode-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all">
                                     <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>
-                                    <span>주간</span>
+                                    <span>주간 달력</span>
                                 </button>
                                 <button type="button" data-view="month" class="view-mode-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all">
                                     <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
-                                    <span>월간</span>
+                                    <span>월간 달력</span>
                                 </button>
                             </div>
                         </div>
@@ -1707,7 +1695,7 @@
                 }
 
                 datePickerInput.value = getDateKey(currentDate);
-                selectedDatePill.textContent = `${formatShortDate(currentDate)}`;
+                selectedDatePill.textContent = `선택: ${formatShortDate(currentDate)}`;
 
                 if (isToday(currentDate)) {
                     todayBtn.classList.add('bg-indigo-50', 'text-indigo-700', 'border-indigo-200');
@@ -2377,6 +2365,7 @@
 
             // 상단 달성률 프로그레스 바 계산 및 업데이트
             function updateProgressBar() {
+                if (!progressBar) return;
                 const relevantSchedules = dayData.schedules.filter(s => currentFilter === 'all' || s.category === currentFilter);
                 const relevantTodos = dayData.todos.filter(t => currentFilter === 'all' || t.category === currentFilter);
 
@@ -2932,4 +2921,3 @@
     </script>
 </body>
 </html>
-```[cite: 1, 6]
