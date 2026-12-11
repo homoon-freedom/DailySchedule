@@ -142,11 +142,11 @@
         </div>
     </header>
 
-    <!-- 메인 컨텐츠 영역 (좌측 타임라인 70% : 우측 목표·할 일·회고 메모 30% 비율, 좌우 풀 와이드) -->
+    <!-- 메인 컨텐츠 영역 (좌측 타임라인 50% : 우측 목표·할 일·회고 메모 50% 비율, 좌우 풀 와이드) -->
     <main class="flex-1 w-full max-w-none px-4 sm:px-6 py-4">
-        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] gap-4 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
 
-            <!-- 좌측 영역 (70%): 일간 타임라인 / 주간 달력 / 월간 달력 -->
+            <!-- 좌측 영역 (50%): 일간 타임라인 / 주간 달력 / 월간 달력 -->
             <div class="min-w-0 flex flex-col gap-4">
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
                     <!-- 상단 뷰 모드 전환 & 일정 추가 헤더 -->
@@ -233,7 +233,7 @@
                 </section>
             </div>
 
-            <!-- 우측 영역 (30%): 이번 주 주요 목표 + 오늘의 핵심 목표 + 투두 리스트 + 회고 메모 -->
+            <!-- 우측 영역 (50%): 이번 주 주요 목표 + 오늘의 핵심 목표 + 투두 리스트 + 회고 메모 -->
             <div class="flex flex-col gap-4 min-w-0">
 
                 <!-- 1. 이번 주 주요 목표 (This Week's Key Goals) -->
