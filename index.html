@@ -87,6 +87,11 @@
                     <button id="today-btn" class="px-2.5 py-1.5 text-[11px] font-semibold bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 active:scale-95 transition-all shadow-2xs">
                         오늘
                     </button>
+
+                    <button id="open-overview-modal-btn" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg hover:bg-indigo-100 active:scale-95 transition-all shadow-2xs">
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                        <span>전체일정</span>
+                    </button>
                 </div>
 
                 <!-- 우측 컨트롤: 필터 탭 & 프로그레스 바 & 백업 버튼 -->
@@ -197,10 +202,10 @@
                         </div>
                     </div>
 
-                    <!-- 2) 주간 달력 뷰 (날짜 아래 간략한 주요 일정 표시) -->
-                    <div id="week-view-container" class="hidden p-3 sm:p-4 bg-slate-50/40">
-                        <div class="grid grid-cols-1 sm:grid-cols-7 gap-2" id="weekly-calendar-grid">
-                            <!-- JS로 7일 주간 달력 카드 렌더링 -->
+                    <!-- 2) 주간 달력 뷰 (지난 주 · 이번 주 · 다음 주 3주 표시) -->
+                    <div id="week-view-container" class="hidden p-3 sm:p-4 bg-slate-50/40 max-h-[780px] overflow-y-auto">
+                        <div class="space-y-4" id="weekly-calendar-grid">
+                            <!-- JS로 지난 주 / 이번 주 / 다음 주 3주 블록 렌더링 -->
                         </div>
                     </div>
 
@@ -219,68 +224,6 @@
                         <!-- 날짜 그리드 -->
                         <div class="grid grid-cols-7 gap-1 sm:gap-1.5" id="monthly-calendar-grid">
                             <!-- JS로 월간 달력 셀 렌더링 -->
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 선택한 날짜 기준: 그날 일정 · 그 주의 일정 · 그 달의 일정 통합 요약 패널 -->
-                <section id="integrated-overview-section" class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
-                        <div class="flex items-center gap-2">
-                            <div class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
-                                <i data-lucide="layers" class="w-4 h-4"></i>
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-slate-800 text-sm">선택 날짜 기준 일 · 주 · 월 일정 통합 보기</h3>
-                                <p class="text-[11px] text-slate-400">달력에서 날짜를 선택하면 해당 일·주·월의 전체 일정을 한눈에 확인할 수 있습니다.</p>
-                            </div>
-                        </div>
-                        <span id="overview-anchor-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700">
-                            기준일: 2026년 12월 11일 (금)
-                        </span>
-                    </div>
-
-                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-3">
-                        <!-- 컬럼 1: 선택한 날의 일정 -->
-                        <div class="rounded-xl border border-indigo-100 bg-indigo-50/20 p-3 flex flex-col">
-                            <div class="flex items-center justify-between mb-2">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
-                                    <h4 id="overview-day-title" class="font-bold text-slate-800 text-xs">그날의 일정 (12/11)</h4>
-                                </div>
-                                <span id="overview-day-count" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">0건</span>
-                            </div>
-                            <div id="overview-day-list" class="space-y-1.5 max-h-[300px] overflow-y-auto pr-0.5 flex-1">
-                                <!-- JS 렌더링 -->
-                            </div>
-                        </div>
-
-                        <!-- 컬럼 2: 그 주의 일정 -->
-                        <div class="rounded-xl border border-violet-100 bg-violet-50/20 p-3 flex flex-col">
-                            <div class="flex items-center justify-between mb-2">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="w-2 h-2 rounded-full bg-violet-600"></span>
-                                    <h4 id="overview-week-title" class="font-bold text-slate-800 text-xs">그 주의 일정 (W50)</h4>
-                                </div>
-                                <span id="overview-week-count" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">0건</span>
-                            </div>
-                            <div id="overview-week-list" class="space-y-1.5 max-h-[300px] overflow-y-auto pr-0.5 flex-1">
-                                <!-- JS 렌더링 -->
-                            </div>
-                        </div>
-
-                        <!-- 컬럼 3: 그 달의 일정 -->
-                        <div class="rounded-xl border border-emerald-100 bg-emerald-50/20 p-3 flex flex-col">
-                            <div class="flex items-center justify-between mb-2">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
-                                    <h4 id="overview-month-title" class="font-bold text-slate-800 text-xs">그 달의 일정 (12월)</h4>
-                                </div>
-                                <span id="overview-month-count" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0건</span>
-                            </div>
-                            <div id="overview-month-list" class="space-y-1.5 max-h-[300px] overflow-y-auto pr-0.5 flex-1">
-                                <!-- JS 렌더링 -->
-                            </div>
                         </div>
                     </div>
                 </section>
@@ -489,6 +432,77 @@
         </div>
     </div>
 
+    <!-- 선택 날짜 기준 일 · 주 · 월 전체일정 통합 모달 -->
+    <div id="overview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5 bg-white shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm">선택 날짜 기준 일 · 주 · 월 일정 통합 보기</h3>
+                        <p class="text-[11px] text-slate-400">선택된 기준일의 일·주·월 전체 일정을 한눈에 확인하고 클릭해 수정할 수 있습니다.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="overview-anchor-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700">
+                        기준일: 2026년 12월 11일 (금)
+                    </span>
+                    <button id="close-overview-modal-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors" title="닫기">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1 bg-slate-50/40">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+                    <!-- 컬럼 1: 선택한 날의 일정 -->
+                    <div class="rounded-xl border border-indigo-100 bg-white p-3.5 flex flex-col shadow-2xs">
+                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-indigo-50">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                                <h4 id="overview-day-title" class="font-bold text-slate-800 text-xs">그날의 일정 (12/11)</h4>
+                            </div>
+                            <span id="overview-day-count" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">0건</span>
+                        </div>
+                        <div id="overview-day-list" class="space-y-1.5 max-h-[52vh] overflow-y-auto pr-0.5 flex-1">
+                            <!-- JS 렌더링 -->
+                        </div>
+                    </div>
+
+                    <!-- 컬럼 2: 그 주의 일정 -->
+                    <div class="rounded-xl border border-violet-100 bg-white p-3.5 flex flex-col shadow-2xs">
+                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-violet-50">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-violet-600"></span>
+                                <h4 id="overview-week-title" class="font-bold text-slate-800 text-xs">그 주의 일정 (W50)</h4>
+                            </div>
+                            <span id="overview-week-count" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">0건</span>
+                        </div>
+                        <div id="overview-week-list" class="space-y-1.5 max-h-[52vh] overflow-y-auto pr-0.5 flex-1">
+                            <!-- JS 렌더링 -->
+                        </div>
+                    </div>
+
+                    <!-- 컬럼 3: 그 달의 일정 -->
+                    <div class="rounded-xl border border-emerald-100 bg-white p-3.5 flex flex-col shadow-2xs">
+                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-emerald-50">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                                <h4 id="overview-month-title" class="font-bold text-slate-800 text-xs">그 달의 일정 (12월)</h4>
+                            </div>
+                            <span id="overview-month-count" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0건</span>
+                        </div>
+                        <div id="overview-month-list" class="space-y-1.5 max-h-[52vh] overflow-y-auto pr-0.5 flex-1">
+                            <!-- JS 렌더링 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 토스트 알림 -->
     <div id="toast-notification" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
         <div class="bg-slate-800 text-white text-[11px] font-medium px-3.5 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
@@ -595,6 +609,11 @@
             const openAddModalBtn = document.getElementById('open-add-modal-btn');
             const closeModalBtn = document.getElementById('close-modal-btn');
             const cancelModalBtn = document.getElementById('cancel-modal-btn');
+
+            // 전체일정 통합 모달 요소
+            const overviewModal = document.getElementById('overview-modal');
+            const openOverviewModalBtn = document.getElementById('open-overview-modal-btn');
+            const closeOverviewModalBtn = document.getElementById('close-overview-modal-btn');
 
             // 유틸리티 함수: 날짜 키 생성 (YYYY-MM-DD)
             function getDateKey(date) {
@@ -712,6 +731,7 @@
                     toast.classList.add('translate-y-20', 'opacity-0');
                 }, 2400);
             }
+
             // 초기 샘플 데이터 세팅 (오늘 + 이번 주 + 이번 달 주요 일정 포함)
             function initializeSampleDataIfNeeded() {
                 if (!localStorage.getItem(INIT_FLAG_KEY)) {
@@ -908,10 +928,11 @@
                 if (currentView === 'day') {
                     currentDateText.textContent = formatKoreanDate(currentDate);
                 } else if (currentView === 'week') {
-                    const weekDays = getWeekDays(currentDate);
-                    const startStr = `${weekDays[0].getMonth() + 1}월 ${weekDays[0].getDate()}일`;
-                    const endStr = `${weekDays[6].getMonth() + 1}월 ${weekDays[6].getDate()}일`;
-                    currentDateText.textContent = `${currentDate.getFullYear()}년 ${startStr} ~ ${endStr}`;
+                    const prevWeekDays = getWeekDays(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - 7));
+                    const nextWeekDays = getWeekDays(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() + 7));
+                    const startStr = `${prevWeekDays[0].getMonth() + 1}월 ${prevWeekDays[0].getDate()}일`;
+                    const endStr = `${nextWeekDays[6].getMonth() + 1}월 ${nextWeekDays[6].getDate()}일`;
+                    currentDateText.textContent = `3주 보기 · ${startStr} ~ ${endStr}`;
                 } else {
                     currentDateText.textContent = `${currentDate.getFullYear()}년 ${currentDate.getMonth() + 1}월`;
                 }
@@ -937,10 +958,10 @@
                     viewSubtitleHint.textContent = '· 빈 시간대를 클릭해 바로 추가';
                     renderTimeline();
                 } else if (currentView === 'week') {
-                    viewSubtitleHint.textContent = '· 날짜를 클릭하면 해당 일·주·월 일정이 아래에 표시됩니다';
+                    viewSubtitleHint.textContent = '· 지난 주 · 이번 주 · 다음 주(3주)를 한눈에 확인';
                     renderWeeklyCalendar();
                 } else {
-                    viewSubtitleHint.textContent = '· 날짜를 클릭하면 해당 일·주·월 일정이 아래에 표시됩니다';
+                    viewSubtitleHint.textContent = '· 날짜를 클릭해 선택하거나 상단 전체일정에서 통합 확인';
                     renderMonthlyCalendar();
                 }
 
@@ -953,92 +974,152 @@
                 lucide.createIcons();
             }
 
-            // 주간 달력 렌더링 (각 날짜 아래 간략한 주요 일정 표시)
+            // 주간 달력 렌더링: 지난 주 · 이번 주 · 다음 주 총 3주 표시
             function renderWeeklyCalendar() {
                 weeklyCalendarGrid.innerHTML = '';
-                const weekDays = getWeekDays(currentDate);
                 const selectedKey = getDateKey(currentDate);
                 const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
 
-                weekDays.forEach((d, idx) => {
-                    const key = getDateKey(d);
-                    const isSelected = key === selectedKey;
-                    const isTodayDate = isToday(d);
-                    const data = readDayDataByKey(key);
-                    const schedules = data.schedules
-                        .filter(s => currentFilter === 'all' || s.category === currentFilter)
-                        .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
-
-                    const card = document.createElement('div');
-                    card.className = `rounded-xl border p-2.5 flex flex-col min-h-[210px] cursor-pointer transition-all ${
-                        isSelected
-                            ? 'bg-indigo-50/40 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xs'
-                            : 'bg-white border-slate-200 hover:border-indigo-300'
-                    }`;
-
-                    const isWeekend = idx >= 5;
-                    const dayTextColor = idx === 6 ? 'text-rose-500' : (idx === 5 ? 'text-indigo-600' : 'text-slate-500');
-
-                    let scheduleListHtml = '';
-                    if (schedules.length === 0) {
-                        scheduleListHtml = `<div class="flex-1 flex items-center justify-center text-[10.5px] text-slate-300 py-6">일정 없음</div>`;
-                    } else {
-                        const visibleItems = schedules.slice(0, 4);
-                        scheduleListHtml = `<div class="space-y-1 flex-1 mt-1.5">`;
-                        visibleItems.forEach(item => {
-                            const isWork = item.category === 'work';
-                            const pillClass = isWork
-                                ? 'bg-indigo-50 text-indigo-900 border-indigo-200'
-                                : 'bg-emerald-50 text-emerald-900 border-emerald-200';
-                            const dotClass = isWork ? 'bg-indigo-500' : 'bg-emerald-500';
-                            scheduleListHtml += `
-                                <div class="px-1.5 py-1 rounded-lg border text-[10.5px] leading-tight ${pillClass} ${item.completed ? 'opacity-55 line-through' : ''}">
-                                    <div class="flex items-center gap-1 font-bold text-[9.5px] opacity-80">
-                                        <span class="w-1.5 h-1.5 rounded-full ${dotClass} shrink-0"></span>
-                                        <span>${item.start}</span>
-                                    </div>
-                                    <div class="truncate font-semibold mt-0.5">${escapeHtml(item.title)}</div>
-                                </div>
-                            `;
-                        });
-                        if (schedules.length > 4) {
-                            scheduleListHtml += `<div class="text-[10px] font-bold text-indigo-600 pl-1 pt-0.5">+${schedules.length - 4}개 더보기</div>`;
-                        }
-                        scheduleListHtml += `</div>`;
+                const weekConfigs = [
+                    {
+                        offsetDays: -7,
+                        relationLabel: '지난 주',
+                        sectionStyle: 'bg-white border-slate-200',
+                        badgeStyle: 'bg-slate-100 text-slate-600 border-slate-200'
+                    },
+                    {
+                        offsetDays: 0,
+                        relationLabel: '이번 주',
+                        sectionStyle: 'bg-indigo-50/25 border-indigo-300 ring-1 ring-indigo-300/60',
+                        badgeStyle: 'bg-indigo-600 text-white border-indigo-600'
+                    },
+                    {
+                        offsetDays: 7,
+                        relationLabel: '다음 주',
+                        sectionStyle: 'bg-white border-slate-200',
+                        badgeStyle: 'bg-violet-50 text-violet-700 border-violet-200'
                     }
+                ];
 
-                    card.innerHTML = `
-                        <div class="flex items-center justify-between pb-1.5 border-b ${isSelected ? 'border-indigo-200/70' : 'border-slate-100'}">
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-[11px] font-bold ${dayTextColor}">${dayNames[idx]}</span>
-                                <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center ${
-                                    isTodayDate
-                                        ? 'bg-indigo-600 text-white'
-                                        : (isSelected ? 'bg-indigo-100 text-indigo-800' : (isWeekend ? 'text-slate-700' : 'text-slate-800'))
-                                }">${d.getDate()}</span>
+                weekConfigs.forEach(cfg => {
+                    const anchor = new Date(
+                        currentDate.getFullYear(),
+                        currentDate.getMonth(),
+                        currentDate.getDate() + cfg.offsetDays
+                    );
+                    const weekDays = getWeekDays(anchor);
+                    const weekLabel = getWeekDisplayLabel(anchor);
+                    const rangeStr = `${weekDays[0].getMonth() + 1}/${weekDays[0].getDate()} ~ ${weekDays[6].getMonth() + 1}/${weekDays[6].getDate()}`;
+
+                    // 해당 주 전체 일정 건수 집계
+                    let weekScheduleCount = 0;
+                    weekDays.forEach(d => {
+                        const dData = readDayDataByKey(getDateKey(d));
+                        weekScheduleCount += dData.schedules.filter(s => currentFilter === 'all' || s.category === currentFilter).length;
+                    });
+
+                    const weekBlock = document.createElement('div');
+                    weekBlock.className = `rounded-2xl border p-3 transition-all ${cfg.sectionStyle}`;
+
+                    // 주차 헤더
+                    const headerHtml = `
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-200/70">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border ${cfg.badgeStyle}">
+                                    ${cfg.relationLabel}
+                                </span>
+                                <span class="text-xs font-bold text-slate-800">${weekLabel}</span>
+                                <span class="text-[11px] font-medium text-slate-400">(${rangeStr})</span>
                             </div>
-                            <button type="button" class="quick-add-cell-btn p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="이 날짜에 일정 추가">
-                                <i data-lucide="plus" class="w-3 h-3"></i>
-                            </button>
+                            <span class="text-[10.5px] font-semibold text-slate-500">일정 ${weekScheduleCount}건</span>
                         </div>
-                        ${scheduleListHtml}
                     `;
 
-                    // 날짜 선택 클릭
-                    card.addEventListener('click', () => {
-                        currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-                        loadDayData(currentDate);
+                    const daysGrid = document.createElement('div');
+                    daysGrid.className = 'grid grid-cols-1 sm:grid-cols-7 gap-2';
+
+                    weekDays.forEach((d, idx) => {
+                        const key = getDateKey(d);
+                        const isSelected = key === selectedKey;
+                        const isTodayDate = isToday(d);
+                        const data = readDayDataByKey(key);
+                        const schedules = data.schedules
+                            .filter(s => currentFilter === 'all' || s.category === currentFilter)
+                            .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+                        const card = document.createElement('div');
+                        card.className = `rounded-xl border p-2 flex flex-col min-h-[145px] cursor-pointer transition-all ${
+                            isSelected
+                                ? 'bg-indigo-50/70 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xs'
+                                : 'bg-white border-slate-200/90 hover:border-indigo-300'
+                        }`;
+
+                        const isWeekend = idx >= 5;
+                        const dayTextColor = idx === 6 ? 'text-rose-500' : (idx === 5 ? 'text-indigo-600' : 'text-slate-500');
+
+                        let scheduleListHtml = '';
+                        if (schedules.length === 0) {
+                            scheduleListHtml = `<div class="flex-1 flex items-center justify-center text-[10px] text-slate-300 py-4">일정 없음</div>`;
+                        } else {
+                            const visibleItems = schedules.slice(0, 3);
+                            scheduleListHtml = `<div class="space-y-1 flex-1 mt-1.5">`;
+                            visibleItems.forEach(item => {
+                                const isWork = item.category === 'work';
+                                const pillClass = isWork
+                                    ? 'bg-indigo-50 text-indigo-900 border-indigo-200'
+                                    : 'bg-emerald-50 text-emerald-900 border-emerald-200';
+                                const dotClass = isWork ? 'bg-indigo-500' : 'bg-emerald-500';
+                                scheduleListHtml += `
+                                    <div class="px-1.5 py-1 rounded-lg border text-[10px] leading-tight ${pillClass} ${item.completed ? 'opacity-55 line-through' : ''}">
+                                        <div class="flex items-center gap-1 font-bold text-[9px] opacity-80">
+                                            <span class="w-1.5 h-1.5 rounded-full ${dotClass} shrink-0"></span>
+                                            <span>${item.start}</span>
+                                        </div>
+                                        <div class="truncate font-semibold mt-0.5">${escapeHtml(item.title)}</div>
+                                    </div>
+                                `;
+                            });
+                            if (schedules.length > 3) {
+                                scheduleListHtml += `<div class="text-[9.5px] font-bold text-indigo-600 pl-1">+${schedules.length - 3}개 더보기</div>`;
+                            }
+                            scheduleListHtml += `</div>`;
+                        }
+
+                        card.innerHTML = `
+                            <div class="flex items-center justify-between pb-1 border-b ${isSelected ? 'border-indigo-200/70' : 'border-slate-100'}">
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[10.5px] font-bold ${dayTextColor}">${dayNames[idx]}</span>
+                                    <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center ${
+                                        isTodayDate
+                                            ? 'bg-indigo-600 text-white'
+                                            : (isSelected ? 'bg-indigo-100 text-indigo-800' : (isWeekend ? 'text-slate-700' : 'text-slate-800'))
+                                    }">${d.getDate()}</span>
+                                </div>
+                                <button type="button" class="quick-add-cell-btn p-0.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="이 날짜에 일정 추가">
+                                    <i data-lucide="plus" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                            ${scheduleListHtml}
+                        `;
+
+                        card.addEventListener('click', () => {
+                            currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                            loadDayData(currentDate);
+                        });
+
+                        card.querySelector('.quick-add-cell-btn').addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                            loadDayData(currentDate);
+                            openAddModal('09:00', '10:00', key);
+                        });
+
+                        daysGrid.appendChild(card);
                     });
 
-                    // 셀 내 + 버튼 클릭 시 해당 날짜로 일정 추가 모달 오픈
-                    card.querySelector('.quick-add-cell-btn').addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-                        loadDayData(currentDate);
-                        openAddModal('09:00', '10:00', key);
-                    });
-
-                    weeklyCalendarGrid.appendChild(card);
+                    weekBlock.innerHTML = headerHtml;
+                    weekBlock.appendChild(daysGrid);
+                    weeklyCalendarGrid.appendChild(weekBlock);
                 });
             }
 
@@ -1216,6 +1297,7 @@
                             currentDate = new Date(item.dateObj.getFullYear(), item.dateObj.getMonth(), item.dateObj.getDate());
                             loadDayData(currentDate);
                         }
+                        closeOverviewModal();
                         openEditModal(item, item.dateKey);
                     });
 
@@ -1618,6 +1700,19 @@
                 scheduleModal.classList.remove('flex');
             }
 
+            // 전체일정 통합 모달 열기/닫기
+            function openOverviewModal() {
+                renderIntegratedOverview();
+                overviewModal.classList.remove('hidden');
+                overviewModal.classList.add('flex');
+                lucide.createIcons();
+            }
+
+            function closeOverviewModal() {
+                overviewModal.classList.add('hidden');
+                overviewModal.classList.remove('flex');
+            }
+
             // HTML 이스케이프 (XSS 방지)
             function escapeHtml(str) {
                 const div = document.createElement('div');
@@ -1773,9 +1868,21 @@
             scheduleModal.addEventListener('click', (e) => {
                 if (e.target === scheduleModal) closeModal();
             });
+
+            // 전체일정 통합 모달 열기/닫기 이벤트
+            openOverviewModalBtn.addEventListener('click', openOverviewModal);
+            closeOverviewModalBtn.addEventListener('click', closeOverviewModal);
+            overviewModal.addEventListener('click', (e) => {
+                if (e.target === overviewModal) closeOverviewModal();
+            });
+
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && !scheduleModal.classList.contains('hidden')) {
-                    closeModal();
+                if (e.key === 'Escape') {
+                    if (!scheduleModal.classList.contains('hidden')) {
+                        closeModal();
+                    } else if (!overviewModal.classList.contains('hidden')) {
+                        closeOverviewModal();
+                    }
                 }
             });
 
