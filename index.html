@@ -11,6 +11,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         html {
             font-size: 16px; /* 전체 UI 기본 폰트 크기를 한 단계 올려 가독성 극대화 */
@@ -739,10 +741,28 @@
 
     <script>
         /**
-         * 데일리 스마트 스케줄러
-         * IndexedDB(dayflow_db_v1) 기반 날짜별·주간·월간·주기일정 영구 저장 및 공휴일·주말 규칙 반영
+         * 데일리 스마트 스케줄러 (Supabase DaliySchedule 연동 + IndexedDB 캐시)
+         * 테이블: daily_entries, weekly_goals, monthly_goals, recurring_rules, app_meta
          */
         document.addEventListener('DOMContentLoaded', async () => {
+            // =====================================================================
+            // Supabase 프로젝트 설정 (본인 프로젝트의 URL과 Anon Key를 입력하세요)
+            // =====================================================================
+            const SUPABASE_URL = 'https://ocghxynajjbkpbyljxzg.supabase.co';
+            const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9jZ2h4eW5hampia3BieWxqeHpnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2OTg4MTksImV4cCI6MjA5MTI3NDgxOX0.weaiOCV0UMjsfSmEI_WU_0L4qJUOGRrtoWEwPKN26is';
+
+            const hasSupabaseConfig =
+                typeof SUPABASE_URL === 'string' &&
+                SUPABASE_URL.startsWith('https://') &&
+                !SUPABASE_URL.includes('YOUR_SUPABASE_PROJECT_URL') &&
+                typeof SUPABASE_ANON_KEY === 'string' &&
+                SUPABASE_ANON_KEY.length > 20 &&
+                !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
+
+            const supabaseClient = (hasSupabaseConfig && window.supabase && typeof window.supabase.createClient === 'function')
+                ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+                : null;
+
             // 상수 정의
             const START_HOUR = 6;  // 06:00
             const END_HOUR = 24;   // 24:00 (23:59까지 표시)
@@ -750,7 +770,7 @@
             const ALL_DAY_START = '08:30';
             const ALL_DAY_END = '17:30';
 
-            // IndexedDB 설정
+            // IndexedDB 로컬 캐시 설정
             const DB_NAME = 'dayflow_db_v1';
             const DB_VERSION = 3;
             const STORE_DAILY = 'daily_entries';
@@ -762,7 +782,7 @@
             // 구 localStorage 마이그레이션용 키 접두사
             const LEGACY_STORAGE_PREFIX = 'dayflow_data_';
             const LEGACY_WEEKLY_PREFIX = 'dayflow_weekly_';
-            const INIT_FLAG_KEY = 'dayflow_idb_initialized_v2';
+            const INIT_FLAG_KEY = 'dayflow_supabase_initialized_v1';
 
             // 공휴일 목록 (양력 고정 공휴일 + 주요 명절/대체공휴일)
             const FIXED_SOLAR_HOLIDAYS = new Set([
@@ -823,8 +843,41 @@
                 };
             }
 
-            // IndexedDB 래퍼 객체
-            const DayFlowDB = {
+            // recurring_rules 행 변환 (DB snake_case <-> 앱 camelCase)
+            function mapRecurringRowToRule(row) {
+                return {
+                    id: row.id,
+                    title: row.title,
+                    frequency: row.frequency,
+                    weekday: Number(row.weekday ?? 1),
+                    dayOfMonth: Number(row.day_of_month ?? row.dayOfMonth ?? 1),
+                    monthlyFallback: row.monthly_fallback || row.monthlyFallback || 'prev_workday',
+                    category: row.category || 'work',
+                    start: row.start_time || row.start || '09:00',
+                    end: row.end_time || row.end || '10:00',
+                    note: row.note || '',
+                    createdAt: row.created_at || row.createdAt || new Date().toISOString()
+                };
+            }
+
+            function mapRuleToRecurringRow(rule) {
+                return {
+                    id: rule.id,
+                    title: rule.title,
+                    frequency: rule.frequency,
+                    weekday: Number(rule.weekday ?? 1),
+                    day_of_month: Number(rule.dayOfMonth ?? 1),
+                    monthly_fallback: rule.monthlyFallback || 'prev_workday',
+                    category: rule.category || 'work',
+                    start_time: rule.start,
+                    end_time: rule.end,
+                    note: rule.note || '',
+                    created_at: rule.createdAt || new Date().toISOString()
+                };
+            }
+
+            // 로컬 IndexedDB 캐시 객체
+            const LocalCacheDB = {
                 db: null,
 
                 open() {
@@ -947,45 +1000,6 @@
                     });
                 },
 
-                async bulkImport(dailyObj = {}, weeklyObj = {}, monthlyObj = {}, recurringArr = null) {
-                    if (!this.db) return;
-                    const stores = [STORE_DAILY, STORE_WEEKLY, STORE_MONTHLY, STORE_RECURRING];
-                    const tx = this.db.transaction(stores, 'readwrite');
-                    const dailyStore = tx.objectStore(STORE_DAILY);
-                    const weeklyStore = tx.objectStore(STORE_WEEKLY);
-                    const monthlyStore = tx.objectStore(STORE_MONTHLY);
-                    const recurringStore = tx.objectStore(STORE_RECURRING);
-
-                    Object.entries(dailyObj).forEach(([dateKey, val]) => {
-                        const normalized = normalizeDayData(val);
-                        dailyCache.set(dateKey, normalized);
-                        dailyStore.put({ dateKey, ...normalized });
-                    });
-
-                    Object.entries(weeklyObj).forEach(([weekKey, val]) => {
-                        const normalized = Array.isArray(val) ? val : [];
-                        weeklyCache.set(weekKey, normalized);
-                        weeklyStore.put({ weekKey, goals: normalized });
-                    });
-
-                    Object.entries(monthlyObj).forEach(([monthKey, val]) => {
-                        const normalized = Array.isArray(val) ? val : [];
-                        monthlyCache.set(monthKey, normalized);
-                        monthlyStore.put({ monthKey, goals: normalized });
-                    });
-
-                    if (Array.isArray(recurringArr)) {
-                        recurringStore.clear();
-                        recurringRules = [...recurringArr];
-                        recurringRules.forEach(rule => recurringStore.put(rule));
-                    }
-
-                    return new Promise((resolve, reject) => {
-                        tx.oncomplete = () => resolve();
-                        tx.onerror = () => reject(tx.error);
-                    });
-                },
-
                 async hydrateCaches() {
                     const [allDaily, allWeekly, allMonthly, allRecurring] = await Promise.all([
                         this.getAllFromStore(STORE_DAILY),
@@ -1010,7 +1024,257 @@
                         monthlyCache.set(item.monthKey, Array.isArray(item.goals) ? item.goals : []);
                     });
 
-                    recurringRules = Array.isArray(allRecurring) ? allRecurring : [];
+                    recurringRules = Array.isArray(allRecurring) ? allRecurring.map(mapRecurringRowToRule) : [];
+                }
+            };
+
+            // Supabase + 로컬 캐시 통합 데이터 저장소 객체
+            const DayFlowDB = {
+                async getMeta(key) {
+                    if (supabaseClient) {
+                        try {
+                            const { data, error } = await supabaseClient
+                                .from(STORE_META)
+                                .select('value')
+                                .eq('key', key)
+                                .maybeSingle();
+                            if (!error && data) {
+                                await LocalCacheDB.setMeta(key, data.value);
+                                return data.value;
+                            }
+                        } catch (err) {
+                            console.warn('Supabase getMeta fallback:', err);
+                        }
+                    }
+                    return LocalCacheDB.getMeta(key);
+                },
+
+                async setMeta(key, value) {
+                    await LocalCacheDB.setMeta(key, value);
+                    if (supabaseClient) {
+                        try {
+                            const { error } = await supabaseClient
+                                .from(STORE_META)
+                                .upsert({ key, value }, { onConflict: 'key' });
+                            if (error) console.error('Supabase setMeta error:', error);
+                        } catch (err) {
+                            console.error('Supabase setMeta exception:', err);
+                        }
+                    }
+                },
+
+                async putDaily(dateKey, data) {
+                    const normalized = normalizeDayData(data);
+                    await LocalCacheDB.putDaily(dateKey, normalized);
+
+                    if (supabaseClient) {
+                        try {
+                            const { error } = await supabaseClient
+                                .from(STORE_DAILY)
+                                .upsert({
+                                    date_key: dateKey,
+                                    schedules: normalized.schedules,
+                                    todos: normalized.todos,
+                                    priorities: normalized.priorities,
+                                    memo: normalized.memo,
+                                    updated_at: new Date().toISOString()
+                                }, { onConflict: 'date_key' });
+                            if (error) console.error('Supabase putDaily error:', error);
+                        } catch (err) {
+                            console.error('Supabase putDaily exception:', err);
+                        }
+                    }
+                },
+
+                async putWeekly(weekKey, goals) {
+                    const normalized = Array.isArray(goals) ? goals : [];
+                    await LocalCacheDB.putWeekly(weekKey, normalized);
+
+                    if (supabaseClient) {
+                        try {
+                            const { error } = await supabaseClient
+                                .from(STORE_WEEKLY)
+                                .upsert({
+                                    week_key: weekKey,
+                                    goals: normalized,
+                                    updated_at: new Date().toISOString()
+                                }, { onConflict: 'week_key' });
+                            if (error) console.error('Supabase putWeekly error:', error);
+                        } catch (err) {
+                            console.error('Supabase putWeekly exception:', err);
+                        }
+                    }
+                },
+
+                async putMonthly(monthKey, goals) {
+                    const normalized = Array.isArray(goals) ? goals : [];
+                    await LocalCacheDB.putMonthly(monthKey, normalized);
+
+                    if (supabaseClient) {
+                        try {
+                            const { error } = await supabaseClient
+                                .from(STORE_MONTHLY)
+                                .upsert({
+                                    month_key: monthKey,
+                                    goals: normalized,
+                                    updated_at: new Date().toISOString()
+                                }, { onConflict: 'month_key' });
+                            if (error) console.error('Supabase putMonthly error:', error);
+                        } catch (err) {
+                            console.error('Supabase putMonthly exception:', err);
+                        }
+                    }
+                },
+
+                async saveRecurringRules(rules) {
+                    const cleanRules = Array.isArray(rules) ? rules.map(mapRecurringRowToRule) : [];
+                    await LocalCacheDB.saveRecurringRules(cleanRules);
+
+                    if (supabaseClient) {
+                        try {
+                            const { data: existingRows, error: fetchErr } = await supabaseClient
+                                .from(STORE_RECURRING)
+                                .select('id');
+                            if (!fetchErr && Array.isArray(existingRows)) {
+                                const nextIds = new Set(cleanRules.map(r => r.id));
+                                const idsToDelete = existingRows.map(r => r.id).filter(id => !nextIds.has(id));
+                                if (idsToDelete.length > 0) {
+                                    await supabaseClient.from(STORE_RECURRING).delete().in('id', idsToDelete);
+                                }
+                            }
+                            if (cleanRules.length > 0) {
+                                const rows = cleanRules.map(mapRuleToRecurringRow);
+                                const { error: upsertErr } = await supabaseClient
+                                    .from(STORE_RECURRING)
+                                    .upsert(rows, { onConflict: 'id' });
+                                if (upsertErr) console.error('Supabase saveRecurringRules error:', upsertErr);
+                            }
+                        } catch (err) {
+                            console.error('Supabase saveRecurringRules exception:', err);
+                        }
+                    }
+                },
+
+                async bulkImport(dailyObj = {}, weeklyObj = {}, monthlyObj = {}, recurringArr = null) {
+                    const dailyEntries = Object.entries(dailyObj);
+                    for (const [dateKey, val] of dailyEntries) {
+                        await LocalCacheDB.putDaily(dateKey, val);
+                    }
+
+                    const weeklyEntries = Object.entries(weeklyObj);
+                    for (const [weekKey, val] of weeklyEntries) {
+                        await LocalCacheDB.putWeekly(weekKey, val);
+                    }
+
+                    const monthlyEntries = Object.entries(monthlyObj);
+                    for (const [monthKey, val] of monthlyEntries) {
+                        await LocalCacheDB.putMonthly(monthKey, val);
+                    }
+
+                    if (Array.isArray(recurringArr)) {
+                        await LocalCacheDB.saveRecurringRules(recurringArr.map(mapRecurringRowToRule));
+                    }
+
+                    if (supabaseClient) {
+                        try {
+                            if (dailyEntries.length > 0) {
+                                const rows = dailyEntries.map(([dateKey, val]) => {
+                                    const norm = normalizeDayData(val);
+                                    return {
+                                        date_key: dateKey,
+                                        schedules: norm.schedules,
+                                        todos: norm.todos,
+                                        priorities: norm.priorities,
+                                        memo: norm.memo,
+                                        updated_at: new Date().toISOString()
+                                    };
+                                });
+                                const { error } = await supabaseClient
+                                    .from(STORE_DAILY)
+                                    .upsert(rows, { onConflict: 'date_key' });
+                                if (error) console.error('Supabase bulkImport daily error:', error);
+                            }
+
+                            if (weeklyEntries.length > 0) {
+                                const rows = weeklyEntries.map(([weekKey, val]) => ({
+                                    week_key: weekKey,
+                                    goals: Array.isArray(val) ? val : [],
+                                    updated_at: new Date().toISOString()
+                                }));
+                                const { error } = await supabaseClient
+                                    .from(STORE_WEEKLY)
+                                    .upsert(rows, { onConflict: 'week_key' });
+                                if (error) console.error('Supabase bulkImport weekly error:', error);
+                            }
+
+                            if (monthlyEntries.length > 0) {
+                                const rows = monthlyEntries.map(([monthKey, val]) => ({
+                                    month_key: monthKey,
+                                    goals: Array.isArray(val) ? val : [],
+                                    updated_at: new Date().toISOString()
+                                }));
+                                const { error } = await supabaseClient
+                                    .from(STORE_MONTHLY)
+                                    .upsert(rows, { onConflict: 'month_key' });
+                                if (error) console.error('Supabase bulkImport monthly error:', error);
+                            }
+
+                            if (Array.isArray(recurringArr)) {
+                                await this.saveRecurringRules(recurringArr);
+                            }
+                        } catch (err) {
+                            console.error('Supabase bulkImport exception:', err);
+                        }
+                    }
+                },
+
+                async hydrateCaches() {
+                    await LocalCacheDB.hydrateCaches();
+
+                    if (!supabaseClient) return;
+
+                    try {
+                        const [dailyRes, weeklyRes, monthlyRes, recurringRes] = await Promise.all([
+                            supabaseClient.from(STORE_DAILY).select('*'),
+                            supabaseClient.from(STORE_WEEKLY).select('*'),
+                            supabaseClient.from(STORE_MONTHLY).select('*'),
+                            supabaseClient.from(STORE_RECURRING).select('*')
+                        ]);
+
+                        if (!dailyRes.error && Array.isArray(dailyRes.data)) {
+                            dailyCache.clear();
+                            for (const row of dailyRes.data) {
+                                const norm = normalizeDayData(row);
+                                dailyCache.set(row.date_key, norm);
+                                await LocalCacheDB.putDaily(row.date_key, norm);
+                            }
+                        }
+
+                        if (!weeklyRes.error && Array.isArray(weeklyRes.data)) {
+                            weeklyCache.clear();
+                            for (const row of weeklyRes.data) {
+                                const goals = Array.isArray(row.goals) ? row.goals : [];
+                                weeklyCache.set(row.week_key, goals);
+                                await LocalCacheDB.putWeekly(row.week_key, goals);
+                            }
+                        }
+
+                        if (!monthlyRes.error && Array.isArray(monthlyRes.data)) {
+                            monthlyCache.clear();
+                            for (const row of monthlyRes.data) {
+                                const goals = Array.isArray(row.goals) ? row.goals : [];
+                                monthlyCache.set(row.month_key, goals);
+                                await LocalCacheDB.putMonthly(row.month_key, goals);
+                            }
+                        }
+
+                        if (!recurringRes.error && Array.isArray(recurringRes.data)) {
+                            recurringRules = recurringRes.data.map(mapRecurringRowToRule);
+                            await LocalCacheDB.saveRecurringRules(recurringRules);
+                        }
+                    } catch (err) {
+                        console.warn('Supabase hydrateCaches fallback to local cache:', err);
+                    }
                 }
             };
 
@@ -1179,9 +1443,6 @@
             }
 
             // 지정된 연·월에서 매달 n일(월 말일 초과 시 말일로 클램프)의 실제 적용 날짜 계산
-            // 주말 또는 공휴일인 경우:
-            // - 'prev_friday': 해당 날짜가 속한 주(또는 직전 주) 금요일로 이동하되, 금요일이 주말/공휴일이면 직전 평일로 이동
-            // - 'prev_workday' (기본): 주말·공휴일이 아닐 때까지 전날(직전 평일)로 이동
             function resolveMonthlyTargetDate(year, month, desiredDay, fallbackMode = 'prev_workday') {
                 const lastDayOfMonth = new Date(year, month + 1, 0).getDate();
                 const clampedDay = Math.min(Math.max(1, Number(desiredDay) || 1), lastDayOfMonth);
@@ -1192,11 +1453,9 @@
                 }
 
                 if (fallbackMode === 'prev_friday') {
-                    // candidate가 속한 주의 금요일 계산 (월=1..금=5, 토=6, 일=0)
                     const dayOfWeek = candidate.getDay();
                     let diffToFriday = 5 - dayOfWeek;
                     if (diffToFriday > 0) {
-                        // 월~목인 경우 직전 주 금요일
                         diffToFriday -= 7;
                     }
                     candidate.setDate(candidate.getDate() + diffToFriday);
@@ -1206,7 +1465,6 @@
                     return candidate;
                 }
 
-                // 기본: 전날(주말/공휴일 건너뛴 직전 평일)
                 while (isNonWorkingDay(candidate)) {
                     candidate.setDate(candidate.getDate() - 1);
                 }
@@ -1261,7 +1519,6 @@
                 const startCursor = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() - 14);
                 const endCursor = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + 90);
 
-                // 매달 규칙의 실제 적용 날짜 맵 생성: `${rule.id}|${YYYY-MM-DD}`
                 const monthlyResolvedDateKeys = new Set();
                 const yearMonthPairs = [];
                 const ymSeen = new Set();
@@ -1301,13 +1558,10 @@
                         let matched = false;
 
                         if (rule.frequency === 'daily') {
-                            // 매일: 주말 및 공휴일 제외
                             matched = !isNonWorkingDay(cursor);
                         } else if (rule.frequency === 'weekly') {
-                            // 매주: 지정 요일 일치 및 공휴일 제외
                             matched = cursor.getDay() === Number(rule.weekday) && !isHolidayDate(cursor);
                         } else if (rule.frequency === 'monthly') {
-                            // 매달: 주말·공휴일 대체 지정된 날짜와 일치
                             matched = monthlyResolvedDateKeys.has(`${rule.id}|${dateKey}`);
                         }
 
@@ -1795,7 +2049,7 @@
 
             // 구 localStorage 데이터 마이그레이션 및 초기 샘플 데이터 세팅
             async function initializeDatabaseAndSampleData() {
-                await DayFlowDB.open();
+                await LocalCacheDB.open();
                 await DayFlowDB.hydrateCaches();
 
                 const initialized = await DayFlowDB.getMeta(INIT_FLAG_KEY);
@@ -1980,19 +2234,19 @@
                 renderAll();
             }
 
-            // 일간 데이터 IndexedDB 저장
+            // 일간 데이터 저장
             function saveDayData() {
                 const key = getDateKey(currentDate);
                 DayFlowDB.putDaily(key, dayData);
             }
 
-            // 주간 목표 IndexedDB 저장
+            // 주간 목표 저장
             function saveWeeklyGoals() {
                 const weekKey = getISOWeekKey(currentDate);
                 DayFlowDB.putWeekly(weekKey, weeklyGoals);
             }
 
-            // 월간 목표 IndexedDB 저장
+            // 월간 목표 저장
             function saveMonthlyGoals() {
                 const monthKey = getMonthKey(currentDate);
                 DayFlowDB.putMonthly(monthKey, monthlyGoals);
@@ -2234,7 +2488,6 @@
                 recurringStartSelect.value = '09:00';
                 recurringEndSelect.value = '10:00';
 
-                // 매달 반복 일자 옵션 (1일 ~ 31일)
                 recurringDayOfMonthSelect.innerHTML = '';
                 for (let d = 1; d <= 31; d++) {
                     recurringDayOfMonthSelect.add(new Option(`${d}일`, String(d)));
@@ -3290,24 +3543,14 @@
 
             // 설정 모달 내 JSON 백업
             modalExportJsonBtn.addEventListener('click', async () => {
-                const [allDaily, allWeekly, allMonthly, allRecurring] = await Promise.all([
-                    DayFlowDB.getAllFromStore(STORE_DAILY),
-                    DayFlowDB.getAllFromStore(STORE_WEEKLY),
-                    DayFlowDB.getAllFromStore(STORE_MONTHLY),
-                    DayFlowDB.getAllFromStore(STORE_RECURRING)
-                ]);
+                await DayFlowDB.hydrateCaches();
 
-                const exportObj = { daily: {}, weekly: {}, monthly: {}, recurring: allRecurring || [] };
-                allDaily.forEach(item => {
-                    const { dateKey, ...rest } = item;
-                    exportObj.daily[dateKey] = rest;
-                });
-                allWeekly.forEach(item => {
-                    exportObj.weekly[item.weekKey] = item.goals || [];
-                });
-                allMonthly.forEach(item => {
-                    exportObj.monthly[item.monthKey] = item.goals || [];
-                });
+                const exportObj = {
+                    daily: Object.fromEntries(dailyCache.entries()),
+                    weekly: Object.fromEntries(weeklyCache.entries()),
+                    monthly: Object.fromEntries(monthlyCache.entries()),
+                    recurring: [...recurringRules]
+                };
 
                 const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
@@ -3597,6 +3840,9 @@
             await loadDayData(currentDate);
             if (movedTodosCount > 0) {
                 showToast(`미완료된 할 일 ${movedTodosCount}건이 다음 날로 자동 이월되었습니다.`);
+            }
+            if (!supabaseClient) {
+                showToast('Supabase 키 미입력 상태로 로컬 캐시 모드로 실행 중입니다.');
             }
 
             // 현재 시간선 갱신 및 자정 넘어갈 때 자동 이월 체크
