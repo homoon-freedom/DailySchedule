@@ -340,7 +340,7 @@
                     </form>
 
                     <!-- 투두 아이템 리스트 -->
-                    <ul id="todo-list" class="space-y-1.5 max-h-[240px] overflow-y-auto pr-0.5">
+                    <ul id="todo-list" class="space-y-1.5 max-h-[260px] overflow-y-auto pr-0.5">
                         <!-- JS로 렌더링 -->
                     </ul>
                     <div id="todo-empty-state" class="hidden py-6 text-center">
@@ -359,6 +359,25 @@
                         </div>
                     </div>
                     <textarea id="daily-memo" rows="3" placeholder="오늘 하루의 배움, 감사한 일, 또는 내일을 위한 아이디어를 자유롭게 기록해보세요..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-none transition-all leading-relaxed"></textarea>
+                </section>
+
+                <!-- 4. 나만의 개인 메모장 (기본 숨김 상태, 필요 시 펼쳐서 열람/입력) -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <div class="p-1.5 rounded-lg bg-slate-100 text-slate-600">
+                                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                            </div>
+                            <h2 class="font-bold text-slate-800 text-sm">개인 메모</h2>
+                        </div>
+                        <button type="button" id="toggle-personal-memo-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-600 transition-colors" aria-expanded="false">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            <span>보기</span>
+                        </button>
+                    </div>
+                    <div id="personal-memo-body" class="hidden mt-2.5">
+                        <textarea id="personal-memo" rows="3" placeholder="나만의 개인적인 생각, 비밀 메모, 언제든 꺼내보고 싶은 기록을 남겨보세요..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-none transition-all leading-relaxed"></textarea>
+                    </div>
                 </section>
 
             </div>
@@ -392,7 +411,7 @@
                         <span class="text-[10.5px] text-slate-400">JSON 파일</span>
                     </div>
                     <p class="text-[11px] text-slate-500 leading-relaxed">
-                        일정, 할 일, 목표, 회고 및 주기 규칙을 JSON 파일로 내려받거나 기존 백업 파일에서 복원할 수 있습니다.
+                        일정, 할 일, 목표, 회고, 개인 메모 및 주기 규칙을 JSON 파일로 내려받거나 기존 백업 파일에서 복원할 수 있습니다.
                     </p>
                     <div class="flex flex-wrap items-center gap-2 pt-0.5">
                         <button type="button" id="modal-export-json-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:border-indigo-400 hover:text-indigo-700 text-slate-700 text-[11px] font-semibold rounded-xl shadow-2xs transition-all">
@@ -779,10 +798,11 @@
             const STORE_RECURRING = 'recurring_rules';
             const STORE_META = 'app_meta';
 
-            // 구 localStorage 마이그레이션용 키 접두사
+            // 구 localStorage 마이그레이션용 키 접두사 및 메타 키
             const LEGACY_STORAGE_PREFIX = 'dayflow_data_';
             const LEGACY_WEEKLY_PREFIX = 'dayflow_weekly_';
             const INIT_FLAG_KEY = 'dayflow_supabase_initialized_v1';
+            const PERSONAL_MEMO_META_KEY = 'dayflow_personal_memo_v1';
 
             // 공휴일 목록 (양력 고정 공휴일 + 주요 명절/대체공휴일)
             const FIXED_SOLAR_HOLIDAYS = new Set([
@@ -814,6 +834,7 @@
             const weeklyCache = new Map();
             const monthlyCache = new Map();
             let recurringRules = [];
+            let personalMemoText = '';
 
             // priorities 슬롯 정규화: { text: string, todoId: string | null }
             function normalizePrioritySlot(item) {
@@ -1288,6 +1309,7 @@
             let monthlyGoals = [];
             let returnToOverviewAfterEdit = false;
             let isDateRangeMode = false;
+            let activeTimePickerTodoId = null; // 현재 시간 설정 창이 열린 할 일 ID
 
             // DOM 요소 참조
             const currentDateText = document.getElementById('current-date-text');
@@ -1392,6 +1414,9 @@
             const todoList = document.getElementById('todo-list');
             const todoEmptyState = document.getElementById('todo-empty-state');
             const dailyMemo = document.getElementById('daily-memo');
+            const togglePersonalMemoBtn = document.getElementById('toggle-personal-memo-btn');
+            const personalMemoBody = document.getElementById('personal-memo-body');
+            const personalMemo = document.getElementById('personal-memo');
 
             // 일정 추가/수정 모달 요소
             const scheduleModal = document.getElementById('schedule-modal');
@@ -1871,7 +1896,7 @@
 
                     uncompleted.forEach(todo => {
                         if (!existingIds.has(todo.id)) {
-                            nextData.todos.push({ ...todo, completed: false });
+                            nextData.todos.push({ ...todo, completed: false, scheduleId: null, start: '', end: '' });
                             existingIds.add(todo.id);
                             movedCount++;
                         }
@@ -2033,6 +2058,19 @@
                 return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
             }
 
+            // 시간 옵션 HTML 생성 헬퍼 (할 일 인라인 타임 설정용)
+            function buildTimeOptionsHtml(selectedVal) {
+                let html = '';
+                for (let h = START_HOUR; h <= 23; h++) {
+                    for (let m of [0, 30]) {
+                        const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+                        html += `<option value="${timeStr}" ${timeStr === selectedVal ? 'selected' : ''}>${timeStr}</option>`;
+                    }
+                }
+                html += `<option value="23:59" ${selectedVal === '23:59' ? 'selected' : ''}>23:59</option>`;
+                return html;
+            }
+
             // 토스트 알림 표시
             let toastTimer;
             function showToast(msg) {
@@ -2051,6 +2089,9 @@
             async function initializeDatabaseAndSampleData() {
                 await LocalCacheDB.open();
                 await DayFlowDB.hydrateCaches();
+
+                const savedPersonalMemo = await DayFlowDB.getMeta(PERSONAL_MEMO_META_KEY);
+                personalMemoText = typeof savedPersonalMemo === 'string' ? savedPersonalMemo : '';
 
                 const initialized = await DayFlowDB.getMeta(INIT_FLAG_KEY);
                 if (initialized) return;
@@ -2207,6 +2248,7 @@
 
             // 데이터 불러오기 (미완료 할 일 자동 이월 + 주기 일정 반영)
             async function loadDayData(date) {
+                activeTimePickerTodoId = null;
                 await carryOverUncompletedTodos(new Date());
                 await applyRecurringRulesToDates(date);
 
@@ -2422,7 +2464,7 @@
                 showToast(`오늘의 핵심 목표 ${emptyIdx + 1}번에 추가되었습니다.`);
             }
 
-            // 할 일 수정 시 연동된 Top 3 항목도 함께 업데이트
+            // 할 일 수정 시 연동된 Top 3 항목 및 연결된 일정도 함께 업데이트
             function syncTop3WithEditedTodo(todoId, oldText, newText) {
                 let updated = false;
                 dayData.priorities = dayData.priorities.map(slot => {
@@ -2455,6 +2497,33 @@
                 if (updated) {
                     renderPrioritiesAndMemo();
                 }
+            }
+
+            // 할 일에 시작·종료 시간을 설정해 일간/주간/월간 달력 일정에 반영
+            function assignTimeToTodoSchedule(todo, start, end) {
+                const targetScheduleId = todo.scheduleId || `todo-sch-${todo.id}`;
+                const existingIdx = dayData.schedules.findIndex(s => s.id === targetScheduleId);
+
+                const schedulePayload = {
+                    id: targetScheduleId,
+                    todoId: todo.id,
+                    title: todo.text,
+                    category: todo.category || 'work',
+                    start,
+                    end,
+                    note: existingIdx !== -1 ? (dayData.schedules[existingIdx].note || '') : '',
+                    completed: Boolean(todo.completed)
+                };
+
+                if (existingIdx !== -1) {
+                    dayData.schedules[existingIdx] = schedulePayload;
+                } else {
+                    dayData.schedules.push(schedulePayload);
+                }
+
+                todo.scheduleId = targetScheduleId;
+                todo.start = start;
+                todo.end = end;
             }
 
             // 시간 눈금 및 모달 셀렉트 박스 초기화
@@ -3005,7 +3074,7 @@
                 });
             }
 
-            // 투두 리스트 렌더링
+            // 투두 리스트 렌더링 (편집 좌측 타임 설정 포함)
             function renderTodos() {
                 todoList.innerHTML = '';
 
@@ -3028,45 +3097,131 @@
 
                 sortedTodos.forEach(todo => {
                     const isWork = todo.category === 'work';
+                    const linkedSchedule = todo.scheduleId
+                        ? dayData.schedules.find(s => s.id === todo.scheduleId)
+                        : null;
+                    const hasTime = Boolean(linkedSchedule || (todo.start && todo.end));
+                    const displayStart = linkedSchedule ? linkedSchedule.start : (todo.start || '09:00');
+                    const displayEnd = linkedSchedule ? linkedSchedule.end : (todo.end || '10:00');
+                    const isPickerOpen = activeTimePickerTodoId === todo.id;
+
                     const li = document.createElement('li');
-                    li.className = `flex items-center justify-between gap-2 p-2 rounded-xl border transition-all group ${
+                    li.className = `flex flex-col p-2 rounded-xl border transition-all group ${
                         todo.completed
                             ? 'bg-slate-50/70 border-slate-100 text-slate-400'
                             : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-2xs'
                     }`;
 
                     li.innerHTML = `
-                        <div class="flex items-center gap-2 min-w-0 flex-1">
-                            <input type="checkbox" ${todo.completed ? 'checked' : ''} class="todo-checkbox w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0">
-                            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md shrink-0 ${
-                                isWork ? 'bg-indigo-50 text-indigo-600' : 'bg-emerald-50 text-emerald-600'
-                            }">
-                                ${isWork ? '업무' : '개인'}
-                            </span>
-                            <span class="todo-text text-xs truncate ${todo.completed ? 'text-slate-400 font-normal' : 'text-slate-700 font-medium'}">
-                                ${escapeHtml(todo.text)}
-                            </span>
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                                <input type="checkbox" ${todo.completed ? 'checked' : ''} class="todo-checkbox w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0">
+                                <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md shrink-0 ${
+                                    isWork ? 'bg-indigo-50 text-indigo-600' : 'bg-emerald-50 text-emerald-600'
+                                }">
+                                    ${isWork ? '업무' : '개인'}
+                                </span>
+                                <span class="todo-text text-xs truncate ${todo.completed ? 'text-slate-400 font-normal' : 'text-slate-700 font-medium'}">
+                                    ${escapeHtml(todo.text)}
+                                </span>
+                                ${hasTime ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-700 border border-violet-100 shrink-0">${displayStart}~${displayEnd}</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <button type="button" class="set-todo-time-btn p-1 rounded-lg transition-colors ${
+                                    hasTime || isPickerOpen
+                                        ? 'text-violet-600 bg-violet-50 hover:bg-violet-100'
+                                        : 'text-slate-300 hover:text-violet-600 hover:bg-violet-50'
+                                }" title="타임 설정 (일간·주간·월간 일정 반영)">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" class="edit-todo-btn p-1 rounded-lg text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="할 일 수정">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" class="add-top3-btn p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="오늘의 핵심 목표 Top 3에 추가">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" class="delete-todo-btn p-1 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="삭제">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-0.5 shrink-0">
-                            <button type="button" class="edit-todo-btn p-1 rounded-lg text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="할 일 수정">
-                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                            </button>
-                            <button type="button" class="add-top3-btn p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="오늘의 핵심 목표 Top 3에 추가">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            </button>
-                            <button type="button" class="delete-todo-btn p-1 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="삭제">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
+                        ${isPickerOpen ? `
+                            <div class="todo-time-panel mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5">
+                                <div class="flex items-center gap-1.5">
+                                    <select class="todo-start-select px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-violet-500">
+                                        ${buildTimeOptionsHtml(displayStart)}
+                                    </select>
+                                    <span class="text-[11px] font-bold text-slate-400">~</span>
+                                    <select class="todo-end-select px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-violet-500">
+                                        ${buildTimeOptionsHtml(displayEnd)}
+                                    </select>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    ${hasTime ? `<button type="button" class="remove-todo-time-btn px-2 py-1 text-[10.5px] font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">해제</button>` : ''}
+                                    <button type="button" class="cancel-todo-time-btn px-2 py-1 text-[10.5px] font-semibold text-slate-500 hover:bg-slate-100 rounded-lg transition-colors">취소</button>
+                                    <button type="button" class="apply-todo-time-btn px-2.5 py-1 text-[10.5px] font-semibold bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition-colors">반영</button>
+                                </div>
+                            </div>
+                        ` : ''}
                     `;
 
                     li.querySelector('.todo-checkbox').addEventListener('change', () => {
                         todo.completed = !todo.completed;
+                        if (todo.scheduleId) {
+                            const sch = dayData.schedules.find(s => s.id === todo.scheduleId);
+                            if (sch) sch.completed = todo.completed;
+                        }
                         saveDayData();
+                        renderAll();
+                    });
+
+                    // 타임 설정 버튼 토글
+                    li.querySelector('.set-todo-time-btn').addEventListener('click', () => {
+                        activeTimePickerTodoId = isPickerOpen ? null : todo.id;
                         renderTodos();
-                        renderPrioritiesAndMemo();
                         lucide.createIcons();
                     });
+
+                    if (isPickerOpen) {
+                        const startSel = li.querySelector('.todo-start-select');
+                        const endSel = li.querySelector('.todo-end-select');
+
+                        li.querySelector('.apply-todo-time-btn').addEventListener('click', () => {
+                            const startVal = startSel.value;
+                            const endVal = endSel.value;
+                            if (timeToMinutes(endVal) <= timeToMinutes(startVal)) {
+                                showToast('종료 시간은 시작 시간보다 늦어야 합니다.');
+                                return;
+                            }
+                            assignTimeToTodoSchedule(todo, startVal, endVal);
+                            activeTimePickerTodoId = null;
+                            saveDayData();
+                            renderAll();
+                            showToast(`일정(${startVal} ~ ${endVal})이 일간·주간·월간에 반영되었습니다.`);
+                        });
+
+                        li.querySelector('.cancel-todo-time-btn').addEventListener('click', () => {
+                            activeTimePickerTodoId = null;
+                            renderTodos();
+                            lucide.createIcons();
+                        });
+
+                        const removeTimeBtn = li.querySelector('.remove-todo-time-btn');
+                        if (removeTimeBtn) {
+                            removeTimeBtn.addEventListener('click', () => {
+                                if (todo.scheduleId) {
+                                    dayData.schedules = dayData.schedules.filter(s => s.id !== todo.scheduleId);
+                                }
+                                todo.scheduleId = null;
+                                todo.start = '';
+                                todo.end = '';
+                                activeTimePickerTodoId = null;
+                                saveDayData();
+                                renderAll();
+                                showToast('할 일의 시간 일정이 해제되었습니다.');
+                            });
+                        }
+                    }
 
                     li.querySelector('.edit-todo-btn').addEventListener('click', () => {
                         const textEl = li.querySelector('.todo-text');
@@ -3087,9 +3242,15 @@
                             const prevText = todo.text;
                             if (updated && updated !== prevText) {
                                 todo.text = updated;
+                                if (todo.scheduleId) {
+                                    const sch = dayData.schedules.find(s => s.id === todo.scheduleId);
+                                    if (sch) sch.title = updated;
+                                }
                                 syncTop3WithEditedTodo(todo.id, prevText, updated);
                                 saveDayData();
-                                showToast('할 일이 수정되고 핵심 목표 Top 3에도 반영되었습니다.');
+                                renderAll();
+                                showToast('할 일이 수정되었습니다.');
+                                return;
                             }
                             renderTodos();
                             lucide.createIcons();
@@ -3114,11 +3275,16 @@
 
                     li.querySelector('.delete-todo-btn').addEventListener('click', () => {
                         const prevText = todo.text;
+                        if (todo.scheduleId) {
+                            dayData.schedules = dayData.schedules.filter(s => s.id !== todo.scheduleId);
+                        }
                         dayData.todos = dayData.todos.filter(t => t.id !== todo.id);
+                        if (activeTimePickerTodoId === todo.id) {
+                            activeTimePickerTodoId = null;
+                        }
                         syncTop3WithDeletedTodo(todo.id, prevText);
                         saveDayData();
-                        renderTodos();
-                        lucide.createIcons();
+                        renderAll();
                         showToast('할 일이 삭제되었습니다.');
                     });
 
@@ -3177,6 +3343,9 @@
                     }
                 });
                 dailyMemo.value = dayData.memo || '';
+                if (personalMemo) {
+                    personalMemo.value = personalMemoText || '';
+                }
             }
 
             // 현재 시간 빨간선 위치 업데이트
@@ -3206,9 +3375,12 @@
                 const target = dayData.schedules.find(s => s.id === id);
                 if (target) {
                     target.completed = !target.completed;
+                    if (target.todoId) {
+                        const linkedTodo = dayData.todos.find(t => t.id === target.todoId);
+                        if (linkedTodo) linkedTodo.completed = target.completed;
+                    }
                     saveDayData();
-                    renderTimeline();
-                    lucide.createIcons();
+                    renderAll();
                 }
             }
 
@@ -3549,7 +3721,8 @@
                     daily: Object.fromEntries(dailyCache.entries()),
                     weekly: Object.fromEntries(weeklyCache.entries()),
                     monthly: Object.fromEntries(monthlyCache.entries()),
-                    recurring: [...recurringRules]
+                    recurring: [...recurringRules],
+                    personalMemo: personalMemoText
                 };
 
                 const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
@@ -3570,13 +3743,17 @@
                 reader.onload = async (ev) => {
                     try {
                         const parsed = JSON.parse(ev.target.result);
-                        if (parsed.daily || parsed.weekly || parsed.monthly || parsed.recurring) {
+                        if (parsed.daily || parsed.weekly || parsed.monthly || parsed.recurring || typeof parsed.personalMemo === 'string') {
                             await DayFlowDB.bulkImport(
                                 parsed.daily || {},
                                 parsed.weekly || {},
                                 parsed.monthly || {},
                                 Array.isArray(parsed.recurring) ? parsed.recurring : null
                             );
+                            if (typeof parsed.personalMemo === 'string') {
+                                personalMemoText = parsed.personalMemo;
+                                await DayFlowDB.setMeta(PERSONAL_MEMO_META_KEY, personalMemoText);
+                            }
                         } else {
                             await DayFlowDB.bulkImport(parsed, {}, {}, null);
                         }
@@ -3694,6 +3871,7 @@
                 const targetKeys = enumerateDateKeys(startDateKey, endDateKey);
                 const isMultiDay = targetKeys.length > 1;
                 const newGroupId = isMultiDay ? (existingGroupId || ('grp-' + Date.now())) : null;
+                let preservedTodoId = null;
 
                 if (id) {
                     if (existingGroupId) {
@@ -3705,6 +3883,10 @@
                         }
                     } else {
                         const origData = normalizeDayData(readDayDataByKey(originalDateKey));
+                        const prevSch = origData.schedules.find(s => s.id === id);
+                        if (prevSch && prevSch.todoId) {
+                            preservedTodoId = prevSch.todoId;
+                        }
                         origData.schedules = origData.schedules.filter(s => s.id !== id);
                         await DayFlowDB.putDaily(originalDateKey, origData);
                     }
@@ -3720,6 +3902,7 @@
                     dData.schedules.push({
                         id: itemId,
                         groupId: newGroupId,
+                        todoId: i === 0 ? preservedTodoId : null,
                         title,
                         category,
                         start,
@@ -3727,6 +3910,16 @@
                         note,
                         completed: false
                     });
+
+                    if (i === 0 && preservedTodoId) {
+                        const linkedTodo = dData.todos.find(t => t.id === preservedTodoId);
+                        if (linkedTodo) {
+                            linkedTodo.text = title;
+                            linkedTodo.start = start;
+                            linkedTodo.end = end;
+                        }
+                    }
+
                     await DayFlowDB.putDaily(k, dData);
                 }
 
@@ -3762,6 +3955,15 @@
                         }
                     } else {
                         const targetData = normalizeDayData(readDayDataByKey(targetDateKey));
+                        const targetSch = targetData.schedules.find(s => s.id === id);
+                        if (targetSch && targetSch.todoId) {
+                            const linkedTodo = targetData.todos.find(t => t.id === targetSch.todoId);
+                            if (linkedTodo) {
+                                linkedTodo.scheduleId = null;
+                                linkedTodo.start = '';
+                                linkedTodo.end = '';
+                            }
+                        }
                         targetData.schedules = targetData.schedules.filter(s => s.id !== id);
                         await DayFlowDB.putDaily(targetDateKey, targetData);
                     }
@@ -3785,7 +3987,10 @@
                     id: 'todo-' + Date.now(),
                     text,
                     category: todoCategorySelect.value,
-                    completed: false
+                    completed: false,
+                    scheduleId: null,
+                    start: '',
+                    end: ''
                 });
 
                 todoInput.value = '';
@@ -3802,10 +4007,12 @@
                     if (!linkedTodo) return;
 
                     linkedTodo.completed = !linkedTodo.completed;
+                    if (linkedTodo.scheduleId) {
+                        const sch = dayData.schedules.find(s => s.id === linkedTodo.scheduleId);
+                        if (sch) sch.completed = linkedTodo.completed;
+                    }
                     saveDayData();
-                    renderTodos();
-                    renderPrioritiesAndMemo();
-                    lucide.createIcons();
+                    renderAll();
                     showToast(linkedTodo.completed ? '핵심 목표와 연결된 할 일을 완료 처리했습니다.' : '핵심 목표와 연결된 할 일 완료를 해제했습니다.');
                 });
             });
@@ -3829,6 +4036,33 @@
                 clearTimeout(memoSaveTimer);
                 memoSaveTimer = setTimeout(() => {
                     saveDayData();
+                }, 400);
+            });
+
+            // 개인 메모 보기/숨기기 토글
+            togglePersonalMemoBtn.addEventListener('click', () => {
+                const isHidden = personalMemoBody.classList.contains('hidden');
+                if (isHidden) {
+                    personalMemoBody.classList.remove('hidden');
+                    togglePersonalMemoBtn.setAttribute('aria-expanded', 'true');
+                    togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>숨기기</span>`;
+                    lucide.createIcons();
+                    setTimeout(() => personalMemo.focus(), 30);
+                } else {
+                    personalMemoBody.classList.add('hidden');
+                    togglePersonalMemoBtn.setAttribute('aria-expanded', 'false');
+                    togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>보기</span>`;
+                    lucide.createIcons();
+                }
+            });
+
+            // 개인 메모 자동 저장 (Supabase app_meta + IndexedDB 동기화)
+            let personalMemoSaveTimer;
+            personalMemo.addEventListener('input', () => {
+                personalMemoText = personalMemo.value;
+                clearTimeout(personalMemoSaveTimer);
+                personalMemoSaveTimer = setTimeout(() => {
+                    DayFlowDB.setMeta(PERSONAL_MEMO_META_KEY, personalMemoText);
                 }, 400);
             });
 
