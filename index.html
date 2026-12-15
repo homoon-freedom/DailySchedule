@@ -346,35 +346,35 @@
                     </div>
                 </section>
 
-                <!-- 3. 하루 회고 및 자유 메모장 (내용에 따라 가로 폭 자동 확장) -->
-                <section class="memo-expandable-card bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 w-fit min-w-full max-w-none">
+                <!-- 3. 하루 회고 및 자유 메모장 (내용에 따라 세로 높이 자동 조절) -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 min-w-0">
                     <div class="flex items-center justify-between mb-2">
                         <div class="flex items-center gap-2">
                             <div class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
                                 <i data-lucide="notebook-pen" class="w-3.5 h-3.5"></i>
                             </div>
-                            <h2 class="font-bold text-slate-800 text-sm whitespace-nowrap">하루 회고 & 메모</h2>
+                            <h2 class="font-bold text-slate-800 text-sm">하루 회고 & 메모</h2>
                         </div>
                     </div>
-                    <textarea id="daily-memo" rows="3" placeholder="오늘 하루의 배움, 감사한 일, 또는 내일을 위한 아이디어를 자유롭게 기록해보세요..." class="auto-expand-memo w-fit min-w-full max-w-none bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-none transition-all leading-relaxed"></textarea>
+                    <textarea id="daily-memo" rows="3" placeholder="오늘 하루의 배움, 감사한 일, 또는 내일을 위한 아이디어를 자유롭게 기록해보세요..." class="auto-auto-height w-full min-w-0 box-border bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-none transition-all leading-relaxed"></textarea>
                 </section>
 
-                <!-- 4. 나만의 개인 메모장 (기본 숨김 상태, 펼쳐질 때 내용에 따라 가로 폭 자동 확장) -->
-                <section class="memo-expandable-card bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 w-fit min-w-full max-w-none">
+                <!-- 4. 나만의 개인 메모장 (기본 숨김 상태, 펼칠 때 내용에 따라 세로 높이 자동 조절) -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 min-w-0">
                     <div class="flex items-center justify-between gap-4">
                         <div class="flex items-center gap-2">
                             <div class="p-1.5 rounded-lg bg-slate-100 text-slate-600">
                                 <i data-lucide="lock" class="w-3.5 h-3.5"></i>
                             </div>
-                            <h2 class="font-bold text-slate-800 text-sm whitespace-nowrap">개인 메모</h2>
+                            <h2 class="font-bold text-slate-800 text-sm">개인 메모</h2>
                         </div>
                         <button type="button" id="toggle-personal-memo-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-600 transition-colors shrink-0" aria-expanded="false">
                             <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                             <span>보기</span>
                         </button>
                     </div>
-                    <div id="personal-memo-body" class="hidden mt-2.5 w-fit min-w-full max-w-none">
-                        <textarea id="personal-memo" rows="3" placeholder="나만의 개인적인 생각, 비밀 메모, 언제든 꺼내보고 싶은 기록을 남겨보세요..." class="auto-expand-memo w-fit min-w-full max-w-none bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-none transition-all leading-relaxed"></textarea>
+                    <div id="personal-memo-body" class="hidden mt-2.5 min-w-0">
+                        <textarea id="personal-memo" rows="3" placeholder="나만의 개인적인 생각, 비밀 메모, 언제든 꺼내보고 싶은 기록을 남겨보세요..." class="auto-auto-height w-full min-w-0 box-border bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-none transition-all leading-relaxed"></textarea>
                     </div>
                 </section>
 
@@ -545,7 +545,7 @@
         </div>
     </div>
 
-    <!-- 일정 추가/수정 모달 (단일/기간 날짜 정렬 교정 및 상세 메모 폭 확장 지원) -->
+    <!-- 일정 추가/수정 모달 (단일/기간 날짜 정렬 및 상세 메모 세로 높이 자동 조절) -->
     <div id="schedule-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-3 sm:p-4 overflow-x-auto">
         <div id="schedule-modal-dialog" class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md min-w-0 max-h-[92vh] flex flex-col overflow-hidden transform transition-all">
             <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
@@ -630,10 +630,10 @@
                     </div>
                 </div>
 
-                <!-- 상세 메모 (내용에 따라 폭 자동 확장) -->
-                <div id="schedule-note-wrapper" class="min-w-0 max-w-full">
+                <!-- 상세 메모 (내용에 따라 세로 높이 자동 조절) -->
+                <div id="schedule-note-wrapper" class="min-w-0">
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">상세 메모 (선택)</label>
-                    <textarea id="schedule-note" rows="2" placeholder="장소, 준비물, 회의 링크 등" class="auto-expand-memo min-w-full max-w-none box-border px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+                    <textarea id="schedule-note" rows="2" placeholder="장소, 준비물, 회의 링크 등" class="auto-auto-height w-full min-w-0 box-border px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-indigo-500 resize-none leading-relaxed"></textarea>
                 </div>
 
                 <!-- 에러 메시지 박스 -->
