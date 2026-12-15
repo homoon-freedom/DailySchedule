@@ -79,7 +79,7 @@
                             </button>
                         </div>
 
-                        <!-- 상단 주간달력 · 월간달력 전체화면 토글 버튼 (모바일·태블릿 세로모드 숨김) -->
+                        <!-- 상단 주간달력 · 월간달력 전체화면 토글 버튼 -->
                         <div id="top-cal-group" class="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="group" aria-label="주간·월간 전체화면">
                             <button type="button" id="top-week-fullscreen-btn" data-top-cal="week" class="top-cal-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
                                 <i data-lucide="calendar-range" class="w-3 h-3"></i>
@@ -333,18 +333,21 @@
                         </div>
                     </div>
 
-                    <!-- 빠른 추가 폼 -->
+                    <!-- 빠른 추가 폼 + 시간대별 정렬 버튼 -->
                     <form id="todo-form" class="flex flex-col sm:flex-row gap-1.5 mb-3">
                         <div class="flex flex-1 items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus-within:bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all">
                             <input type="text" id="todo-input" placeholder="할 일을 입력하고 Enter..." class="w-full bg-transparent text-xs font-medium text-slate-700 placeholder-slate-400 focus:outline-none" required>
                         </div>
-                        <div class="flex gap-1.5">
+                        <div class="flex items-center gap-1.5">
                             <select id="todo-category-select" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
                                 <option value="work">업무</option>
                                 <option value="personal">개인</option>
                             </select>
                             <button type="submit" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
                                 추가
+                            </button>
+                            <button type="button" id="todo-sort-btn" class="p-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 rounded-xl transition-all active:scale-95 shrink-0" title="시간대별 정렬 (미지정 상단 · 시간순 하단)" aria-label="시간대별 정렬">
+                                <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                     </form>
