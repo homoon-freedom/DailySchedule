@@ -134,24 +134,8 @@
             <!-- 달력 / 타임라인 영역 -->
             <div id="calendar-pane-wrapper" class="min-w-0 hidden lg:flex flex-col gap-4 order-2 lg:order-1">
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
-                    <!-- 상단 뷰 모드 전환 & 일정 추가 헤더 -->
+                    <!-- 상단 툴바 -->
                     <div id="calendar-toolbar" class="px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-100 flex flex-nowrap sm:flex-wrap items-center justify-between gap-1.5 sm:gap-2.5 bg-white">
-                        <!-- 뷰 모드 스위처 -->
-                        <div id="view-mode-switcher" class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 shrink-0" role="tablist">
-                            <button type="button" data-view="day" class="view-mode-btn view-mode-btn--day px-2 sm:px-3 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-bold bg-white text-indigo-600 shadow-2xs flex items-center gap-1 transition-all whitespace-nowrap shrink-0">
-                                <i data-lucide="clock" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
-                                <span class="view-mode-label--day">일간</span>
-                            </button>
-                            <button type="button" data-view="week" class="view-mode-btn view-mode-btn--week px-2 sm:px-3 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all whitespace-nowrap shrink-0">
-                                <i data-lucide="calendar-range" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
-                                <span>주간달력</span>
-                            </button>
-                            <button type="button" data-view="month" class="view-mode-btn view-mode-btn--month px-2 sm:px-3 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all whitespace-nowrap shrink-0">
-                                <i data-lucide="calendar-days" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
-                                <span>월간달력</span>
-                            </button>
-                        </div>
-
                         <!-- + 버튼 및 날짜 영역 -->
                         <div id="calendar-date-action-group" class="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
                             <button id="open-add-modal-btn" class="inline-flex items-center justify-center gap-1 p-1.5 sm:px-3 sm:py-1.5 bg-slate-100 hover:bg-white border border-slate-200/80 text-slate-700 hover:text-slate-900 hover:shadow-2xs text-[11px] font-semibold rounded-lg sm:rounded-xl active:scale-95 transition-all shrink-0" title="일정 추가" aria-label="일정 추가">
