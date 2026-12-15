@@ -146,6 +146,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const todoForm = document.getElementById('todo-form');
     const todoInput = document.getElementById('todo-input');
     const todoCategorySelect = document.getElementById('todo-category-select');
+    const todoSortBtn = document.getElementById('todo-sort-btn');
     const dailyMemo = document.getElementById('daily-memo');
     const togglePersonalMemoBtn = document.getElementById('toggle-personal-memo-btn');
     const personalMemoBody = document.getElementById('personal-memo-body');
@@ -219,6 +220,32 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function isMobileOnlyViewport() {
         return !isTabletViewport() && window.innerWidth < 768;
+    }
+
+    // 할 일 목록 시간대별 정렬 (시간 미지정 항목 상단 · 시간 지정 항목 하단 시간순)
+    function sortTodosByTimeSlot() {
+        if (!Array.isArray(state.dayData.todos) || state.dayData.todos.length <= 1) return;
+
+        state.dayData.todos.sort((a, b) => {
+            const aHasTime = Boolean(a.start && a.start.trim());
+            const bHasTime = Boolean(b.start && b.start.trim());
+
+            if (!aHasTime && !bHasTime) return 0;
+            if (!aHasTime && bHasTime) return -1;
+            if (aHasTime && !bHasTime) return 1;
+
+            const startDiff = timeToMinutes(a.start) - timeToMinutes(b.start);
+            if (startDiff !== 0) return startDiff;
+
+            const aEnd = a.end && a.end.trim() ? timeToMinutes(a.end) : timeToMinutes(a.start);
+            const bEnd = b.end && b.end.trim() ? timeToMinutes(b.end) : timeToMinutes(b.start);
+            return aEnd - bEnd;
+        });
+
+        saveDayData();
+        renderTodos();
+        lucide.createIcons();
+        showToast('할 일을 시간대별로 정렬했습니다.');
     }
 
     // 내용에 따라 메모 입력창 세로 높이 자동 조절
@@ -1332,6 +1359,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         saveDayData();
         renderTodos();
         lucide.createIcons();
+    });
+
+    // 투두 시간대별 정렬 버튼 클릭
+    todoSortBtn?.addEventListener('click', () => {
+        sortTodosByTimeSlot();
     });
 
     // 핵심 목표 슬롯 클릭 시 연결된 할 일 완료 상태 토글
