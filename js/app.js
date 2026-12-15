@@ -171,32 +171,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     const mobilePaneGroup = openRecurringSummaryBtn?.closest('.flex');
     const mainGridEl = document.querySelector('main .grid');
 
-    // 내용 길이에 따라 메모 입력창 및 부모 카드·모달 폭 자동 확장
-    function syncAutoExpandableMemoWidths() {
-        const panelMemos = [dailyMemo, personalMemo].filter(Boolean);
-        panelMemos.forEach(el => {
-            el.style.width = 'auto';
-            const contentText = el.value || el.getAttribute('placeholder') || '';
-            const lines = contentText.split('\n');
-            const longestLineLen = lines.reduce((maxLen, line) => Math.max(maxLen, line.length), 0);
-            const charWidthPx = Math.max(8, parseFloat(getComputedStyle(el).fontSize) * 0.62);
-            const computedWidth = Math.max(260, Math.ceil(longestLineLen * charWidthPx) + 44);
-            el.style.width = `${computedWidth}px`;
-        });
-
-        if (scheduleNoteInput) {
-            scheduleNoteInput.style.width = '100%';
-            const contentText = scheduleNoteInput.value || scheduleNoteInput.getAttribute('placeholder') || '';
-            const lines = contentText.split('\n');
-            const longestLineLen = lines.reduce((maxLen, line) => Math.max(maxLen, line.length), 0);
-            const charWidthPx = Math.max(8, parseFloat(getComputedStyle(scheduleNoteInput).fontSize) * 0.62);
-            const maxAllowedWidth = Math.max(320, window.innerWidth - 48);
-            const baseWidth = Math.min(maxAllowedWidth, Math.max(320, Math.ceil(longestLineLen * charWidthPx) + 44));
-            scheduleNoteInput.style.width = `${baseWidth}px`;
-            if (scheduleModalDialog) {
-                scheduleModalDialog.style.maxWidth = `${Math.min(window.innerWidth - 24, Math.max(448, baseWidth + 42))}px`;
-            }
+    // 내용에 따라 메모 입력창(하루 회고·개인 메모·상세 메모) 세로 높이 자동 조절
+    function syncAutoExpandableMemoHeights() {
+        if (scheduleModalDialog) {
+            scheduleModalDialog.style.width = '';
+            scheduleModalDialog.style.maxWidth = '';
         }
+
+        const memoEls = [dailyMemo, personalMemo, scheduleNoteInput].filter(Boolean);
+        memoEls.forEach(el => {
+            el.style.width = '';
+            el.style.height = 'auto';
+            const minHeight = el.id === 'schedule-note' ? 56 : 78;
+            el.style.height = `${Math.max(minHeight, el.scrollHeight)}px`;
+        });
     }
 
     // 모바일(<768px) / 태블릿(터치 태블릿 가로·세로 또는 768~1023px) / 데스크톱 구분 및 별도 줌 상태
@@ -463,7 +451,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderAllGoalViews();
         renderTodos();
         renderPrioritiesAndMemo();
-        syncAutoExpandableMemoWidths();
+        syncAutoExpandableMemoHeights();
         updateCurrentTimeIndicator();
         lucide.createIcons();
     }
@@ -590,7 +578,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         scheduleStartSelect.value = defaultStart;
         scheduleEndSelect.value = defaultEnd;
         syncAllDayButtonState();
-        syncAutoExpandableMemoWidths();
 
         const defaultCat = state.currentFilter === 'personal' ? 'personal' : 'work';
         document.querySelector(`input[name="schedule-category"][value="${defaultCat}"]`).checked = true;
@@ -599,6 +586,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         modalErrorMsg.classList.add('hidden');
         scheduleModal.classList.remove('hidden');
         scheduleModal.classList.add('flex');
+        syncAutoExpandableMemoHeights();
         setTimeout(() => scheduleTitleInput.focus(), 50);
     }
 
@@ -626,13 +614,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         scheduleStartSelect.value = item.start;
         scheduleEndSelect.value = item.end;
         syncAllDayButtonState();
-        syncAutoExpandableMemoWidths();
         document.querySelector(`input[name="schedule-category"][value="${item.category}"]`).checked = true;
 
         deleteScheduleBtn.classList.remove('hidden');
         modalErrorMsg.classList.add('hidden');
         scheduleModal.classList.remove('hidden');
         scheduleModal.classList.add('flex');
+        syncAutoExpandableMemoHeights();
     }
 
     function closeModal(preserveOverviewReturn = false) {
@@ -1221,11 +1209,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
-    // 하루 회고 메모 자동 저장 및 폭 확장
+    // 하루 회고 메모 자동 저장 및 세로 높이 자동 조절
     let memoSaveTimer;
     dailyMemo.addEventListener('input', () => {
         state.dayData.memo = dailyMemo.value;
-        syncAutoExpandableMemoWidths();
+        syncAutoExpandableMemoHeights();
         clearTimeout(memoSaveTimer);
         memoSaveTimer = setTimeout(() => {
             saveDayData();
@@ -1239,7 +1227,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             personalMemoBody.classList.remove('hidden');
             togglePersonalMemoBtn.setAttribute('aria-expanded', 'true');
             togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>숨기기</span>`;
-            syncAutoExpandableMemoWidths();
+            syncAutoExpandableMemoHeights();
             lucide.createIcons();
             setTimeout(() => personalMemo.focus(), 30);
         } else {
@@ -1250,20 +1238,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // 개인 메모 자동 저장 및 폭 확장
+    // 개인 메모 자동 저장 및 세로 높이 자동 조절
     let personalMemoSaveTimer;
     personalMemo.addEventListener('input', () => {
         state.personalMemoText = personalMemo.value;
-        syncAutoExpandableMemoWidths();
+        syncAutoExpandableMemoHeights();
         clearTimeout(personalMemoSaveTimer);
         personalMemoSaveTimer = setTimeout(() => {
             DayFlowDB.setMeta(CONSTANTS.PERSONAL_MEMO_META_KEY, state.personalMemoText);
         }, 400);
     });
 
-    // 일정 상세 메모 입력 시 폭 자동 확장
+    // 일정 상세 메모 입력 시 세로 높이 자동 조절
     scheduleNoteInput.addEventListener('input', () => {
-        syncAutoExpandableMemoWidths();
+        syncAutoExpandableMemoHeights();
     });
 
     // 초기화 실행
@@ -1274,7 +1262,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     applyFontScaleForViewport();
     const movedTodosCount = await carryOverUncompletedTodos(new Date());
     await loadDayData(state.currentDate);
-    syncAutoExpandableMemoWidths();
+    syncAutoExpandableMemoHeights();
     if (movedTodosCount > 0) {
         showToast(`미완료된 할 일 ${movedTodosCount}건이 다음 날로 자동 이월되었습니다.`);
     }
