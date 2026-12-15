@@ -36,25 +36,15 @@ body {
     }
 }
 
-/* 모바일 세로 모드: 일간 · 주간달력 · 월간달력 · + · 오늘 날짜 순 한 줄 배치 */
+/* 모바일 세로 모드: + · 오늘 날짜 정렬 */
 @media (max-width: 767px) and (orientation: portrait) {
     #calendar-toolbar {
         flex-wrap: nowrap !important;
-        justify-content: flex-start !important;
+        justify-content: flex-end !important;
         gap: 4px !important;
         padding-left: 8px !important;
         padding-right: 8px !important;
         overflow-x: auto;
-    }
-
-    #view-mode-switcher {
-        gap: 0 !important;
-    }
-
-    #view-mode-switcher .view-mode-btn {
-        padding: 4px 6px !important;
-        font-size: 10px !important;
-        gap: 2px !important;
     }
 
     #calendar-date-action-group {
@@ -120,20 +110,8 @@ body {
         display: inline-flex !important;
     }
 
-    #tablet-landscape-recurring-btn {
-        display: inline-flex !important;
-    }
-
-    .tablet-landscape-left #calendar-toolbar .view-mode-btn--day,
-    .tablet-landscape-left #calendar-toolbar .view-mode-btn--week,
-    .tablet-landscape-left #calendar-toolbar .view-mode-btn--month,
-    .tablet-landscape-left #calendar-toolbar #open-add-modal-btn,
-    .tablet-landscape-left #calendar-toolbar #selected-date-pill {
+    .tablet-landscape-left #calendar-toolbar {
         display: none !important;
-    }
-
-    .tablet-landscape-left #calendar-toolbar .tablet-main-switch-btn {
-        display: inline-flex !important;
     }
 }
 
