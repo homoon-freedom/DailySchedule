@@ -63,7 +63,7 @@
                     </div>
                 </div>
 
-                <!-- 우측 컨트롤: 필터 탭, 주간/월간 달력 버튼, 일정/상세/주기 버튼 & 설정 버튼 -->
+                <!-- 우측 컨트롤: 필터 탭, (태블릿 가로) 홈 + 주간/월간 달력 버튼, 일정/상세/주기 버튼 & 설정 버튼 -->
                 <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
                     <div class="flex flex-wrap items-center gap-1.5">
                         <!-- 카테고리 필터 -->
@@ -79,16 +79,22 @@
                             </button>
                         </div>
 
-                        <!-- 상단 주간달력 · 월간달력 전체화면 토글 버튼 -->
-                        <div id="top-cal-group" class="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="group" aria-label="주간·월간 전체화면">
-                            <button type="button" id="top-week-fullscreen-btn" data-top-cal="week" class="top-cal-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
-                                <i data-lucide="calendar-range" class="w-3 h-3"></i>
-                                <span>주간달력</span>
+                        <!-- 태블릿 가로모드 전용 홈 버튼 + 상단 주간달력 · 월간달력 전체화면 토글 버튼 -->
+                        <div class="flex items-center gap-1">
+                            <button type="button" id="tablet-landscape-home-btn" class="hidden inline-flex items-center justify-center p-1.5 rounded-xl bg-slate-100 hover:bg-white border border-slate-200/80 text-slate-700 hover:text-indigo-600 hover:shadow-2xs transition-all active:scale-95 shrink-0" title="홈 (일간 · 일정관리)" aria-label="홈">
+                                <i data-lucide="home" class="w-3.5 h-3.5"></i>
                             </button>
-                            <button type="button" id="top-month-fullscreen-btn" data-top-cal="month" class="top-cal-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
-                                <i data-lucide="calendar-days" class="w-3 h-3"></i>
-                                <span>월간달력</span>
-                            </button>
+
+                            <div id="top-cal-group" class="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="group" aria-label="주간·월간 전체화면">
+                                <button type="button" id="top-week-fullscreen-btn" data-top-cal="week" class="top-cal-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
+                                    <i data-lucide="calendar-range" class="w-3 h-3"></i>
+                                    <span>주간달력</span>
+                                </button>
+                                <button type="button" id="top-month-fullscreen-btn" data-top-cal="month" class="top-cal-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
+                                    <i data-lucide="calendar-days" class="w-3 h-3"></i>
+                                    <span>월간달력</span>
+                                </button>
+                            </div>
                         </div>
 
                         <!-- 모바일/태블릿 화면 전환(일정 / 상세) 및 주기 요약 버튼 -->
@@ -101,9 +107,9 @@
                                     상세
                                 </button>
                             </div>
-                            <button type="button" id="open-recurring-summary-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-violet-50 border border-violet-200 text-violet-700 hover:bg-violet-100 active:scale-95 transition-all" title="주기적 일정 요약 보기">
-                                <i data-lucide="repeat" class="w-3 h-3"></i>
-                                <span>주기</span>
+                            <button type="button" id="open-recurring-summary-btn" class="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-1 rounded-lg text-[11px] font-semibold bg-violet-50 border border-violet-200 text-violet-700 hover:bg-violet-100 active:scale-95 transition-all" title="주기적 일정 요약 보기" aria-label="주기적 일정 요약 보기">
+                                <i data-lucide="repeat" class="w-3.5 h-3.5 sm:w-3 sm:h-3"></i>
+                                <span class="hidden sm:inline">주기</span>
                             </button>
                         </div>
                     </div>
