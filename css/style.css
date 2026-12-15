@@ -33,8 +33,7 @@ body {
 @media screen and (max-width: 1023px) {
     input[type="text"],
     input[type="date"],
-    textarea,
-    select {
+    textarea {
         font-size: 16px !important;
         -webkit-text-size-adjust: 100%;
     }
