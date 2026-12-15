@@ -1,0 +1,47 @@
+html {
+    font-size: 16px; /* 전체 UI 기본 폰트 크기를 한 단계 올려 가독성 극대화 */
+}
+
+body {
+    font-family: 'Pretendard', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    background-color: #f8fafc;
+    color: #1e293b;
+}
+
+/* 모바일(iOS 등) 입력창 포커스 시 자동 줌인 방지 */
+@media screen and (max-width: 768px) {
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus {
+        font-size: 16px !important;
+    }
+}
+
+/* 커스텀 스크롤바 */
+::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+.timeline-grid {
+    background-image: linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+    background-size: 100% 32px; /* 1시간 = 32px */
+}
+
+.half-hour-line {
+    background-image: linear-gradient(to bottom, transparent 15px, #f1f5f9 16px, transparent 16px);
+    background-size: 100% 32px;
+}
