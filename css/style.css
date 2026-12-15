@@ -57,10 +57,6 @@ body {
         gap: 2px !important;
     }
 
-    #view-mode-switcher .view-mode-btn svg {
-        display: none !important;
-    }
-
     #calendar-date-action-group {
         gap: 4px !important;
         margin-left: 0 !important;
