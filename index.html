@@ -79,8 +79,8 @@
                             </button>
                         </div>
 
-                        <!-- 상단 주간달력 · 월간달력 전체화면 토글 버튼 -->
-                        <div class="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="group" aria-label="주간·월간 전체화면">
+                        <!-- 상단 주간달력 · 월간달력 전체화면 토글 버튼 (모바일·태블릿 세로모드 숨김) -->
+                        <div id="top-cal-group" class="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="group" aria-label="주간·월간 전체화면">
                             <button type="button" id="top-week-fullscreen-btn" data-top-cal="week" class="top-cal-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
                                 <i data-lucide="calendar-range" class="w-3 h-3"></i>
                                 <span>주간달력</span>
@@ -136,11 +136,11 @@
                                     <i data-lucide="clock" class="w-3.5 h-3.5"></i>
                                     <span>일간</span>
                                 </button>
-                                <button type="button" data-view="week" class="view-mode-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all">
+                                <button type="button" data-view="week" class="view-mode-btn view-mode-btn--week px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all">
                                     <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>
                                     <span>주간 달력</span>
                                 </button>
-                                <button type="button" data-view="month" class="view-mode-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all">
+                                <button type="button" data-view="month" class="view-mode-btn view-mode-btn--month px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all">
                                     <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
                                     <span>월간 달력</span>
                                 </button>
