@@ -1,511 +1,1110 @@
-(() => {
-  const STORAGE_KEY = 'dayflow_planner_v2';
-  const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+/**
+ * js/app.js
+ * 메인 컨트롤러: 모달 제어, 이벤트 바인딩, 뷰 전환 및 앱 부트스트랩
+ */
+document.addEventListener('DOMContentLoaded', async () => {
+    'use strict';
 
-  // 앱 상태
-  const state = {
-    today: new Date(),
-    selectedDate: new Date(),
-    weekAnchorDate: new Date(),
-    categoryFilter: 'all',     // 'all' | 'work' | 'personal'
-    mobileMode: 'detail',      // 'schedule' | 'detail'
-    schedules: [],
-    todos: [],
-    top3: [null, null, null],
-    weeklyGoals: [],
-    monthlyGoals: [],
-    reflection: '',
-    privateMemo: ''
-  };
+    const { supabaseClient, CONSTANTS, state } = window.DayFlowConfig;
+    const {
+        normalizePrioritySlot,
+        normalizeDayData,
+        getDateKey,
+        getMonthKey,
+        parseDateKey,
+        enumerateDateKeys,
+        resolveMonthlyTargetDate,
+        formatRecurringRuleLabel,
+        getWeekDays,
+        getISOWeekKey,
+        formatKoreanDate,
+        formatShortDate,
+        isToday,
+        timeToMinutes,
+        minutesToTime,
+        showToast,
+        escapeHtml
+    } = window.DayFlowUtils;
+    const {
+        DayFlowDB,
+        readDayDataByKey,
+        findGroupDateKeys,
+        saveDayData,
+        saveWeeklyGoals,
+        saveMonthlyGoals,
+        carryOverUncompletedTodos,
+        applyRecurringRulesToDates,
+        initializeDatabaseAndSampleData
+    } = window.DayFlowStorage;
+    const {
+        hideCalendarTooltip,
+        hideMoreSchedulesTooltip,
+        renderAllGoalViews,
+        renderTimeline,
+        renderWeeklyCalendar,
+        renderMonthlyCalendar,
+        renderIntegratedOverview,
+        updateCurrentTimeIndicator
+    } = window.DayFlowCalendar;
+    const {
+        findLinkedTodoForSlot,
+        renderTodos,
+        renderPrioritiesAndMemo
+    } = window.DayFlowManagement;
 
-  // 날짜 유틸리티
-  function toISODate(date) {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
+    // 주요 DOM 요소 참조
+    const currentDateText = document.getElementById('current-date-text');
+    const datePickerInput = document.getElementById('date-picker-input');
+    const prevPeriodBtn = document.getElementById('prev-period-btn');
+    const nextPeriodBtn = document.getElementById('next-period-btn');
+    const todayBtn = document.getElementById('today-btn');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const mobilePaneBtns = document.querySelectorAll('.mobile-pane-btn');
+    const openRecurringSummaryBtn = document.getElementById('open-recurring-summary-btn');
+    const calendarPaneWrapper = document.getElementById('calendar-pane-wrapper');
+    const managementPaneWrapper = document.getElementById('management-pane-wrapper');
+    const viewModeBtns = document.querySelectorAll('.view-mode-btn');
+    const selectedDatePill = document.getElementById('selected-date-pill');
 
-  function formatMonthDay(date) {
-    return `${date.getMonth() + 1}월 ${date.getDate()}일`;
-  }
+    // 설정 및 주기 모달 DOM
+    const openSettingsModalBtn = document.getElementById('open-settings-modal-btn');
+    const settingsModal = document.getElementById('settings-modal');
+    const closeSettingsModalBtn = document.getElementById('close-settings-modal-btn');
+    const modalExportJsonBtn = document.getElementById('modal-export-json-btn');
+    const modalImportJsonInput = document.getElementById('modal-import-json-input');
 
-  function formatTodayFull(date) {
-    return `${date.getMonth() + 1}월 ${date.getDate()}일 (${WEEKDAYS_KO[date.getDay()]})`;
-  }
+    const recurringScheduleForm = document.getElementById('recurring-schedule-form');
+    const recurringTitleInput = document.getElementById('recurring-title');
+    const recurringFrequencySelect = document.getElementById('recurring-frequency');
+    const recurringCategorySelect = document.getElementById('recurring-category');
+    const recurringWeeklyOpts = document.getElementById('recurring-weekly-opts');
+    const recurringWeekdaySelect = document.getElementById('recurring-weekday');
+    const recurringMonthlyOpts = document.getElementById('recurring-monthly-opts');
+    const recurringDayOfMonthSelect = document.getElementById('recurring-day-of-month');
+    const recurringMonthlyFallbackSelect = document.getElementById('recurring-monthly-fallback');
+    const recurringStartSelect = document.getElementById('recurring-start');
+    const recurringEndSelect = document.getElementById('recurring-end');
+    const recurringNoteInput = document.getElementById('recurring-note');
+    const recurringErrorMsg = document.getElementById('recurring-error-msg');
 
-  function getWeekStartMonday(baseDate) {
-    const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
-    const day = d.getDay(); // 0(일) ~ 6(토)
-    const diff = day === 0 ? -6 : 1 - day;
-    d.setDate(d.getDate() + diff);
-    return d;
-  }
+    const recurringSummaryModal = document.getElementById('recurring-summary-modal');
+    const closeRecurringSummaryBtn = document.getElementById('close-recurring-summary-btn');
+    const recurringSummaryList = document.getElementById('recurring-summary-list');
+    const recurringSummaryEmpty = document.getElementById('recurring-summary-empty');
 
-  function addDays(baseDate, days) {
-    const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
-    d.setDate(d.getDate() + days);
-    return d;
-  }
+    // 뷰 컨테이너 & 목표/타임라인 DOM
+    const dayViewContainer = document.getElementById('day-view-container');
+    const weekViewContainer = document.getElementById('week-view-container');
+    const monthViewContainer = document.getElementById('month-view-container');
+    const weekTopGoalForm = document.getElementById('week-top-goal-form');
+    const weekTopGoalInput = document.getElementById('week-top-goal-input');
+    const monthTopGoalForm = document.getElementById('month-top-goal-form');
+    const monthTopGoalInput = document.getElementById('month-top-goal-input');
+    const moreSchedulesTooltip = document.getElementById('more-schedules-tooltip');
+    const closeMoreTooltipBtn = document.getElementById('close-more-tooltip-btn');
 
-  // 데이터 로드 & 저장
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        state.schedules = parsed.schedules || [];
-        state.todos = parsed.todos || [];
-        state.top3 = parsed.top3 || [null, null, null];
-        state.weeklyGoals = parsed.weeklyGoals || ['주간 공정 및 원가 정산 마무리'];
-        state.monthlyGoals = parsed.monthlyGoals || ['12월 프로젝트 마일스톤 달성'];
-        state.reflection = parsed.reflection || '';
-        state.privateMemo = parsed.privateMemo || '';
-      } else {
-        // 초기 샘플 데이터
-        const todayStr = toISODate(state.today);
-        state.schedules = [
-          {
-            id: 's1',
-            title: '주간 팀 미팅',
-            date: todayStr,
-            start: '09:30',
-            end: '10:30',
-            category: 'work'
-          }
-        ];
-        state.weeklyGoals = ['주간 공정 및 원가 정산 마무리'];
-        state.monthlyGoals = ['12월 프로젝트 마일스톤 달성'];
-      }
-    } catch (e) {
-      console.error('Failed to load state:', e);
-    }
-  }
+    const timeLabelsContainer = document.getElementById('time-labels');
+    const timelineCanvas = document.getElementById('timeline-canvas');
+    const scheduleBlocksContainer = document.getElementById('schedule-blocks-container');
 
-  function saveState() {
-    const payload = {
-      schedules: state.schedules,
-      todos: state.todos,
-      top3: state.top3,
-      weeklyGoals: state.weeklyGoals,
-      monthlyGoals: state.monthlyGoals,
-      reflection: state.reflection,
-      privateMemo: state.privateMemo
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-  }
+    const priorityRows = document.querySelectorAll('.priority-slot-row');
+    const clearPriorityBtns = document.querySelectorAll('.clear-priority-btn');
+    const todoForm = document.getElementById('todo-form');
+    const todoInput = document.getElementById('todo-input');
+    const todoCategorySelect = document.getElementById('todo-category-select');
+    const dailyMemo = document.getElementById('daily-memo');
+    const togglePersonalMemoBtn = document.getElementById('toggle-personal-memo-btn');
+    const personalMemoBody = document.getElementById('personal-memo-body');
+    const personalMemo = document.getElementById('personal-memo');
 
-  // 1) 주간달력 상단: "이번 주 ·" 문구 없이 날짜 범위만 렌더링
-  function renderHeaderRange() {
-    const monday = getWeekStartMonday(state.weekAnchorDate);
-    const sunday = addDays(monday, 6);
-    const labelEl = document.getElementById('headerRangeLabel');
-    if (labelEl) {
-      labelEl.textContent = `${formatMonthDay(monday)} ~ ${formatMonthDay(sunday)}`;
-    }
-  }
+    // 일정 추가/수정 모달 DOM
+    const scheduleModal = document.getElementById('schedule-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const scheduleForm = document.getElementById('schedule-form');
+    const scheduleIdInput = document.getElementById('schedule-id');
+    const scheduleGroupIdInput = document.getElementById('schedule-group-id');
+    const scheduleOriginalDateInput = document.getElementById('schedule-original-date');
+    const scheduleDateLabel = document.getElementById('schedule-date-label');
+    const toggleRangeBtn = document.getElementById('toggle-range-btn');
+    const singleDateWrapper = document.getElementById('single-date-wrapper');
+    const rangeDateWrapper = document.getElementById('range-date-wrapper');
+    const scheduleDateInput = document.getElementById('schedule-date-input');
+    const scheduleStartDateInput = document.getElementById('schedule-start-date-input');
+    const scheduleEndDateInput = document.getElementById('schedule-end-date-input');
+    const scheduleTitleInput = document.getElementById('schedule-title');
+    const allDayTimeBtn = document.getElementById('all-day-time-btn');
+    const scheduleStartSelect = document.getElementById('schedule-start');
+    const scheduleEndSelect = document.getElementById('schedule-end');
+    const scheduleNoteInput = document.getElementById('schedule-note');
+    const modalErrorMsg = document.getElementById('modal-error-msg');
+    const deleteScheduleBtn = document.getElementById('delete-schedule-btn');
+    const openAddModalBtn = document.getElementById('open-add-modal-btn');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const cancelModalBtn = document.getElementById('cancel-modal-btn');
 
-  // 2) 일정 상단: "이번 주 · 월요일~일요일" 대신 오늘 날짜만 표시
-  function renderScheduleTopToday() {
-    const todayEl = document.getElementById('scheduleTopTodayLabel');
-    if (todayEl) {
-      todayEl.textContent = formatTodayFull(state.today);
-    }
-  }
+    // 전체일정 통합 모달 DOM
+    const overviewModal = document.getElementById('overview-modal');
+    const openOverviewModalBtn = document.getElementById('open-overview-modal-btn');
+    const closeOverviewModalBtn = document.getElementById('close-overview-modal-btn');
 
-  // 주간 달력 (현재 주 7일) 렌더링
-  function renderWeeklyCalendar() {
-    const container = document.getElementById('weeklyCalendarContainer');
-    if (!container) return;
+    // 모바일 화면 전환(일정 / 상세)
+    function setMobilePane(pane) {
+        state.mobilePane = pane === 'detail' ? 'detail' : 'manage';
 
-    const monday = getWeekStartMonday(state.weekAnchorDate);
-    const todayISO = toISODate(state.today);
-    const selectedISO = toISODate(state.selectedDate);
-
-    container.innerHTML = '';
-
-    for (let i = 0; i < 7; i++) {
-      const dayDate = addDays(monday, i);
-      const dayISO = toISODate(dayDate);
-
-      const col = document.createElement('div');
-      col.className = 'week-day-col';
-      if (dayISO === todayISO) col.classList.add('is-today');
-      if (dayISO === selectedISO) col.classList.add('is-selected');
-
-      const daySchedules = getFilteredItems(state.schedules).filter((s) => s.date === dayISO);
-
-      col.innerHTML = `
-        <div class="week-day-head">
-          <span class="week-day-name">${WEEKDAYS_KO[dayDate.getDay()]}</span>
-          <span class="week-day-num">${dayDate.getDate()}</span>
-        </div>
-        <div class="week-day-events">
-          ${daySchedules
-            .map(
-              (ev) =>
-                `<div class="mini-event-chip ${ev.category}" title="${ev.title}">${ev.title}</div>`
-            )
-            .join('')}
-        </div>
-      `;
-
-      col.addEventListener('click', () => {
-        state.selectedDate = dayDate;
-        renderWeeklyCalendar();
-        renderScheduleList();
-      });
-
-      container.appendChild(col);
-    }
-  }
-
-  function getFilteredItems(list) {
-    if (state.categoryFilter === 'all') return list;
-    return list.filter((item) => item.category === state.categoryFilter);
-  }
-
-  // 선택된 날짜의 일정 목록 렌더링
-  function renderScheduleList() {
-    const container = document.getElementById('scheduleListContainer');
-    if (!container) return;
-
-    const selectedISO = toISODate(state.selectedDate);
-    const items = getFilteredItems(state.schedules).filter((s) => s.date === selectedISO);
-
-    if (items.length === 0) {
-      container.innerHTML = `<div class="empty-placeholder">${formatMonthDay(state.selectedDate)} 등록된 일정이 없습니다.</div>`;
-      return;
-    }
-
-    container.innerHTML = items
-      .map(
-        (item) => `
-        <div class="schedule-item">
-          <div class="schedule-item-left">
-            <span class="dot ${item.category === 'work' ? 'dot-work' : 'dot-personal'}"></span>
-            <span class="schedule-time">${item.start || ''} ~ ${item.end || ''}</span>
-            <span class="schedule-title">${item.title}</span>
-          </div>
-          <button type="button" class="btn-delete-xs" data-del-sched="${item.id}" aria-label="삭제">✕</button>
-        </div>
-      `
-      )
-      .join('');
-
-    container.querySelectorAll('[data-del-sched]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-del-sched');
-        state.schedules = state.schedules.filter((s) => s.id !== id);
-        saveState();
-        renderWeeklyCalendar();
-        renderScheduleList();
-      });
-    });
-  }
-
-  // 핵심 목표 Top 3 렌더링 (할 일 목록과 완료 상태 동기화)
-  function renderTop3() {
-    const container = document.getElementById('top3Container');
-    if (!container) return;
-
-    container.innerHTML = state.top3
-      .map((todoId, idx) => {
-        const linkedTodo = todoId ? state.todos.find((t) => t.id === todoId) : null;
-        if (!linkedTodo) {
-          return `
-            <div class="top3-slot">
-              <div class="top3-slot-left">
-                <span class="top3-badge">${idx + 1}</span>
-                <span class="top3-text">할 일 목록에서 + 버튼으로 추가하세요</span>
-              </div>
-            </div>
-          `;
-        }
-        return `
-          <div class="top3-slot filled ${linkedTodo.done ? 'done' : ''}">
-            <div class="top3-slot-left">
-              <span class="top3-badge">${idx + 1}</span>
-              <span class="top3-text">${linkedTodo.text}</span>
-            </div>
-            <button type="button" class="btn-delete-xs" data-remove-top3="${idx}" aria-label="목표 해제">✕</button>
-          </div>
-        `;
-      })
-      .join('');
-
-    container.querySelectorAll('[data-remove-top3]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.getAttribute('data-remove-top3'));
-        state.top3[idx] = null;
-        saveState();
-        renderTop3();
-      });
-    });
-  }
-
-  // 할 일 목록 렌더링
-  function renderTodos() {
-    const container = document.getElementById('todoListContainer');
-    if (!container) return;
-
-    const filtered = getFilteredItems(state.todos);
-    if (filtered.length === 0) {
-      container.innerHTML = `<div class="empty-placeholder">등록된 할 일이 없습니다.</div>`;
-      return;
-    }
-
-    container.innerHTML = filtered
-      .map((todo) => {
-        const timeTag =
-          todo.startTime || todo.endTime
-            ? `<span class="todo-time-tag">${todo.startTime || ''}~${todo.endTime || ''}</span>`
-            : '';
-        return `
-          <div class="todo-item ${todo.done ? 'done' : ''}">
-            <div class="todo-item-left" data-toggle-todo="${todo.id}">
-              <input type="checkbox" ${todo.done ? 'checked' : ''} />
-              <span class="dot ${todo.category === 'work' ? 'dot-work' : 'dot-personal'}"></span>
-              <span class="todo-item-text">${todo.text}</span>
-              ${timeTag}
-            </div>
-            <button type="button" class="btn-pin-top3" data-pin-todo="${todo.id}" title="핵심 목표 Top 3에 추가">+</button>
-            <button type="button" class="btn-delete-xs" data-del-todo="${todo.id}" aria-label="삭제">✕</button>
-          </div>
-        `;
-      })
-      .join('');
-
-    container.querySelectorAll('[data-toggle-todo]').forEach((el) => {
-      el.addEventListener('click', () => {
-        const id = el.getAttribute('data-toggle-todo');
-        const target = state.todos.find((t) => t.id === id);
-        if (target) {
-          target.done = !target.done;
-          saveState();
-          renderTodos();
-          renderTop3();
-        }
-      });
-    });
-
-    container.querySelectorAll('[data-pin-todo]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-pin-todo');
-        if (state.top3.includes(id)) return;
-        const emptyIdx = state.top3.findIndex((slot) => slot === null);
-        if (emptyIdx !== -1) {
-          state.top3[emptyIdx] = id;
-          saveState();
-          renderTop3();
-        }
-      });
-    });
-
-    container.querySelectorAll('[data-del-todo]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-del-todo');
-        state.todos = state.todos.filter((t) => t.id !== id);
-        state.top3 = state.top3.map((slot) => (slot === id ? null : slot));
-        saveState();
-        renderTodos();
-        renderTop3();
-      });
-    });
-  }
-
-  // 전체일정 모달 렌더링 (주간 · 월간 주목표만 노출)
-  function renderAllSchedulesModal() {
-    const body = document.getElementById('allSchedulesModalBody');
-    if (!body) return;
-
-    body.innerHTML = `
-      <div class="form-stack">
-        <div>
-          <h4 style="margin-bottom:6px; font-size:14px;">📌 주간 주목표</h4>
-          <ul style="padding-left:18px; color:var(--text-primary);">
-            ${state.weeklyGoals.map((g) => `<li>${g}</li>`).join('') || '<li>등록된 주간 주목표 없음</li>'}
-          </ul>
-        </div>
-        <div>
-          <h4 style="margin-bottom:6px; font-size:14px;">🗓️ 월간 주목표</h4>
-          <ul style="padding-left:18px; color:var(--text-primary);">
-            ${state.monthlyGoals.map((g) => `<li>${g}</li>`).join('') || '<li>등록된 월간 주목표 없음</li>'}
-          </ul>
-        </div>
-      </div>
-    `;
-  }
-
-  // 이벤트 바인딩
-  function bindEvents() {
-    // 주간 이전/다음 이동
-    document.getElementById('prevRangeBtn')?.addEventListener('click', () => {
-      state.weekAnchorDate = addDays(state.weekAnchorDate, -7);
-      renderHeaderRange();
-      renderWeeklyCalendar();
-    });
-
-    document.getElementById('nextRangeBtn')?.addEventListener('click', () => {
-      state.weekAnchorDate = addDays(state.weekAnchorDate, 7);
-      renderHeaderRange();
-      renderWeeklyCalendar();
-    });
-
-    // 오늘 버튼
-    document.getElementById('todayBtn')?.addEventListener('click', () => {
-      state.today = new Date();
-      state.selectedDate = new Date();
-      state.weekAnchorDate = new Date();
-      renderAll();
-    });
-
-    // 전체일정 모달
-    document.getElementById('allSchedulesBtn')?.addEventListener('click', () => {
-      renderAllSchedulesModal();
-      document.getElementById('allSchedulesModal')?.classList.remove('hidden');
-    });
-
-    // 카테고리 필터 (전체 / 업무 / 개인)
-    document.querySelectorAll('.category-filter .seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.category-filter .seg-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.categoryFilter = btn.getAttribute('data-filter');
-        renderWeeklyCalendar();
-        renderScheduleList();
-        renderTodos();
-      });
-    });
-
-    // 모바일 전용: 일정 / 상세 토글
-    document.querySelectorAll('.mobile-mode-toggle .seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.mobile-mode-toggle .seg-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        const mode = btn.getAttribute('data-mobile-mode');
-        state.mobileMode = mode;
-        document.getElementById('mainWorkspace')?.setAttribute('data-mobile-active', mode);
-      });
-    });
-
-    // 할 일 추가 (시간 설정 시 일정에도 연동 반영)
-    document.getElementById('todoForm')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const input = document.getElementById('todoInput');
-      const startTime = document.getElementById('todoStartTime').value;
-      const endTime = document.getElementById('todoEndTime').value;
-      const category = document.getElementById('todoCategory').value;
-      const text = input.value.trim();
-      if (!text) return;
-
-      const id = 't_' + Date.now();
-      state.todos.push({
-        id,
-        text,
-        startTime,
-        endTime,
-        category,
-        done: false
-      });
-
-      // 시작/종료 시간이 지정된 경우 캘린더 일정에도 자동 반영
-      if (startTime || endTime) {
-        state.schedules.push({
-          id: 's_' + Date.now(),
-          title: text,
-          date: toISODate(state.selectedDate),
-          start: startTime || '09:00',
-          end: endTime || '10:00',
-          category
+        mobilePaneBtns.forEach(btn => {
+            const isActive = btn.dataset.mobilePane === state.mobilePane;
+            if (isActive) {
+                btn.classList.add('bg-indigo-600', 'text-white', 'font-bold', 'shadow-2xs');
+                btn.classList.remove('text-slate-600', 'font-semibold');
+            } else {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'font-bold', 'shadow-2xs');
+                btn.classList.add('text-slate-600', 'font-semibold');
+            }
         });
-      }
 
-      input.value = '';
-      document.getElementById('todoStartTime').value = '';
-      document.getElementById('todoEndTime').value = '';
-      saveState();
-      renderTodos();
-      renderWeeklyCalendar();
-      renderScheduleList();
-    });
-
-    // 일정 추가 모달
-    document.getElementById('openAddScheduleBtn')?.addEventListener('click', () => {
-      document.getElementById('schedDate').value = toISODate(state.selectedDate);
-      document.getElementById('addScheduleModal')?.classList.remove('hidden');
-    });
-
-    document.getElementById('scheduleModalForm')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const title = document.getElementById('schedTitle').value.trim();
-      const date = document.getElementById('schedDate').value;
-      const category = document.getElementById('schedCategory').value;
-      const start = document.getElementById('schedStart').value;
-      const end = document.getElementById('schedEnd').value;
-      if (!title || !date) return;
-
-      state.schedules.push({
-        id: 's_' + Date.now(),
-        title,
-        date,
-        start,
-        end,
-        category
-      });
-
-      document.getElementById('schedTitle').value = '';
-      document.getElementById('addScheduleModal')?.classList.add('hidden');
-      saveState();
-      renderWeeklyCalendar();
-      renderScheduleList();
-    });
-
-    // 회고 & 개인 메모 토글 및 자동 저장
-    const reflectionInput = document.getElementById('reflectionInput');
-    const privateMemoInput = document.getElementById('privateMemoInput');
-    if (reflectionInput) {
-      reflectionInput.value = state.reflection;
-      reflectionInput.addEventListener('input', () => {
-        state.reflection = reflectionInput.value;
-        saveState();
-      });
-    }
-    if (privateMemoInput) {
-      privateMemoInput.value = state.privateMemo;
-      privateMemoInput.addEventListener('input', () => {
-        state.privateMemo = privateMemoInput.value;
-        saveState();
-      });
+        if (state.mobilePane === 'detail') {
+            managementPaneWrapper.classList.add('hidden', 'lg:flex');
+            managementPaneWrapper.classList.remove('flex');
+            calendarPaneWrapper.classList.remove('hidden');
+            calendarPaneWrapper.classList.add('flex');
+            updateCurrentTimeIndicator();
+        } else {
+            calendarPaneWrapper.classList.add('hidden', 'lg:flex');
+            calendarPaneWrapper.classList.remove('flex');
+            managementPaneWrapper.classList.remove('hidden');
+            managementPaneWrapper.classList.add('flex');
+        }
     }
 
-    document.getElementById('togglePrivateMemoBtn')?.addEventListener('click', (e) => {
-      const box = document.getElementById('privateMemoBox');
-      if (!box) return;
-      const isHidden = box.classList.toggle('hidden');
-      e.target.textContent = isHidden ? '개인 메모 펼치기' : '개인 메모 숨기기';
+    // All Day 버튼 시각 상태 동기화
+    function syncAllDayButtonState() {
+        if (!allDayTimeBtn) return;
+        const isAllDay = scheduleStartSelect.value === CONSTANTS.ALL_DAY_START && scheduleEndSelect.value === CONSTANTS.ALL_DAY_END;
+        if (isAllDay) {
+            allDayTimeBtn.classList.remove('border-slate-200', 'bg-slate-50', 'text-slate-600');
+            allDayTimeBtn.classList.add('border-indigo-500', 'bg-indigo-50', 'text-indigo-700');
+        } else {
+            allDayTimeBtn.classList.remove('border-indigo-500', 'bg-indigo-50', 'text-indigo-700');
+            allDayTimeBtn.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-600');
+        }
+    }
+
+    // 기간 입력 모드 전환 UI 반영
+    function setDateRangeMode(active, startVal = '', endVal = '') {
+        state.isDateRangeMode = Boolean(active);
+        if (state.isDateRangeMode) {
+            scheduleDateLabel.textContent = '일정 기간 (시작 ~ 종료)';
+            singleDateWrapper.classList.add('hidden');
+            rangeDateWrapper.classList.remove('hidden');
+            scheduleDateInput.required = false;
+            scheduleStartDateInput.required = true;
+            scheduleEndDateInput.required = true;
+
+            const baseStart = startVal || scheduleDateInput.value || getDateKey(state.currentDate);
+            scheduleStartDateInput.value = baseStart;
+            scheduleEndDateInput.value = endVal || baseStart;
+
+            toggleRangeBtn.classList.remove('border-slate-200', 'bg-slate-50', 'text-slate-600');
+            toggleRangeBtn.classList.add('border-indigo-500', 'bg-indigo-50', 'text-indigo-700');
+        } else {
+            scheduleDateLabel.textContent = '일정 날짜';
+            rangeDateWrapper.classList.add('hidden');
+            singleDateWrapper.classList.remove('hidden');
+            scheduleStartDateInput.required = false;
+            scheduleEndDateInput.required = false;
+            scheduleDateInput.required = true;
+
+            if (startVal) {
+                scheduleDateInput.value = startVal;
+            } else if (scheduleStartDateInput.value) {
+                scheduleDateInput.value = scheduleStartDateInput.value;
+            }
+
+            toggleRangeBtn.classList.remove('border-indigo-500', 'bg-indigo-50', 'text-indigo-700');
+            toggleRangeBtn.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-600');
+        }
+    }
+
+    // 시간 눈금 및 모달 셀렉트 박스 초기화
+    function initTimeControls() {
+        timeLabelsContainer.innerHTML = '';
+        for (let h = CONSTANTS.START_HOUR; h < CONSTANTS.END_HOUR; h++) {
+            const labelDiv = document.createElement('div');
+            labelDiv.className = 'h-[32px] text-[10.5px] font-medium text-slate-400 relative -top-1.5 leading-none';
+            labelDiv.textContent = `${String(h).padStart(2, '0')}:00`;
+            timeLabelsContainer.appendChild(labelDiv);
+        }
+
+        const timeSelects = [
+            scheduleStartSelect,
+            scheduleEndSelect,
+            recurringStartSelect,
+            recurringEndSelect
+        ];
+
+        timeSelects.forEach(sel => {
+            sel.innerHTML = '';
+            for (let h = CONSTANTS.START_HOUR; h <= 23; h++) {
+                for (const m of [0, 30]) {
+                    const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+                    sel.add(new Option(timeStr, timeStr));
+                }
+            }
+            sel.add(new Option('23:59', '23:59'));
+        });
+
+        recurringStartSelect.value = '09:00';
+        recurringEndSelect.value = '10:00';
+
+        recurringDayOfMonthSelect.innerHTML = '';
+        for (let d = 1; d <= 31; d++) {
+            recurringDayOfMonthSelect.add(new Option(`${d}일`, String(d)));
+        }
+        recurringDayOfMonthSelect.value = String(new Date().getDate());
+        recurringWeekdaySelect.value = String(new Date().getDay());
+    }
+
+    // 전체 화면 렌더링
+    function renderAll() {
+        hideCalendarTooltip();
+        hideMoreSchedulesTooltip();
+
+        if (state.currentView === 'day') {
+            currentDateText.textContent = formatKoreanDate(state.currentDate);
+        } else if (state.currentView === 'week') {
+            const todayWeekDays = getWeekDays(new Date());
+            const startStr = `${todayWeekDays[0].getMonth() + 1}월 ${todayWeekDays[0].getDate()}일`;
+            const endStr = `${todayWeekDays[6].getMonth() + 1}월 ${todayWeekDays[6].getDate()}일`;
+            currentDateText.textContent = `이번 주 · ${startStr} ~ ${endStr}`;
+        } else {
+            currentDateText.textContent = `${state.currentDate.getFullYear()}년 ${state.currentDate.getMonth() + 1}월`;
+        }
+
+        datePickerInput.value = getDateKey(state.currentDate);
+        selectedDatePill.textContent = `${formatShortDate(state.currentDate)}`;
+
+        if (isToday(state.currentDate)) {
+            todayBtn.classList.add('bg-indigo-50', 'text-indigo-700', 'border-indigo-200');
+            todayBtn.classList.remove('bg-white', 'text-slate-700', 'border-slate-300');
+        } else {
+            todayBtn.classList.remove('bg-indigo-50', 'text-indigo-700', 'border-indigo-200');
+            todayBtn.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
+        }
+
+        dayViewContainer.classList.toggle('hidden', state.currentView !== 'day');
+        weekViewContainer.classList.toggle('hidden', state.currentView !== 'week');
+        monthViewContainer.classList.toggle('hidden', state.currentView !== 'month');
+
+        if (state.currentView === 'day') {
+            renderTimeline();
+        } else if (state.currentView === 'week') {
+            renderWeeklyCalendar();
+        } else {
+            renderMonthlyCalendar();
+        }
+
+        renderIntegratedOverview();
+        renderAllGoalViews();
+        renderTodos();
+        renderPrioritiesAndMemo();
+        updateCurrentTimeIndicator();
+        lucide.createIcons();
+    }
+
+    // 데이터 불러오기
+    async function loadDayData(date) {
+        state.activeTimePickerTodoId = null;
+        await carryOverUncompletedTodos(new Date());
+        await applyRecurringRulesToDates(date);
+
+        const key = getDateKey(date);
+        if (state.dailyCache.has(key)) {
+            state.dayData = normalizeDayData(state.dailyCache.get(key));
+        } else {
+            state.dayData = normalizeDayData({});
+        }
+
+        const weekKey = getISOWeekKey(date);
+        if (state.weeklyCache.has(weekKey)) {
+            state.weeklyGoals = [...state.weeklyCache.get(weekKey)];
+        } else {
+            state.weeklyGoals = [];
+        }
+
+        const monthKey = getMonthKey(date);
+        if (state.monthlyCache.has(monthKey)) {
+            state.monthlyGoals = [...state.monthlyCache.get(monthKey)];
+        } else {
+            state.monthlyGoals = [];
+        }
+
+        renderAll();
+    }
+
+    // 주기적 일정 요약 모달 렌더링
+    function renderRecurringSummaryModal() {
+        recurringSummaryList.innerHTML = '';
+
+        if (!Array.isArray(state.recurringRules) || state.recurringRules.length === 0) {
+            recurringSummaryEmpty.classList.remove('hidden');
+            lucide.createIcons();
+            return;
+        }
+
+        recurringSummaryEmpty.classList.add('hidden');
+
+        state.recurringRules.forEach(rule => {
+            const isWork = rule.category === 'work';
+            let extraInfoHtml = '';
+            if (rule.frequency === 'monthly') {
+                const resolvedThisMonth = resolveMonthlyTargetDate(
+                    state.currentDate.getFullYear(),
+                    state.currentDate.getMonth(),
+                    rule.dayOfMonth,
+                    rule.monthlyFallback || 'prev_workday'
+                );
+                extraInfoHtml = `<div class="text-[10.5px] text-violet-700 font-medium">이번 달(${state.currentDate.getMonth() + 1}월) 실제 반영일: ${formatKoreanDate(resolvedThisMonth)}</div>`;
+            }
+
+            const li = document.createElement('li');
+            li.className = 'bg-white rounded-xl border border-slate-200 p-3 shadow-2xs flex items-start justify-between gap-3';
+
+            li.innerHTML = `
+                <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100">
+                            ${escapeHtml(formatRecurringRuleLabel(rule))}
+                        </span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isWork ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">
+                            ${isWork ? '업무' : '개인'}
+                        </span>
+                        <span class="text-[10.5px] font-semibold text-slate-500">${rule.start} ~ ${rule.end}</span>
+                    </div>
+                    <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(rule.title)}</div>
+                    ${extraInfoHtml}
+                    ${rule.note ? `<p class="text-[11px] text-slate-500 truncate">${escapeHtml(rule.note)}</p>` : ''}
+                </div>
+                <button type="button" data-del-rule-id="${rule.id}" class="del-recurring-rule-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0" title="주기 일정 삭제">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+            `;
+
+            li.querySelector('.del-recurring-rule-btn').addEventListener('click', async () => {
+                state.recurringRules = state.recurringRules.filter(r => r.id !== rule.id);
+                await DayFlowDB.saveRecurringRules(state.recurringRules);
+
+                for (const [dKey, dVal] of state.dailyCache.entries()) {
+                    const norm = normalizeDayData(dVal);
+                    const filtered = norm.schedules.filter(s => s.recurringRuleId !== rule.id);
+                    if (filtered.length !== norm.schedules.length) {
+                        norm.schedules = filtered;
+                        await DayFlowDB.putDaily(dKey, norm);
+                    }
+                }
+
+                renderRecurringSummaryModal();
+                await loadDayData(state.currentDate);
+                showToast('주기적 일정이 삭제되었습니다.');
+            });
+
+            recurringSummaryList.appendChild(li);
+        });
+
+        lucide.createIcons();
+    }
+
+    // 모달 열기 (새 일정)
+    function openAddModal(defaultStart = '09:00', defaultEnd = '10:00', targetDateKey = null) {
+        hideCalendarTooltip();
+        hideMoreSchedulesTooltip();
+        state.returnToOverviewAfterEdit = false;
+        const baseDateKey = targetDateKey || getDateKey(state.currentDate);
+        modalTitle.textContent = '새 일정 추가';
+        scheduleIdInput.value = '';
+        scheduleGroupIdInput.value = '';
+        scheduleOriginalDateInput.value = baseDateKey;
+        scheduleDateInput.value = baseDateKey;
+        scheduleStartDateInput.value = baseDateKey;
+        scheduleEndDateInput.value = baseDateKey;
+        setDateRangeMode(false, baseDateKey, baseDateKey);
+
+        scheduleTitleInput.value = '';
+        scheduleNoteInput.value = '';
+        scheduleStartSelect.value = defaultStart;
+        scheduleEndSelect.value = defaultEnd;
+        syncAllDayButtonState();
+
+        const defaultCat = state.currentFilter === 'personal' ? 'personal' : 'work';
+        document.querySelector(`input[name="schedule-category"][value="${defaultCat}"]`).checked = true;
+
+        deleteScheduleBtn.classList.add('hidden');
+        modalErrorMsg.classList.add('hidden');
+        scheduleModal.classList.remove('hidden');
+        scheduleModal.classList.add('flex');
+        setTimeout(() => scheduleTitleInput.focus(), 50);
+    }
+
+    // 모달 열기 (일정 수정)
+    function openEditModal(item, targetDateKey = null, fromOverview = false) {
+        hideCalendarTooltip();
+        hideMoreSchedulesTooltip();
+        state.returnToOverviewAfterEdit = Boolean(fromOverview);
+        const dateKey = targetDateKey || getDateKey(state.currentDate);
+        modalTitle.textContent = '일정 수정';
+        scheduleIdInput.value = item.id;
+        scheduleGroupIdInput.value = item.groupId || '';
+        scheduleOriginalDateInput.value = dateKey;
+        scheduleDateInput.value = dateKey;
+
+        const groupKeys = item.groupId ? findGroupDateKeys(item.groupId) : [];
+        if (groupKeys.length > 1) {
+            setDateRangeMode(true, groupKeys[0], groupKeys[groupKeys.length - 1]);
+        } else {
+            setDateRangeMode(false, dateKey, dateKey);
+        }
+
+        scheduleTitleInput.value = item.title;
+        scheduleNoteInput.value = item.note || '';
+        scheduleStartSelect.value = item.start;
+        scheduleEndSelect.value = item.end;
+        syncAllDayButtonState();
+        document.querySelector(`input[name="schedule-category"][value="${item.category}"]`).checked = true;
+
+        deleteScheduleBtn.classList.remove('hidden');
+        modalErrorMsg.classList.add('hidden');
+        scheduleModal.classList.remove('hidden');
+        scheduleModal.classList.add('flex');
+    }
+
+    function closeModal(preserveOverviewReturn = false) {
+        if (!preserveOverviewReturn) {
+            state.returnToOverviewAfterEdit = false;
+        }
+        scheduleModal.classList.add('hidden');
+        scheduleModal.classList.remove('flex');
+    }
+
+    function syncRecurringFrequencyFields() {
+        const freq = recurringFrequencySelect.value;
+        recurringWeeklyOpts.classList.toggle('hidden', freq !== 'weekly');
+        recurringMonthlyOpts.classList.toggle('hidden', freq !== 'monthly');
+    }
+
+    function openSettingsModal() {
+        hideCalendarTooltip();
+        hideMoreSchedulesTooltip();
+        recurringErrorMsg.classList.add('hidden');
+        syncRecurringFrequencyFields();
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+        lucide.createIcons();
+    }
+
+    function closeSettingsModal() {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+    }
+
+    function openRecurringSummaryModal() {
+        hideCalendarTooltip();
+        hideMoreSchedulesTooltip();
+        renderRecurringSummaryModal();
+        recurringSummaryModal.classList.remove('hidden');
+        recurringSummaryModal.classList.add('flex');
+    }
+
+    function closeRecurringSummaryModal() {
+        recurringSummaryModal.classList.add('hidden');
+        recurringSummaryModal.classList.remove('flex');
+    }
+
+    function openOverviewModal() {
+        hideCalendarTooltip();
+        hideMoreSchedulesTooltip();
+        state.returnToOverviewAfterEdit = false;
+        renderIntegratedOverview();
+        overviewModal.classList.remove('hidden');
+        overviewModal.classList.add('flex');
+        lucide.createIcons();
+    }
+
+    function closeOverviewModal(keepReturnFlag = false) {
+        if (!keepReturnFlag) {
+            state.returnToOverviewAfterEdit = false;
+        }
+        overviewModal.classList.add('hidden');
+        overviewModal.classList.remove('flex');
+    }
+
+    // 전역 앱 API 노출 (하위 모듈에서 호출)
+    window.DayFlowApp = {
+        renderAll,
+        loadDayData,
+        openAddModal,
+        openEditModal,
+        closeModal,
+        openOverviewModal,
+        closeOverviewModal
+    };
+
+    // ================= 이벤트 리스너 등록 =================
+    mobilePaneBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            setMobilePane(btn.dataset.mobilePane);
+        });
     });
 
-    // 모달 닫기 공통
-    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const modalId = btn.getAttribute('data-close-modal');
-        document.getElementById(modalId)?.classList.add('hidden');
-      });
+    openRecurringSummaryBtn.addEventListener('click', openRecurringSummaryModal);
+    closeRecurringSummaryBtn.addEventListener('click', closeRecurringSummaryModal);
+    recurringSummaryModal.addEventListener('click', (e) => {
+        if (e.target === recurringSummaryModal) closeRecurringSummaryModal();
     });
-  }
 
-  function renderAll() {
-    renderHeaderRange();
-    renderScheduleTopToday();
-    renderWeeklyCalendar();
-    renderScheduleList();
-    renderTop3();
-    renderTodos();
-  }
+    openSettingsModalBtn.addEventListener('click', openSettingsModal);
+    closeSettingsModalBtn.addEventListener('click', closeSettingsModal);
+    settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) closeSettingsModal();
+    });
 
-  // 초기화
-  loadState();
-  bindEvents();
-  renderAll();
-})();
+    recurringFrequencySelect.addEventListener('change', syncRecurringFrequencyFields);
+
+    // 주기적 일정 등록 폼 제출
+    recurringScheduleForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = recurringTitleInput.value.trim();
+        const frequency = recurringFrequencySelect.value;
+        const category = recurringCategorySelect.value;
+        const weekday = Number(recurringWeekdaySelect.value);
+        const dayOfMonth = Number(recurringDayOfMonthSelect.value);
+        const monthlyFallback = recurringMonthlyFallbackSelect.value || 'prev_workday';
+        const start = recurringStartSelect.value;
+        const end = recurringEndSelect.value;
+        const note = recurringNoteInput.value.trim();
+
+        if (!title) {
+            recurringErrorMsg.textContent = '일정 제목을 입력해주세요.';
+            recurringErrorMsg.classList.remove('hidden');
+            return;
+        }
+
+        if (timeToMinutes(end) <= timeToMinutes(start)) {
+            recurringErrorMsg.textContent = '종료 시간은 시작 시간보다 늦어야 합니다.';
+            recurringErrorMsg.classList.remove('hidden');
+            return;
+        }
+
+        recurringErrorMsg.classList.add('hidden');
+
+        const newRule = {
+            id: 'rec-rule-' + Date.now(),
+            title,
+            frequency,
+            weekday,
+            dayOfMonth,
+            monthlyFallback,
+            category,
+            start,
+            end,
+            note,
+            createdAt: new Date().toISOString()
+        };
+
+        state.recurringRules.push(newRule);
+        await DayFlowDB.saveRecurringRules(state.recurringRules);
+        await applyRecurringRulesToDates(state.currentDate);
+        await loadDayData(state.currentDate);
+
+        recurringTitleInput.value = '';
+        recurringNoteInput.value = '';
+        closeSettingsModal();
+        showToast(`주기적 일정(${formatRecurringRuleLabel(newRule)})이 등록되었습니다.`);
+    });
+
+    closeMoreTooltipBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        hideMoreSchedulesTooltip();
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!moreSchedulesTooltip.classList.contains('hidden') && !moreSchedulesTooltip.contains(e.target)) {
+            hideMoreSchedulesTooltip();
+        }
+    });
+
+    allDayTimeBtn.addEventListener('click', () => {
+        scheduleStartSelect.value = CONSTANTS.ALL_DAY_START;
+        scheduleEndSelect.value = CONSTANTS.ALL_DAY_END;
+        modalErrorMsg.classList.add('hidden');
+        syncAllDayButtonState();
+    });
+
+    scheduleStartSelect.addEventListener('change', syncAllDayButtonState);
+    scheduleEndSelect.addEventListener('change', syncAllDayButtonState);
+
+    toggleRangeBtn.addEventListener('click', () => {
+        if (!state.isDateRangeMode) {
+            const startVal = scheduleDateInput.value || getDateKey(state.currentDate);
+            setDateRangeMode(true, startVal, startVal);
+        } else {
+            setDateRangeMode(false, scheduleStartDateInput.value || scheduleDateInput.value);
+        }
+    });
+
+    prevPeriodBtn.addEventListener('click', async () => {
+        if (state.currentView === 'day') {
+            state.currentDate.setDate(state.currentDate.getDate() - 1);
+        } else if (state.currentView === 'week') {
+            state.currentDate.setDate(state.currentDate.getDate() - 7);
+        } else {
+            state.currentDate.setMonth(state.currentDate.getMonth() - 1);
+        }
+        await loadDayData(state.currentDate);
+    });
+
+    nextPeriodBtn.addEventListener('click', async () => {
+        if (state.currentView === 'day') {
+            state.currentDate.setDate(state.currentDate.getDate() + 1);
+        } else if (state.currentView === 'week') {
+            state.currentDate.setDate(state.currentDate.getDate() + 7);
+        } else {
+            state.currentDate.setMonth(state.currentDate.getMonth() + 1);
+        }
+        await loadDayData(state.currentDate);
+    });
+
+    todayBtn.addEventListener('click', async () => {
+        state.currentDate = new Date();
+        await loadDayData(state.currentDate);
+    });
+
+    datePickerInput.addEventListener('change', async (e) => {
+        if (!e.target.value) return;
+        const [y, m, d] = e.target.value.split('-').map(Number);
+        state.currentDate = new Date(y, m - 1, d);
+        await loadDayData(state.currentDate);
+    });
+
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            state.currentFilter = btn.dataset.filter;
+            filterBtns.forEach(b => {
+                b.classList.remove('bg-white', 'text-slate-800', 'shadow-2xs');
+                b.classList.add('text-slate-600');
+            });
+            btn.classList.add('bg-white', 'text-slate-800', 'shadow-2xs');
+            btn.classList.remove('text-slate-600');
+            renderAll();
+        });
+    });
+
+    weekTopGoalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = weekTopGoalInput.value.trim();
+        if (!text) return;
+
+        state.weeklyGoals.push({
+            id: 'week-' + Date.now(),
+            text,
+            completed: false
+        });
+
+        weekTopGoalInput.value = '';
+        saveWeeklyGoals();
+        renderAllGoalViews();
+        showToast('주간 목표가 추가되었습니다.');
+    });
+
+    monthTopGoalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = monthTopGoalInput.value.trim();
+        if (!text) return;
+
+        state.monthlyGoals.push({
+            id: 'month-' + Date.now(),
+            text,
+            completed: false
+        });
+
+        monthTopGoalInput.value = '';
+        saveMonthlyGoals();
+        renderAllGoalViews();
+        showToast('월간 목표가 추가되었습니다.');
+    });
+
+    // 설정 모달 내 JSON 백업
+    modalExportJsonBtn.addEventListener('click', async () => {
+        await DayFlowDB.hydrateCaches();
+
+        const exportObj = {
+            daily: Object.fromEntries(state.dailyCache.entries()),
+            weekly: Object.fromEntries(state.weeklyCache.entries()),
+            monthly: Object.fromEntries(state.monthlyCache.entries()),
+            recurring: [...state.recurringRules],
+            personalMemo: state.personalMemoText
+        };
+
+        const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `dayflow_backup_${getDateKey(new Date())}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('전체 데이터가 백업되었습니다.');
+    });
+
+    // 설정 모달 내 JSON 복원
+    modalImportJsonInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+            try {
+                const parsed = JSON.parse(ev.target.result);
+                if (parsed.daily || parsed.weekly || parsed.monthly || parsed.recurring || typeof parsed.personalMemo === 'string') {
+                    await DayFlowDB.bulkImport(
+                        parsed.daily || {},
+                        parsed.weekly || {},
+                        parsed.monthly || {},
+                        Array.isArray(parsed.recurring) ? parsed.recurring : null
+                    );
+                    if (typeof parsed.personalMemo === 'string') {
+                        state.personalMemoText = parsed.personalMemo;
+                        await DayFlowDB.setMeta(CONSTANTS.PERSONAL_MEMO_META_KEY, state.personalMemoText);
+                    }
+                } else {
+                    await DayFlowDB.bulkImport(parsed, {}, {}, null);
+                }
+                await loadDayData(state.currentDate);
+                closeSettingsModal();
+                showToast('백업 데이터가 복원되었습니다.');
+            } catch (err) {
+                showToast('올바른 JSON 백업 파일이 아닙니다.');
+            }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+    });
+
+    viewModeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            state.currentView = btn.dataset.view;
+            viewModeBtns.forEach(b => {
+                b.classList.remove('bg-white', 'text-indigo-600', 'font-bold', 'shadow-2xs');
+                b.classList.add('text-slate-600', 'font-semibold');
+            });
+            btn.classList.add('bg-white', 'text-indigo-600', 'font-bold', 'shadow-2xs');
+            btn.classList.remove('text-slate-600', 'font-semibold');
+            renderAll();
+        });
+    });
+
+    openAddModalBtn.addEventListener('click', () => openAddModal('09:00', '10:00'));
+    closeModalBtn.addEventListener('click', () => closeModal(false));
+    cancelModalBtn.addEventListener('click', () => closeModal(false));
+    scheduleModal.addEventListener('click', (e) => {
+        if (e.target === scheduleModal) closeModal(false);
+    });
+
+    openOverviewModalBtn.addEventListener('click', openOverviewModal);
+    closeOverviewModalBtn.addEventListener('click', () => closeOverviewModal(false));
+    overviewModal.addEventListener('click', (e) => {
+        if (e.target === overviewModal) closeOverviewModal(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (!moreSchedulesTooltip.classList.contains('hidden')) {
+                hideMoreSchedulesTooltip();
+            } else if (!scheduleModal.classList.contains('hidden')) {
+                closeModal(false);
+            } else if (!settingsModal.classList.contains('hidden')) {
+                closeSettingsModal();
+            } else if (!recurringSummaryModal.classList.contains('hidden')) {
+                closeRecurringSummaryModal();
+            } else if (!overviewModal.classList.contains('hidden')) {
+                closeOverviewModal(false);
+            }
+        }
+    });
+
+    timelineCanvas.addEventListener('click', (e) => {
+        if (e.target !== timelineCanvas && e.target !== scheduleBlocksContainer) return;
+        const rect = timelineCanvas.getBoundingClientRect();
+        const offsetY = e.clientY - rect.top;
+        const clickedHours = CONSTANTS.START_HOUR + (offsetY / CONSTANTS.PIXELS_PER_HOUR);
+        const snappedMins = Math.floor((clickedHours * 60) / 30) * 30;
+        const clampedStartMins = Math.max(CONSTANTS.START_HOUR * 60, Math.min(23 * 60, snappedMins));
+        const endMins = Math.min(23 * 60 + 59, clampedStartMins + 60);
+        openAddModal(minutesToTime(clampedStartMins), minutesToTime(endMins));
+    });
+
+    // 일정 저장
+    scheduleForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = scheduleIdInput.value;
+        const existingGroupId = scheduleGroupIdInput.value;
+        const originalDateKey = scheduleOriginalDateInput.value || getDateKey(state.currentDate);
+        const title = scheduleTitleInput.value.trim();
+        const category = document.querySelector('input[name="schedule-category"]:checked').value;
+        const start = scheduleStartSelect.value;
+        const end = scheduleEndSelect.value;
+        const note = scheduleNoteInput.value.trim();
+
+        if (!title) {
+            modalErrorMsg.textContent = '일정 제목을 입력해주세요.';
+            modalErrorMsg.classList.remove('hidden');
+            return;
+        }
+
+        if (timeToMinutes(end) <= timeToMinutes(start)) {
+            modalErrorMsg.textContent = '종료 시간은 시작 시간보다 늦어야 합니다.';
+            modalErrorMsg.classList.remove('hidden');
+            return;
+        }
+
+        let startDateKey = scheduleDateInput.value || getDateKey(state.currentDate);
+        let endDateKey = startDateKey;
+
+        if (state.isDateRangeMode) {
+            startDateKey = scheduleStartDateInput.value;
+            endDateKey = scheduleEndDateInput.value || startDateKey;
+            if (!startDateKey || !endDateKey) {
+                modalErrorMsg.textContent = '시작 날짜와 종료 날짜를 모두 입력해주세요.';
+                modalErrorMsg.classList.remove('hidden');
+                return;
+            }
+            if (endDateKey < startDateKey) {
+                modalErrorMsg.textContent = '종료 날짜는 시작 날짜보다 빠를 수 없습니다.';
+                modalErrorMsg.classList.remove('hidden');
+                return;
+            }
+        }
+
+        const shouldReopenOverview = state.returnToOverviewAfterEdit;
+        const targetKeys = enumerateDateKeys(startDateKey, endDateKey);
+        const isMultiDay = targetKeys.length > 1;
+        const newGroupId = isMultiDay ? (existingGroupId || ('grp-' + Date.now())) : null;
+        let preservedTodoId = null;
+
+        if (id) {
+            if (existingGroupId) {
+                const prevGroupKeys = findGroupDateKeys(existingGroupId);
+                for (const k of prevGroupKeys) {
+                    const dData = normalizeDayData(readDayDataByKey(k));
+                    dData.schedules = dData.schedules.filter(s => s.groupId !== existingGroupId);
+                    await DayFlowDB.putDaily(k, dData);
+                }
+            } else {
+                const origData = normalizeDayData(readDayDataByKey(originalDateKey));
+                const prevSch = origData.schedules.find(s => s.id === id);
+                if (prevSch && prevSch.todoId) {
+                    preservedTodoId = prevSch.todoId;
+                }
+                origData.schedules = origData.schedules.filter(s => s.id !== id);
+                await DayFlowDB.putDaily(originalDateKey, origData);
+            }
+        }
+
+        for (let i = 0; i < targetKeys.length; i++) {
+            const k = targetKeys[i];
+            const dData = normalizeDayData(readDayDataByKey(k));
+            const itemId = (i === 0 && id && !existingGroupId)
+                ? id
+                : `sch-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`;
+
+            dData.schedules.push({
+                id: itemId,
+                groupId: newGroupId,
+                todoId: i === 0 ? preservedTodoId : null,
+                title,
+                category,
+                start,
+                end,
+                note,
+                completed: false
+            });
+
+            if (i === 0 && preservedTodoId) {
+                const linkedTodo = dData.todos.find(t => t.id === preservedTodoId);
+                if (linkedTodo) {
+                    linkedTodo.text = title;
+                    linkedTodo.start = start;
+                    linkedTodo.end = end;
+                }
+            }
+
+            await DayFlowDB.putDaily(k, dData);
+        }
+
+        showToast(
+            id
+                ? (isMultiDay ? `기간(${startDateKey} ~ ${endDateKey}) 일정이 수정되었습니다.` : '일정이 수정되었습니다.')
+                : (isMultiDay ? `기간(${startDateKey} ~ ${endDateKey}) 일정이 추가되었습니다.` : '새 일정이 추가되었습니다.')
+        );
+
+        state.currentDate = parseDateKey(startDateKey);
+        await loadDayData(state.currentDate);
+        closeModal(true);
+
+        if (shouldReopenOverview) {
+            openOverviewModal();
+        }
+    });
+
+    // 일정 삭제
+    deleteScheduleBtn.addEventListener('click', async () => {
+        const id = scheduleIdInput.value;
+        const existingGroupId = scheduleGroupIdInput.value;
+        const targetDateKey = scheduleOriginalDateInput.value || scheduleDateInput.value || getDateKey(state.currentDate);
+        const shouldReopenOverview = state.returnToOverviewAfterEdit;
+
+        if (id) {
+            if (existingGroupId) {
+                const groupKeys = findGroupDateKeys(existingGroupId);
+                for (const k of groupKeys) {
+                    const dData = normalizeDayData(readDayDataByKey(k));
+                    dData.schedules = dData.schedules.filter(s => s.groupId !== existingGroupId);
+                    await DayFlowDB.putDaily(k, dData);
+                }
+            } else {
+                const targetData = normalizeDayData(readDayDataByKey(targetDateKey));
+                const targetSch = targetData.schedules.find(s => s.id === id);
+                if (targetSch && targetSch.todoId) {
+                    const linkedTodo = targetData.todos.find(t => t.id === targetSch.todoId);
+                    if (linkedTodo) {
+                        linkedTodo.scheduleId = null;
+                        linkedTodo.start = '';
+                        linkedTodo.end = '';
+                    }
+                }
+                targetData.schedules = targetData.schedules.filter(s => s.id !== id);
+                await DayFlowDB.putDaily(targetDateKey, targetData);
+            }
+            await loadDayData(state.currentDate);
+            closeModal(true);
+            showToast(existingGroupId ? '기간 일정이 모두 삭제되었습니다.' : '일정이 삭제되었습니다.');
+
+            if (shouldReopenOverview) {
+                openOverviewModal();
+            }
+        }
+    });
+
+    // 투두 추가 폼
+    todoForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = todoInput.value.trim();
+        if (!text) return;
+
+        state.dayData.todos.push({
+            id: 'todo-' + Date.now(),
+            text,
+            category: todoCategorySelect.value,
+            completed: false,
+            scheduleId: null,
+            start: '',
+            end: ''
+        });
+
+        todoInput.value = '';
+        saveDayData();
+        renderTodos();
+        lucide.createIcons();
+    });
+
+    // 핵심 목표 슬롯 클릭 시 연결된 할 일 완료 상태 토글
+    priorityRows.forEach((rowEl, idx) => {
+        rowEl.addEventListener('click', () => {
+            const slot = normalizePrioritySlot(state.dayData.priorities?.[idx]);
+            const linkedTodo = findLinkedTodoForSlot(slot);
+            if (!linkedTodo) return;
+
+            linkedTodo.completed = !linkedTodo.completed;
+            if (linkedTodo.scheduleId) {
+                const sch = state.dayData.schedules.find(s => s.id === linkedTodo.scheduleId);
+                if (sch) sch.completed = linkedTodo.completed;
+            }
+            saveDayData();
+            renderAll();
+            showToast(linkedTodo.completed ? '핵심 목표와 연결된 할 일을 완료 처리했습니다.' : '핵심 목표와 연결된 할 일 완료를 해제했습니다.');
+        });
+    });
+
+    // 핵심 목표 개별 삭제 버튼
+    clearPriorityBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!Array.isArray(state.dayData.priorities)) state.dayData.priorities = [];
+            state.dayData.priorities[idx] = { text: '', todoId: null };
+            saveDayData();
+            renderPrioritiesAndMemo();
+            showToast(`핵심 목표 ${idx + 1}번이 해제되었습니다.`);
+        });
+    });
+
+    // 하루 회고 메모 자동 저장
+    let memoSaveTimer;
+    dailyMemo.addEventListener('input', () => {
+        state.dayData.memo = dailyMemo.value;
+        clearTimeout(memoSaveTimer);
+        memoSaveTimer = setTimeout(() => {
+            saveDayData();
+        }, 400);
+    });
+
+    // 개인 메모 보기/숨기기 토글
+    togglePersonalMemoBtn.addEventListener('click', () => {
+        const isHidden = personalMemoBody.classList.contains('hidden');
+        if (isHidden) {
+            personalMemoBody.classList.remove('hidden');
+            togglePersonalMemoBtn.setAttribute('aria-expanded', 'true');
+            togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>숨기기</span>`;
+            lucide.createIcons();
+            setTimeout(() => personalMemo.focus(), 30);
+        } else {
+            personalMemoBody.classList.add('hidden');
+            togglePersonalMemoBtn.setAttribute('aria-expanded', 'false');
+            togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>보기</span>`;
+            lucide.createIcons();
+        }
+    });
+
+    // 개인 메모 자동 저장
+    let personalMemoSaveTimer;
+    personalMemo.addEventListener('input', () => {
+        state.personalMemoText = personalMemo.value;
+        clearTimeout(personalMemoSaveTimer);
+        personalMemoSaveTimer = setTimeout(() => {
+            DayFlowDB.setMeta(CONSTANTS.PERSONAL_MEMO_META_KEY, state.personalMemoText);
+        }, 400);
+    });
+
+    // 초기화 실행
+    setMobilePane('manage');
+    initTimeControls();
+    await initializeDatabaseAndSampleData();
+    const movedTodosCount = await carryOverUncompletedTodos(new Date());
+    await loadDayData(state.currentDate);
+    if (movedTodosCount > 0) {
+        showToast(`미완료된 할 일 ${movedTodosCount}건이 다음 날로 자동 이월되었습니다.`);
+    }
+    if (!supabaseClient) {
+        showToast('Supabase 키 미입력 상태로 로컬 캐시 모드로 실행 중입니다.');
+    }
+
+    // 현재 시간선 갱신 및 자정 넘어갈 때 자동 이월 체크
+    let lastCheckedDateKey = getDateKey(new Date());
+    setInterval(async () => {
+        updateCurrentTimeIndicator();
+        const nowKey = getDateKey(new Date());
+        if (nowKey !== lastCheckedDateKey) {
+            lastCheckedDateKey = nowKey;
+            const count = await carryOverUncompletedTodos(new Date());
+            if (count > 0) {
+                await loadDayData(state.currentDate);
+                showToast(`미완료된 할 일 ${count}건이 다음 날로 자동 이월되었습니다.`);
+            }
+        }
+    }, 60000);
+});
