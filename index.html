@@ -151,9 +151,9 @@
                             <span id="selected-date-pill" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-lg">
                                 선택: 12월 15일 (화)
                             </span>
-                            <button id="open-add-modal-btn" class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold rounded-xl shadow-2xs active:scale-95 transition-all">
+                            <button id="open-add-modal-btn" class="inline-flex items-center justify-center gap-1 p-2 sm:px-3 sm:py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold rounded-xl shadow-2xs active:scale-95 transition-all" title="일정 추가" aria-label="일정 추가">
                                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                                <span>일정 추가</span>
+                                <span class="hidden sm:inline">일정 추가</span>
                             </button>
                         </div>
                     </div>
@@ -183,7 +183,7 @@
                         </div>
                     </div>
 
-                    <!-- 2) 주간 달력 뷰 -->
+                    <!-- 2) 주간 달력 뷰 (주간 주요 목표 전체 표시) -->
                     <div id="week-view-container" class="hidden p-3 sm:p-4 bg-slate-50/40 max-h-[780px] overflow-y-auto space-y-3">
                         <!-- 주간 주요 목표 영역 -->
                         <div class="bg-white rounded-2xl border border-violet-200/80 p-3 shadow-2xs">
