@@ -74,8 +74,14 @@ body {
     }
 }
 
-/* 태블릿 가로모드: 좌측(일간) · 우측(일정설정) 2열 배치 및 좌측 상단 컨트롤 숨김 */
+/* 태블릿 가로모드 전용: 홈·주간달력·월간달력 라인 고정, 좌측(일간)·우측(일정관리) 분할 및 메인 화면 스위처 구성 */
 @media (orientation: landscape) and (min-width: 768px) and (max-width: 1366px) {
+    #tablet-landscape-nav-group {
+        position: sticky;
+        top: 0;
+        z-index: 35;
+    }
+
     .tablet-landscape-split {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
         align-items: start;
@@ -95,8 +101,16 @@ body {
         display: inline-flex !important;
     }
 
-    .tablet-landscape-left #calendar-toolbar {
+    .tablet-landscape-left #calendar-toolbar .view-mode-btn--day,
+    .tablet-landscape-left #calendar-toolbar .view-mode-btn--week,
+    .tablet-landscape-left #calendar-toolbar .view-mode-btn--month,
+    .tablet-landscape-left #calendar-toolbar #open-add-modal-btn,
+    .tablet-landscape-left #calendar-toolbar #selected-date-pill {
         display: none !important;
+    }
+
+    .tablet-landscape-left #calendar-toolbar .tablet-main-switch-btn {
+        display: inline-flex !important;
     }
 }
 
