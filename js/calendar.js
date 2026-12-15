@@ -1,6 +1,6 @@
 /**
  * js/calendar.js
- * 일간 타임라인, 주간 3주 달력, 월간 달력, 주간/월간 목표, 통합 보기 및 툴팁 렌더링
+ * 일간 타임라인, 주간 달력(오늘이 있는 주), 월간 달력, 주간/월간 목표, 통합 보기 및 툴팁 렌더링
  */
 (function (global) {
     'use strict';
@@ -8,6 +8,7 @@
     const { CONSTANTS, state } = global.DayFlowConfig;
     const {
         getDateKey,
+        getMonthKey,
         getWeekDays,
         getISOWeekKey,
         getWeekDisplayLabel,
@@ -205,7 +206,7 @@
             li.querySelector('.top-goal-cb').addEventListener('change', () => {
                 goal.completed = !goal.completed;
                 save();
-                renderAllGoalViews();
+                global.DayFlowApp.renderAll();
             });
 
             const startEdit = () => {
@@ -229,7 +230,7 @@
                         save();
                         showToast(toastEdited);
                     }
-                    renderAllGoalViews();
+                    global.DayFlowApp.renderAll();
                 };
 
                 input.addEventListener('blur', commit);
@@ -239,7 +240,7 @@
                         commit();
                     } else if (e.key === 'Escape') {
                         finished = true;
-                        renderAllGoalViews();
+                        global.DayFlowApp.renderAll();
                     }
                 });
             };
@@ -251,7 +252,7 @@
                 const idx = goalsArray.findIndex(g => g.id === goal.id);
                 if (idx !== -1) goalsArray.splice(idx, 1);
                 save();
-                renderAllGoalViews();
+                global.DayFlowApp.renderAll();
                 showToast(toastDeleted);
             });
 
@@ -408,166 +409,139 @@
         });
     }
 
-    // 주간 3주 달력 렌더링
+    // 주간 달력 렌더링 (오늘이 있는 해당 주만 표시)
     function renderWeeklyCalendar() {
         const weeklyCalendarGrid = document.getElementById('weekly-calendar-grid');
         if (!weeklyCalendarGrid) return;
         weeklyCalendarGrid.innerHTML = '';
+
+        const anchor = new Date(); // 오늘이 속한 주
         const selectedKey = getDateKey(state.currentDate);
         const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
+        const weekDays = getWeekDays(anchor);
+        const weekLabel = getWeekDisplayLabel(anchor);
+        const rangeStr = `${weekDays[0].getMonth() + 1}/${weekDays[0].getDate()} ~ ${weekDays[6].getMonth() + 1}/${weekDays[6].getDate()}`;
 
-        const weekConfigs = [
-            {
-                offsetDays: -7,
-                relationLabel: '지난 주',
-                sectionStyle: 'bg-white border-slate-200',
-                badgeStyle: 'bg-slate-100 text-slate-600 border-slate-200'
-            },
-            {
-                offsetDays: 0,
-                relationLabel: '이번 주',
-                sectionStyle: 'bg-indigo-50/25 border-indigo-300 ring-1 ring-indigo-300/60',
-                badgeStyle: 'bg-indigo-600 text-white border-indigo-600'
-            },
-            {
-                offsetDays: 7,
-                relationLabel: '다음 주',
-                sectionStyle: 'bg-white border-slate-200',
-                badgeStyle: 'bg-violet-50 text-violet-700 border-violet-200'
-            }
-        ];
+        let weekScheduleCount = 0;
+        weekDays.forEach(d => {
+            const dData = readDayDataByKey(getDateKey(d));
+            weekScheduleCount += dData.schedules.filter(s => state.currentFilter === 'all' || s.category === state.currentFilter).length;
+        });
 
-        weekConfigs.forEach(cfg => {
-            const anchor = new Date(
-                state.currentDate.getFullYear(),
-                state.currentDate.getMonth(),
-                state.currentDate.getDate() + cfg.offsetDays
-            );
-            const weekDays = getWeekDays(anchor);
-            const weekLabel = getWeekDisplayLabel(anchor);
-            const rangeStr = `${weekDays[0].getMonth() + 1}/${weekDays[0].getDate()} ~ ${weekDays[6].getMonth() + 1}/${weekDays[6].getDate()}`;
+        const weekBlock = document.createElement('div');
+        weekBlock.className = 'rounded-2xl border bg-indigo-50/25 border-indigo-300 ring-1 ring-indigo-300/60 p-2.5 transition-all';
 
-            let weekScheduleCount = 0;
-            weekDays.forEach(d => {
-                const dData = readDayDataByKey(getDateKey(d));
-                weekScheduleCount += dData.schedules.filter(s => state.currentFilter === 'all' || s.category === state.currentFilter).length;
-            });
-
-            const weekBlock = document.createElement('div');
-            weekBlock.className = `rounded-2xl border p-2.5 transition-all ${cfg.sectionStyle}`;
-
-            const headerHtml = `
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-200/70">
-                    <div class="flex items-center gap-2">
-                        <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border ${cfg.badgeStyle}">
-                            ${cfg.relationLabel}
-                        </span>
-                        <span class="text-xs font-bold text-slate-800">${weekLabel}</span>
-                        <span class="text-[11px] font-medium text-slate-400">(${rangeStr})</span>
-                    </div>
-                    <span class="text-[10.5px] font-semibold text-slate-500">일정 ${weekScheduleCount}건</span>
+        const headerHtml = `
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-200/70">
+                <div class="flex items-center gap-2">
+                    <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border bg-indigo-600 text-white border-indigo-600">
+                        이번 주
+                    </span>
+                    <span class="text-xs font-bold text-slate-800">${weekLabel}</span>
+                    <span class="text-[11px] font-medium text-slate-400">(${rangeStr})</span>
                 </div>
+                <span class="text-[10.5px] font-semibold text-slate-500">일정 ${weekScheduleCount}건</span>
+            </div>
+        `;
+
+        const daysGrid = document.createElement('div');
+        daysGrid.className = 'grid grid-cols-1 sm:grid-cols-7 gap-1.5';
+
+        weekDays.forEach((d, idx) => {
+            const key = getDateKey(d);
+            const isSelected = key === selectedKey;
+            const isTodayDate = isToday(d);
+            const data = readDayDataByKey(key);
+            const schedules = data.schedules
+                .filter(s => state.currentFilter === 'all' || s.category === state.currentFilter)
+                .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+
+            const card = document.createElement('div');
+            card.className = `rounded-xl border p-1.5 flex flex-col min-h-[108px] cursor-pointer transition-all ${
+                isSelected
+                    ? 'bg-indigo-50/70 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xs'
+                    : 'bg-white border-slate-200/90 hover:border-indigo-300'
+            }`;
+
+            const isWeekend = idx >= 5;
+            const dayTextColor = idx === 6 ? 'text-rose-500' : (idx === 5 ? 'text-indigo-600' : 'text-slate-500');
+
+            card.innerHTML = `
+                <div class="flex items-center justify-between pb-1 border-b ${isSelected ? 'border-indigo-200/70' : 'border-slate-100'}">
+                    <div class="flex items-center gap-1">
+                        <span class="text-[10.5px] font-bold ${dayTextColor}">${dayNames[idx]}</span>
+                        <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center ${
+                            isTodayDate
+                                ? 'bg-indigo-600 text-white'
+                                : (isSelected ? 'bg-indigo-100 text-indigo-800' : (isWeekend ? 'text-slate-700' : 'text-slate-800'))
+                        }">${d.getDate()}</span>
+                    </div>
+                    <button type="button" class="quick-add-cell-btn p-0.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="이 날짜에 일정 추가">
+                        <i data-lucide="plus" class="w-3 h-3"></i>
+                    </button>
+                </div>
+                <div class="week-card-items space-y-1 flex-1 mt-1"></div>
             `;
 
-            const daysGrid = document.createElement('div');
-            daysGrid.className = 'grid grid-cols-1 sm:grid-cols-7 gap-1.5';
+            const itemsContainer = card.querySelector('.week-card-items');
+            if (schedules.length === 0) {
+                itemsContainer.className = 'flex-1 flex items-center justify-center text-[10px] text-slate-300 py-2';
+                itemsContainer.textContent = '일정 없음';
+            } else {
+                const visibleItems = schedules.slice(0, 2);
+                visibleItems.forEach(item => {
+                    const isWork = item.category === 'work';
+                    const pillClass = isWork
+                        ? 'bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100/80'
+                        : 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100/80';
+                    const dotClass = isWork ? 'bg-indigo-500' : 'bg-emerald-500';
 
-            weekDays.forEach((d, idx) => {
-                const key = getDateKey(d);
-                const isSelected = key === selectedKey;
-                const isTodayDate = isToday(d);
-                const data = readDayDataByKey(key);
-                const schedules = data.schedules
-                    .filter(s => state.currentFilter === 'all' || s.category === state.currentFilter)
-                    .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
-
-                const card = document.createElement('div');
-                card.className = `rounded-xl border p-1.5 flex flex-col min-h-[108px] cursor-pointer transition-all ${
-                    isSelected
-                        ? 'bg-indigo-50/70 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xs'
-                        : 'bg-white border-slate-200/90 hover:border-indigo-300'
-                }`;
-
-                const isWeekend = idx >= 5;
-                const dayTextColor = idx === 6 ? 'text-rose-500' : (idx === 5 ? 'text-indigo-600' : 'text-slate-500');
-
-                card.innerHTML = `
-                    <div class="flex items-center justify-between pb-1 border-b ${isSelected ? 'border-indigo-200/70' : 'border-slate-100'}">
-                        <div class="flex items-center gap-1">
-                            <span class="text-[10.5px] font-bold ${dayTextColor}">${dayNames[idx]}</span>
-                            <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center ${
-                                isTodayDate
-                                    ? 'bg-indigo-600 text-white'
-                                    : (isSelected ? 'bg-indigo-100 text-indigo-800' : (isWeekend ? 'text-slate-700' : 'text-slate-800'))
-                            }">${d.getDate()}</span>
+                    const pillEl = document.createElement('div');
+                    pillEl.className = `week-schedule-pill px-1.5 py-0.5 rounded-md border text-[10px] leading-tight transition-colors ${pillClass} ${item.completed ? 'opacity-60 text-slate-500' : ''}`;
+                    pillEl.innerHTML = `
+                        <div class="flex items-center gap-1 font-bold text-[9px] opacity-80">
+                            <span class="w-1.5 h-1.5 rounded-full ${dotClass} shrink-0"></span>
+                            <span>${item.start}</span>
                         </div>
-                        <button type="button" class="quick-add-cell-btn p-0.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="이 날짜에 일정 추가">
-                            <i data-lucide="plus" class="w-3 h-3"></i>
-                        </button>
-                    </div>
-                    <div class="week-card-items space-y-1 flex-1 mt-1"></div>
-                `;
-
-                const itemsContainer = card.querySelector('.week-card-items');
-                if (schedules.length === 0) {
-                    itemsContainer.className = 'flex-1 flex items-center justify-center text-[10px] text-slate-300 py-2';
-                    itemsContainer.textContent = '일정 없음';
-                } else {
-                    const visibleItems = schedules.slice(0, 2);
-                    visibleItems.forEach(item => {
-                        const isWork = item.category === 'work';
-                        const pillClass = isWork
-                            ? 'bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100/80'
-                            : 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100/80';
-                        const dotClass = isWork ? 'bg-indigo-500' : 'bg-emerald-500';
-
-                        const pillEl = document.createElement('div');
-                        pillEl.className = `week-schedule-pill px-1.5 py-0.5 rounded-md border text-[10px] leading-tight transition-colors ${pillClass} ${item.completed ? 'opacity-60 text-slate-500' : ''}`;
-                        pillEl.innerHTML = `
-                            <div class="flex items-center gap-1 font-bold text-[9px] opacity-80">
-                                <span class="w-1.5 h-1.5 rounded-full ${dotClass} shrink-0"></span>
-                                <span>${item.start}</span>
-                            </div>
-                            <div class="truncate font-semibold">${escapeHtml(item.title)}</div>
-                        `;
-                        bindCalendarScheduleItemEvents(pillEl, item, d, key);
-                        itemsContainer.appendChild(pillEl);
+                        <div class="truncate font-semibold">${escapeHtml(item.title)}</div>
+                    `;
+                    bindCalendarScheduleItemEvents(pillEl, item, d, key);
+                    itemsContainer.appendChild(pillEl);
+                });
+                if (schedules.length > 2) {
+                    const moreBtn = document.createElement('button');
+                    moreBtn.type = 'button';
+                    moreBtn.className = 'text-[9.5px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline pl-1 text-left';
+                    moreBtn.textContent = `+${schedules.length - 2}개 더보기`;
+                    moreBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        showMoreSchedulesTooltip(moreBtn, schedules, d, key);
                     });
-                    if (schedules.length > 2) {
-                        const moreBtn = document.createElement('button');
-                        moreBtn.type = 'button';
-                        moreBtn.className = 'text-[9.5px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline pl-1 text-left';
-                        moreBtn.textContent = `+${schedules.length - 2}개 더보기`;
-                        moreBtn.addEventListener('click', (e) => {
-                            e.stopPropagation();
-                            showMoreSchedulesTooltip(moreBtn, schedules, d, key);
-                        });
-                        itemsContainer.appendChild(moreBtn);
-                    }
+                    itemsContainer.appendChild(moreBtn);
                 }
+            }
 
-                card.addEventListener('click', () => {
-                    hideMoreSchedulesTooltip();
-                    state.currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-                    global.DayFlowApp.loadDayData(state.currentDate);
-                });
-
-                card.querySelector('.quick-add-cell-btn').addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    hideCalendarTooltip();
-                    hideMoreSchedulesTooltip();
-                    state.currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-                    global.DayFlowApp.loadDayData(state.currentDate);
-                    global.DayFlowApp.openAddModal('09:00', '10:00', key);
-                });
-
-                daysGrid.appendChild(card);
+            card.addEventListener('click', () => {
+                hideMoreSchedulesTooltip();
+                state.currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                global.DayFlowApp.loadDayData(state.currentDate);
             });
 
-            weekBlock.innerHTML = headerHtml;
-            weekBlock.appendChild(daysGrid);
-            weeklyCalendarGrid.appendChild(weekBlock);
+            card.querySelector('.quick-add-cell-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                hideCalendarTooltip();
+                hideMoreSchedulesTooltip();
+                state.currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                global.DayFlowApp.loadDayData(state.currentDate);
+                global.DayFlowApp.openAddModal('09:00', '10:00', key);
+            });
+
+            daysGrid.appendChild(card);
         });
+
+        weekBlock.innerHTML = headerHtml;
+        weekBlock.appendChild(daysGrid);
+        weeklyCalendarGrid.appendChild(weekBlock);
     }
 
     // 월간 달력 렌더링
@@ -661,61 +635,70 @@
         }
     }
 
-    // 선택한 날짜 기준 일 · 주 · 월 일정 통합 모달 렌더링
+    // 전체일정 모달 렌더링: 일간은 그날 일정, 주간·월별은 그 주와 그 달의 주요 목표만 표시
     function renderIntegratedOverview() {
         const selectedKey = getDateKey(state.currentDate);
-        const weekCode = getISOWeekKey(state.currentDate).split('-')[1];
+        const weekKey = getISOWeekKey(state.currentDate);
+        const weekCode = weekKey.split('-')[1];
+        const monthKey = getMonthKey(state.currentDate);
         const monthNum = state.currentDate.getMonth() + 1;
 
         document.getElementById('overview-anchor-badge').textContent = `기준일: ${formatKoreanDate(state.currentDate)}`;
         document.getElementById('overview-day-title').textContent = `그날의 일정 (${monthNum}/${state.currentDate.getDate()})`;
-        document.getElementById('overview-week-title').textContent = `그 주의 일정 (${weekCode})`;
-        document.getElementById('overview-month-title').textContent = `그 달의 일정 (${monthNum}월)`;
+        document.getElementById('overview-week-title').textContent = `그 주의 주요 목표 (${weekCode})`;
+        document.getElementById('overview-month-title').textContent = `그 달의 주요 목표 (${monthNum}월)`;
 
+        // 1) 그날의 일정
         const daySchedules = state.dayData.schedules
             .filter(s => state.currentFilter === 'all' || s.category === state.currentFilter)
             .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
 
         document.getElementById('overview-day-count').textContent = `${daySchedules.length}건`;
-        renderOverviewList(
+        renderOverviewDayList(
             document.getElementById('overview-day-list'),
-            daySchedules.map(s => ({ ...s, dateKey: selectedKey, dateObj: state.currentDate })),
-            false
+            daySchedules.map(s => ({ ...s, dateKey: selectedKey, dateObj: state.currentDate }))
         );
 
-        const weekDays = getWeekDays(state.currentDate);
-        const weekSchedules = [];
-        weekDays.forEach(d => {
-            const k = getDateKey(d);
-            const data = readDayDataByKey(k);
-            data.schedules
-                .filter(s => state.currentFilter === 'all' || s.category === state.currentFilter)
-                .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start))
-                .forEach(s => weekSchedules.push({ ...s, dateKey: k, dateObj: d }));
-        });
+        // 2) 그 주의 주요 목표
+        const weekGoals = state.weeklyCache.has(weekKey)
+            ? [...state.weeklyCache.get(weekKey)]
+            : [...state.weeklyGoals];
+        document.getElementById('overview-week-count').textContent = `${weekGoals.length}건`;
+        renderOverviewGoalList(
+            document.getElementById('overview-week-list'),
+            weekGoals,
+            (goal) => {
+                goal.completed = !goal.completed;
+                state.weeklyGoals = weekGoals;
+                saveWeeklyGoals();
+                global.DayFlowApp.renderAll();
+                renderIntegratedOverview();
+                lucide.createIcons();
+            },
+            '등록된 주간 주요 목표가 없습니다.'
+        );
 
-        document.getElementById('overview-week-count').textContent = `${weekSchedules.length}건`;
-        renderOverviewList(document.getElementById('overview-week-list'), weekSchedules, true);
-
-        const year = state.currentDate.getFullYear();
-        const month = state.currentDate.getMonth();
-        const lastDayNum = new Date(year, month + 1, 0).getDate();
-        const monthSchedules = [];
-        for (let dayNum = 1; dayNum <= lastDayNum; dayNum++) {
-            const d = new Date(year, month, dayNum);
-            const k = getDateKey(d);
-            const data = readDayDataByKey(k);
-            data.schedules
-                .filter(s => state.currentFilter === 'all' || s.category === state.currentFilter)
-                .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start))
-                .forEach(s => monthSchedules.push({ ...s, dateKey: k, dateObj: d }));
-        }
-
-        document.getElementById('overview-month-count').textContent = `${monthSchedules.length}건`;
-        renderOverviewList(document.getElementById('overview-month-list'), monthSchedules, true);
+        // 3) 그 달의 주요 목표
+        const monthGoals = state.monthlyCache.has(monthKey)
+            ? [...state.monthlyCache.get(monthKey)]
+            : [...state.monthlyGoals];
+        document.getElementById('overview-month-count').textContent = `${monthGoals.length}건`;
+        renderOverviewGoalList(
+            document.getElementById('overview-month-list'),
+            monthGoals,
+            (goal) => {
+                goal.completed = !goal.completed;
+                state.monthlyGoals = monthGoals;
+                saveMonthlyGoals();
+                global.DayFlowApp.renderAll();
+                renderIntegratedOverview();
+                lucide.createIcons();
+            },
+            '등록된 월간 주요 목표가 없습니다.'
+        );
     }
 
-    function renderOverviewList(container, items, showDateBadge) {
+    function renderOverviewDayList(container, items) {
         container.innerHTML = '';
         const selectedKey = getDateKey(state.currentDate);
 
@@ -726,18 +709,12 @@
 
         items.forEach(item => {
             const isWork = item.category === 'work';
-            const isCurrentSelectedDay = item.dateKey === selectedKey;
             const row = document.createElement('div');
-            row.className = `p-2 rounded-lg border text-xs transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                isCurrentSelectedDay && showDateBadge
-                    ? 'bg-indigo-50/70 border-indigo-200'
-                    : 'bg-white border-slate-200/80 hover:border-indigo-300'
-            }`;
+            row.className = 'p-2 rounded-lg border text-xs transition-all cursor-pointer flex items-center justify-between gap-2 bg-white border-slate-200/80 hover:border-indigo-300';
 
             row.innerHTML = `
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                        ${showDateBadge ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${formatShortDate(item.dateObj)}</span>` : ''}
                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isWork ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">
                             ${isWork ? '업무' : '개인'}
                         </span>
@@ -758,6 +735,39 @@
                 global.DayFlowApp.closeOverviewModal(true);
                 global.DayFlowApp.openEditModal(item, item.dateKey, true);
             });
+
+            container.appendChild(row);
+        });
+    }
+
+    function renderOverviewGoalList(container, goals, onToggle, emptyText) {
+        container.innerHTML = '';
+
+        if (!Array.isArray(goals) || goals.length === 0) {
+            container.innerHTML = `<div class="py-6 text-center text-[11px] text-slate-400">${emptyText}</div>`;
+            return;
+        }
+
+        goals.forEach(goal => {
+            const row = document.createElement('div');
+            row.className = `p-2.5 rounded-lg border text-xs transition-all cursor-pointer flex items-center gap-2 ${
+                goal.completed
+                    ? 'bg-slate-50/70 border-slate-100 text-slate-400'
+                    : 'bg-white border-slate-200/80 hover:border-violet-300 text-slate-800'
+            }`;
+
+            row.innerHTML = `
+                <input type="checkbox" ${goal.completed ? 'checked' : ''} class="overview-goal-cb w-3.5 h-3.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer shrink-0">
+                <span class="font-medium truncate flex-1 ${goal.completed ? 'text-slate-400 font-normal' : 'text-slate-800'}">${escapeHtml(goal.text)}</span>
+            `;
+
+            const toggleHandler = (e) => {
+                e.stopPropagation();
+                onToggle(goal);
+            };
+
+            row.addEventListener('click', toggleHandler);
+            row.querySelector('.overview-goal-cb').addEventListener('click', toggleHandler);
 
             container.appendChild(row);
         });
