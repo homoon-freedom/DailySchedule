@@ -29,12 +29,14 @@ body {
     box-shadow: 0 -2px 6px -1px rgba(15, 23, 42, 0.06);
 }
 
-/* 모바일(iOS 등) 입력창 포커스 시 자동 줌인 방지 */
-@media screen and (max-width: 768px) {
-    input[type="text"]:focus,
-    textarea:focus,
-    select:focus {
+/* 아이폰·아이패드(iOS/iPadOS) 입력창 포커스 시 자동 줌인 방지 */
+@media screen and (max-width: 1023px) {
+    input[type="text"],
+    input[type="date"],
+    textarea,
+    select {
         font-size: 16px !important;
+        -webkit-text-size-adjust: 100%;
     }
 }
 
