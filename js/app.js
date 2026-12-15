@@ -80,8 +80,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const managementPaneWrapper = document.getElementById('management-pane-wrapper');
     const viewModeBtns = document.querySelectorAll('.view-mode-btn');
     const selectedDatePill = document.getElementById('selected-date-pill');
+    const calendarToolbar = document.getElementById('calendar-toolbar');
 
-    // 상단 주간달력 · 월간달력 전체화면 버튼 및 오버레이 DOM
+    // 태블릿 가로모드 홈 버튼 및 상단 주간달력 · 월간달력 전체화면 버튼/오버레이 DOM
+    const tabletLandscapeHomeBtn = document.getElementById('tablet-landscape-home-btn');
     const topCalGroup = document.getElementById('top-cal-group');
     const topCalBtns = document.querySelectorAll('.top-cal-btn');
     const fullscreenCalModal = document.getElementById('fullscreen-calendar-modal');
@@ -489,12 +491,39 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderAll();
     }
 
+    // 태블릿 가로모드 홈 버튼 클릭 시 좌측(일간) · 우측(일정관리) 화면으로 복귀
+    function goToTabletLandscapeHome() {
+        if (fullscreenCalMode) {
+            setFullscreenCalendar(null);
+        }
+        state.currentView = 'day';
+        viewModeBtns.forEach(b => {
+            const active = b.dataset.view === 'day';
+            b.classList.toggle('bg-white', active);
+            b.classList.toggle('text-indigo-600', active);
+            b.classList.toggle('font-bold', active);
+            b.classList.toggle('shadow-2xs', active);
+            b.classList.toggle('text-slate-600', !active);
+            b.classList.toggle('font-semibold', !active);
+        });
+        renderAll();
+    }
+
     // 기기 및 가로/세로 방향에 따른 레이아웃 및 버튼 가시성 동기화
     function syncPaneVisibilityForDevice() {
         const landscapeTablet = isTabletLandscape();
         const portraitTablet = isTabletPortrait();
         const mobileOnly = isMobileOnlyViewport();
         const hideTopCalInPortrait = isPortraitOrientation() || mobileOnly;
+
+        if (tabletLandscapeHomeBtn) {
+            tabletLandscapeHomeBtn.classList.toggle('hidden', !landscapeTablet);
+            tabletLandscapeHomeBtn.classList.toggle('inline-flex', landscapeTablet);
+        }
+
+        if (calendarToolbar) {
+            calendarToolbar.classList.toggle('hidden', landscapeTablet);
+        }
 
         if (topCalGroup) {
             topCalGroup.classList.toggle('hidden', hideTopCalInPortrait);
@@ -1023,6 +1052,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             setFullscreenCalendar(null);
         }
         renderAll();
+    });
+
+    tabletLandscapeHomeBtn?.addEventListener('click', () => {
+        goToTabletLandscapeHome();
     });
 
     topCalBtns.forEach(btn => {
