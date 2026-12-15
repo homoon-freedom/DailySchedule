@@ -289,27 +289,15 @@
                         </div>
                     </div>
 
-                    <!-- 탭 2: 주간 목표 -->
-                    <div id="goal-pane-week" class="goal-tab-pane hidden space-y-2.5">
-                        <form id="panel-week-goal-form" class="flex items-center gap-1.5">
-                            <input type="text" id="panel-week-goal-input" placeholder="이번 주 목표 추가..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
-                            <button type="submit" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
-                                추가
-                            </button>
-                        </form>
-                        <ul id="panel-week-goals-list" class="space-y-1.5 max-h-[170px] overflow-y-auto pr-0.5"></ul>
+                    <!-- 탭 2: 주간 목표 (조회·완료·수정·삭제) -->
+                    <div id="goal-pane-week" class="goal-tab-pane hidden">
+                        <ul id="panel-week-goals-list" class="space-y-1.5 max-h-[190px] overflow-y-auto pr-0.5"></ul>
                         <p id="panel-week-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-3">등록된 주간 목표가 없습니다.</p>
                     </div>
 
-                    <!-- 탭 3: 월간 목표 -->
-                    <div id="goal-pane-month" class="goal-tab-pane hidden space-y-2.5">
-                        <form id="panel-month-goal-form" class="flex items-center gap-1.5">
-                            <input type="text" id="panel-month-goal-input" placeholder="이번 달 목표 추가..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
-                            <button type="submit" class="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
-                                추가
-                            </button>
-                        </form>
-                        <ul id="panel-month-goals-list" class="space-y-1.5 max-h-[170px] overflow-y-auto pr-0.5"></ul>
+                    <!-- 탭 3: 월간 목표 (조회·완료·수정·삭제) -->
+                    <div id="goal-pane-month" class="goal-tab-pane hidden">
+                        <ul id="panel-month-goals-list" class="space-y-1.5 max-h-[190px] overflow-y-auto pr-0.5"></ul>
                         <p id="panel-month-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-3">등록된 월간 목표가 없습니다.</p>
                     </div>
                 </section>
