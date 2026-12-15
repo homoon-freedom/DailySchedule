@@ -275,7 +275,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const todayWeekDays = getWeekDays(new Date());
             const startStr = `${todayWeekDays[0].getMonth() + 1}월 ${todayWeekDays[0].getDate()}일`;
             const endStr = `${todayWeekDays[6].getMonth() + 1}월 ${todayWeekDays[6].getDate()}일`;
-            currentDateText.textContent = `이번 주 · ${startStr} ~ ${endStr}`;
+            currentDateText.textContent = `${startStr} ~ ${endStr}`;
         } else {
             currentDateText.textContent = `${state.currentDate.getFullYear()}년 ${state.currentDate.getMonth() + 1}월`;
         }
