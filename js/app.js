@@ -111,10 +111,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         month: document.getElementById('goal-pane-month')
     };
     const goalsPanelPeriodBadge = document.getElementById('goals-panel-period-badge');
-    const panelWeekGoalForm = document.getElementById('panel-week-goal-form');
-    const panelWeekGoalInput = document.getElementById('panel-week-goal-input');
-    const panelMonthGoalForm = document.getElementById('panel-month-goal-form');
-    const panelMonthGoalInput = document.getElementById('panel-month-goal-input');
     let activeGoalTab = 'today';
 
     const timeLabelsContainer = document.getElementById('time-labels');
@@ -754,9 +750,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
-    function addWeeklyGoalFromInput(inputEl) {
-        if (!inputEl) return;
-        const text = inputEl.value.trim();
+    weekTopGoalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = weekTopGoalInput.value.trim();
         if (!text) return;
 
         state.weeklyGoals.push({
@@ -765,15 +761,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             completed: false
         });
 
-        inputEl.value = '';
+        weekTopGoalInput.value = '';
         saveWeeklyGoals();
         renderAllGoalViews();
         showToast('주간 목표가 추가되었습니다.');
-    }
+    });
 
-    function addMonthlyGoalFromInput(inputEl) {
-        if (!inputEl) return;
-        const text = inputEl.value.trim();
+    monthTopGoalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = monthTopGoalInput.value.trim();
         if (!text) return;
 
         state.monthlyGoals.push({
@@ -782,30 +778,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             completed: false
         });
 
-        inputEl.value = '';
+        monthTopGoalInput.value = '';
         saveMonthlyGoals();
         renderAllGoalViews();
         showToast('월간 목표가 추가되었습니다.');
-    }
-
-    weekTopGoalForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        addWeeklyGoalFromInput(weekTopGoalInput);
-    });
-
-    panelWeekGoalForm?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        addWeeklyGoalFromInput(panelWeekGoalInput);
-    });
-
-    monthTopGoalForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        addMonthlyGoalFromInput(monthTopGoalInput);
-    });
-
-    panelMonthGoalForm?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        addMonthlyGoalFromInput(panelMonthGoalInput);
     });
 
     // 설정 모달 내 JSON 백업
