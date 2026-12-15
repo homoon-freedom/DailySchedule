@@ -206,14 +206,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         return window.innerWidth >= 768 && window.innerWidth < 1024 && window.innerWidth > window.innerHeight;
     }
 
-    function isMobileOrTabletPortrait() {
-        const landscapeTablet = isTabletLandscape();
-        if (landscapeTablet) return false;
-        return window.innerWidth < 768 || isTabletPortrait() || (window.innerWidth >= 768 && window.innerWidth < 1024);
-    }
-
     function isTabletViewport() {
         return isTabletPortrait() || isTabletLandscape() || (window.innerWidth >= 768 && window.innerWidth < 1024);
+    }
+
+    function isMobileOnlyViewport() {
+        return !isTabletViewport() && window.innerWidth < 768;
     }
 
     // 내용에 따라 메모 입력창 세로 높이 자동 조절
@@ -295,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 상단 주간달력 · 월간달력 전체화면 전환 제어
     function setFullscreenCalendar(mode) {
-        if (isMobileOrTabletPortrait()) {
+        if (isMobileOnlyViewport()) {
             fullscreenCalMode = null;
             fullscreenCalModal.classList.add('hidden');
             fullscreenCalModal.classList.remove('flex');
@@ -354,15 +352,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 기기 및 가로/세로 방향에 따른 레이아웃 및 버튼 가시성 동기화
     function syncPaneVisibilityForDevice() {
         const landscapeTablet = isTabletLandscape();
-        const portraitOrMobile = isMobileOrTabletPortrait();
-        const narrowMobile = window.innerWidth < 768 && !landscapeTablet && !isTabletPortrait();
+        const portraitTablet = isTabletPortrait();
+        const mobileOnly = isMobileOnlyViewport();
 
         if (topCalGroup) {
-            topCalGroup.classList.toggle('hidden', portraitOrMobile);
-            topCalGroup.classList.toggle('flex', !portraitOrMobile);
+            topCalGroup.classList.toggle('hidden', mobileOnly);
+            topCalGroup.classList.toggle('flex', !mobileOnly);
         }
 
-        if (portraitOrMobile && (state.currentView === 'week' || state.currentView === 'month')) {
+        if (mobileOnly && (state.currentView === 'week' || state.currentView === 'month')) {
             state.currentView = 'day';
         }
 
@@ -377,7 +375,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (mobilePaneControls) {
-            const showControls = landscapeTablet || isTabletPortrait() || narrowMobile;
+            const showControls = landscapeTablet || portraitTablet || mobileOnly;
             mobilePaneControls.classList.toggle('hidden', !showControls);
             mobilePaneControls.classList.toggle('flex', showControls);
         }
@@ -392,8 +390,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             openRecurringSummaryBtn.classList.add('inline-flex');
         }
 
+        if (fullscreenCalMode) {
+            calendarPaneWrapper.classList.remove('hidden');
+            calendarPaneWrapper.classList.add('flex');
+            return;
+        }
+
         if (landscapeTablet) {
-            state.currentView = 'day';
+            if (!fullscreenCalMode) {
+                state.currentView = 'day';
+            }
             calendarPaneWrapper.classList.remove('hidden');
             calendarPaneWrapper.classList.add('flex');
             managementPaneWrapper.classList.remove('hidden');
@@ -402,7 +408,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        if (isTabletPortrait() || narrowMobile) {
+        if (portraitTablet || mobileOnly) {
             if (state.mobilePane === 'detail') {
                 managementPaneWrapper.classList.add('hidden');
                 managementPaneWrapper.classList.remove('flex');
@@ -540,9 +546,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
 
-        const isMobileManageVisible = !isTabletLandscape() && isMobileOrTabletPortrait() && state.mobilePane === 'manage';
+        const isMobileManageVisible = !isTabletLandscape() && (isTabletPortrait() || isMobileOnlyViewport()) && state.mobilePane === 'manage';
 
-        if (isMobileManageVisible || isTabletLandscape() || state.currentView === 'day') {
+        if (isMobileManageVisible || (isTabletLandscape() && !fullscreenCalMode) || state.currentView === 'day') {
             currentDateText.textContent = formatKoreanDate(state.currentDate);
         } else if (state.currentView === 'week') {
             const selectedWeekDays = getWeekDays(state.currentDate);
@@ -568,8 +574,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         dayViewContainer.classList.toggle('hidden', state.currentView !== 'day');
-        weekViewContainer.classList.toggle('hidden', isMobileOrTabletPortrait() || state.currentView !== 'week');
-        monthViewContainer.classList.toggle('hidden', isMobileOrTabletPortrait() || state.currentView !== 'month');
+        weekViewContainer.classList.toggle('hidden', isMobileOnlyViewport() || state.currentView !== 'week');
+        monthViewContainer.classList.toggle('hidden', isMobileOnlyViewport() || state.currentView !== 'month');
 
         if (state.currentView === 'day') {
             renderTimeline();
@@ -829,7 +835,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // ================= 이벤트 리스너 등록 =================
     window.addEventListener('resize', () => {
-        if ((isTabletLandscape() || isMobileOrTabletPortrait()) && fullscreenCalMode) {
+        if (isMobileOnlyViewport() && fullscreenCalMode) {
             setFullscreenCalendar(null);
         }
         renderAll();
@@ -837,7 +843,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     topCalBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            if (isMobileOrTabletPortrait()) return;
+            if (isMobileOnlyViewport()) return;
             const targetMode = btn.dataset.topCal;
             if (fullscreenCalMode === targetMode) {
                 setFullscreenCalendar(null);
@@ -1111,7 +1117,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     viewModeBtns.forEach(btn => {
         btn.addEventListener('click', () => {
             const nextView = btn.dataset.view;
-            if (isMobileOrTabletPortrait() && (nextView === 'week' || nextView === 'month')) {
+            if (isMobileOnlyViewport() && (nextView === 'week' || nextView === 'month')) {
                 state.currentView = 'day';
             } else {
                 state.currentView = nextView;
