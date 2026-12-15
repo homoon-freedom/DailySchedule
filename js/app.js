@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         saveDayData,
         saveWeeklyGoals,
         saveMonthlyGoals,
+        postponeRecurringOccurrence,
         carryOverUncompletedTodos,
         applyRecurringRulesToDates,
         initializeDatabaseAndSampleData
@@ -116,6 +117,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     const closeRecurringSummaryBtn = document.getElementById('close-recurring-summary-btn');
     const recurringSummaryList = document.getElementById('recurring-summary-list');
     const recurringSummaryEmpty = document.getElementById('recurring-summary-empty');
+
+    // 주기적 일정 강제 미루기 모달 DOM
+    const postponeRecurringModal = document.getElementById('postpone-recurring-modal');
+    const closePostponeModalBtn = document.getElementById('close-postpone-modal-btn');
+    const cancelPostponeModalBtn = document.getElementById('cancel-postpone-modal-btn');
+    const postponeRecurringForm = document.getElementById('postpone-recurring-form');
+    const postponeRuleTitle = document.getElementById('postpone-rule-title');
+    const postponeRuleInfo = document.getElementById('postpone-rule-info');
+    const postponeSourceDateInput = document.getElementById('postpone-source-date');
+    const postponeTargetDateInput = document.getElementById('postpone-target-date');
+    const postponeErrorMsg = document.getElementById('postpone-error-msg');
+    let pendingPostponeRule = null;
 
     // 뷰 컨테이너 & 목표/타임라인 DOM
     const dayViewContainer = document.getElementById('day-view-container');
@@ -649,7 +662,43 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderAll();
     }
 
-    // 주기적 일정 요약 모달 렌더링
+    // 주기적 일정 강제 미루기 모달 열기/닫기
+    function openPostponeRecurringModal(rule) {
+        pendingPostponeRule = rule;
+        const currentKey = getDateKey(state.currentDate);
+        let defaultSourceDate = new Date(state.currentDate.getFullYear(), state.currentDate.getMonth(), state.currentDate.getDate());
+
+        if (rule.frequency === 'monthly') {
+            defaultSourceDate = resolveMonthlyTargetDate(
+                state.currentDate.getFullYear(),
+                state.currentDate.getMonth(),
+                rule.dayOfMonth,
+                rule.monthlyFallback || 'prev_workday'
+            );
+        }
+
+        const defaultSourceKey = getDateKey(defaultSourceDate);
+        const nextDay = new Date(defaultSourceDate.getFullYear(), defaultSourceDate.getMonth(), defaultSourceDate.getDate() + 1);
+        const defaultTargetKey = getDateKey(nextDay);
+
+        postponeRuleTitle.textContent = rule.title;
+        postponeRuleInfo.textContent = `${formatRecurringRuleLabel(rule)} · ${rule.start} ~ ${rule.end} (기준일: ${currentKey})`;
+        postponeSourceDateInput.value = defaultSourceKey;
+        postponeTargetDateInput.value = defaultTargetKey;
+        postponeErrorMsg.classList.add('hidden');
+
+        postponeRecurringModal.classList.remove('hidden');
+        postponeRecurringModal.classList.add('flex');
+        lucide.createIcons();
+    }
+
+    function closePostponeRecurringModal() {
+        pendingPostponeRule = null;
+        postponeRecurringModal.classList.add('hidden');
+        postponeRecurringModal.classList.remove('flex');
+    }
+
+    // 주기적 일정 요약 모달 렌더링 (휴지통 왼쪽에 미루기 버튼 배치)
     function renderRecurringSummaryModal() {
         recurringSummaryList.innerHTML = '';
 
@@ -692,10 +741,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                     ${extraInfoHtml}
                     ${rule.note ? `<p class="text-[11px] text-slate-500 truncate">${escapeHtml(rule.note)}</p>` : ''}
                 </div>
-                <button type="button" data-del-rule-id="${rule.id}" class="del-recurring-rule-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0" title="주기 일정 삭제">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-postpone-rule-id="${rule.id}" class="postpone-recurring-rule-btn p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors shrink-0" title="날짜 지정하여 강제 미루기" aria-label="날짜 지정하여 강제 미루기">
+                        <i data-lucide="calendar-arrow-up" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" data-del-rule-id="${rule.id}" class="del-recurring-rule-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0" title="주기 일정 삭제" aria-label="주기 일정 삭제">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
             `;
+
+            li.querySelector('.postpone-recurring-rule-btn').addEventListener('click', () => {
+                openPostponeRecurringModal(rule);
+            });
 
             li.querySelector('.del-recurring-rule-btn').addEventListener('click', async () => {
                 state.recurringRules = state.recurringRules.filter(r => r.id !== rule.id);
@@ -909,6 +967,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     closeRecurringSummaryBtn.addEventListener('click', closeRecurringSummaryModal);
     recurringSummaryModal.addEventListener('click', (e) => {
         if (e.target === recurringSummaryModal) closeRecurringSummaryModal();
+    });
+
+    closePostponeModalBtn?.addEventListener('click', closePostponeRecurringModal);
+    cancelPostponeModalBtn?.addEventListener('click', closePostponeRecurringModal);
+    postponeRecurringModal?.addEventListener('click', (e) => {
+        if (e.target === postponeRecurringModal) closePostponeRecurringModal();
+    });
+
+    postponeRecurringForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!pendingPostponeRule) return;
+
+        const sourceDateKey = postponeSourceDateInput.value;
+        const targetDateKey = postponeTargetDateInput.value;
+
+        if (!sourceDateKey || !targetDateKey) {
+            postponeErrorMsg.textContent = '미루기 전 날짜와 미룰 날짜를 모두 선택해주세요.';
+            postponeErrorMsg.classList.remove('hidden');
+            return;
+        }
+
+        if (sourceDateKey === targetDateKey) {
+            postponeErrorMsg.textContent = '미룰 날짜는 기존 날짜와 다른 날짜로 선택해주세요.';
+            postponeErrorMsg.classList.remove('hidden');
+            return;
+        }
+
+        postponeErrorMsg.classList.add('hidden');
+        const ruleToMove = pendingPostponeRule;
+        await postponeRecurringOccurrence(ruleToMove, sourceDateKey, targetDateKey);
+        closePostponeRecurringModal();
+        closeRecurringSummaryModal();
+        await loadDayData(state.currentDate);
+        showToast(`"${ruleToMove.title}" 일정이 ${targetDateKey}로 미뤄졌습니다.`);
     });
 
     openSettingsModalBtn.addEventListener('click', openSettingsModal);
@@ -1167,6 +1259,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (e.key === 'Escape') {
             if (!moreSchedulesTooltip.classList.contains('hidden')) {
                 hideMoreSchedulesTooltip();
+            } else if (!postponeRecurringModal.classList.contains('hidden')) {
+                closePostponeRecurringModal();
             } else if (!scheduleModal.classList.contains('hidden')) {
                 closeModal(false);
             } else if (!settingsModal.classList.contains('hidden')) {
