@@ -20,6 +20,8 @@
         resolveMonthlyTargetDate
     } = global.DayFlowUtils;
 
+    const POSTPONED_OVERRIDES_META_KEY = 'dayflow_recurring_postponed_v1';
+
     // 로컬 IndexedDB 캐시 객체
     const LocalCacheDB = {
         db: null,
@@ -455,6 +457,82 @@
         DayFlowDB.putMonthly(monthKey, state.monthlyGoals);
     }
 
+    // 주기적 일정 강제 미루기 실행 (원래 날짜에서 제거하고 지정된 날짜에 일정·할 일 반영)
+    async function postponeRecurringOccurrence(rule, sourceDateKey, targetDateKey) {
+        if (!rule || !sourceDateKey || !targetDateKey || sourceDateKey === targetDateKey) return;
+
+        const rawOverrides = await DayFlowDB.getMeta(POSTPONED_OVERRIDES_META_KEY);
+        const overridesObj = (rawOverrides && typeof rawOverrides === 'object') ? { ...rawOverrides } : {};
+        const overrideKey = `${rule.id}|${sourceDateKey}`;
+
+        let existingSchedule = null;
+        let existingTodo = null;
+
+        const srcDay = normalizeDayData(readDayDataByKey(sourceDateKey));
+        existingSchedule = srcDay.schedules.find(
+            s => s.recurringRuleId === rule.id || s.id === `rec-${rule.id}-${sourceDateKey}`
+        ) || null;
+        existingTodo = srcDay.todos.find(
+            t => t.recurringRuleId === rule.id || t.id === `rec-todo-${rule.id}-${sourceDateKey}`
+        ) || null;
+
+        const filteredSrcSchedules = srcDay.schedules.filter(
+            s => s.recurringRuleId !== rule.id && s.id !== `rec-${rule.id}-${sourceDateKey}`
+        );
+        const filteredSrcTodos = srcDay.todos.filter(
+            t => t.recurringRuleId !== rule.id && t.id !== `rec-todo-${rule.id}-${sourceDateKey}`
+        );
+
+        if (filteredSrcSchedules.length !== srcDay.schedules.length || filteredSrcTodos.length !== srcDay.todos.length) {
+            srcDay.schedules = filteredSrcSchedules;
+            srcDay.todos = filteredSrcTodos;
+            await DayFlowDB.putDaily(sourceDateKey, srcDay);
+        }
+
+        const dstDay = normalizeDayData(readDayDataByKey(targetDateKey));
+        const movedScheduleId = `rec-${rule.id}-${targetDateKey}-moved-${sourceDateKey}`;
+        const movedTodoId = `rec-todo-${rule.id}-${targetDateKey}-moved-${sourceDateKey}`;
+
+        const hasDstSchedule = dstDay.schedules.some(
+            s => s.id === movedScheduleId || (s.recurringRuleId === rule.id && s.postponedFrom === sourceDateKey)
+        );
+        if (!hasDstSchedule) {
+            dstDay.schedules.push({
+                id: movedScheduleId,
+                recurringRuleId: rule.id,
+                postponedFrom: sourceDateKey,
+                title: existingSchedule?.title || rule.title,
+                category: existingSchedule?.category || rule.category || 'work',
+                start: existingSchedule?.start || rule.start,
+                end: existingSchedule?.end || rule.end,
+                note: existingSchedule?.note || rule.note || '',
+                completed: Boolean(existingSchedule?.completed)
+            });
+        }
+
+        const hasDstTodo = dstDay.todos.some(
+            t => t.id === movedTodoId || (t.recurringRuleId === rule.id && t.postponedFrom === sourceDateKey)
+        );
+        if (!hasDstTodo) {
+            dstDay.todos.push({
+                id: movedTodoId,
+                recurringRuleId: rule.id,
+                postponedFrom: sourceDateKey,
+                text: existingTodo?.text || rule.title,
+                category: existingTodo?.category || rule.category || 'work',
+                completed: Boolean(existingTodo?.completed),
+                scheduleId: movedScheduleId,
+                start: existingTodo?.start || rule.start,
+                end: existingTodo?.end || rule.end
+            });
+        }
+
+        await DayFlowDB.putDaily(targetDateKey, dstDay);
+
+        overridesObj[overrideKey] = targetDateKey;
+        await DayFlowDB.setMeta(POSTPONED_OVERRIDES_META_KEY, overridesObj);
+    }
+
     // 과거 미완료 할 일 다음 날로 자동 이월
     async function carryOverUncompletedTodos(referenceToday = new Date()) {
         const todayKey = getDateKey(referenceToday);
@@ -501,9 +579,17 @@
         return movedCount;
     }
 
-    // 기준일 주변 기간에 주기 규칙 반영 (일정 및 해당 날짜 할 일 목록 함께 추가)
+    // 기준일 주변 기간에 주기 규칙 반영 (강제 미루기 지정 날짜 존중 및 할 일 목록 함께 추가)
     async function applyRecurringRulesToDates(anchorDate = new Date()) {
         if (!Array.isArray(state.recurringRules) || state.recurringRules.length === 0) return;
+
+        const rawOverrides = await DayFlowDB.getMeta(POSTPONED_OVERRIDES_META_KEY);
+        const overridesObj = (rawOverrides && typeof rawOverrides === 'object') ? rawOverrides : {};
+        const suppressedOriginalKeys = new Set(Object.keys(overridesObj));
+        const forcedTargetEntries = Object.entries(overridesObj).map(([k, targetKey]) => {
+            const [ruleId, origDateKey] = k.split('|');
+            return { ruleId, origDateKey, targetKey };
+        });
 
         const startCursor = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() - 14);
         const endCursor = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + 90);
@@ -544,6 +630,8 @@
             let changed = false;
 
             state.recurringRules.forEach(rule => {
+                if (suppressedOriginalKeys.has(`${rule.id}|${dateKey}`)) return;
+
                 let matched = false;
 
                 if (rule.frequency === 'daily') {
@@ -586,6 +674,50 @@
                         category: rule.category || 'work',
                         completed: false,
                         scheduleId,
+                        start: rule.start,
+                        end: rule.end
+                    });
+                    changed = true;
+                }
+            });
+
+            forcedTargetEntries.forEach(({ ruleId, origDateKey, targetKey }) => {
+                if (targetKey !== dateKey) return;
+                const rule = state.recurringRules.find(r => r.id === ruleId);
+                if (!rule) return;
+
+                const movedScheduleId = `rec-${rule.id}-${dateKey}-moved-${origDateKey}`;
+                const alreadyScheduleExists = existingDay.schedules.some(
+                    s => s.id === movedScheduleId || (s.recurringRuleId === rule.id && s.postponedFrom === origDateKey)
+                );
+                if (!alreadyScheduleExists) {
+                    existingDay.schedules.push({
+                        id: movedScheduleId,
+                        recurringRuleId: rule.id,
+                        postponedFrom: origDateKey,
+                        title: rule.title,
+                        category: rule.category || 'work',
+                        start: rule.start,
+                        end: rule.end,
+                        note: rule.note || '',
+                        completed: false
+                    });
+                    changed = true;
+                }
+
+                const movedTodoId = `rec-todo-${rule.id}-${dateKey}-moved-${origDateKey}`;
+                const alreadyTodoExists = existingDay.todos.some(
+                    t => t.id === movedTodoId || (t.recurringRuleId === rule.id && t.postponedFrom === origDateKey)
+                );
+                if (!alreadyTodoExists) {
+                    existingDay.todos.push({
+                        id: movedTodoId,
+                        recurringRuleId: rule.id,
+                        postponedFrom: origDateKey,
+                        text: rule.title,
+                        category: rule.category || 'work',
+                        completed: false,
+                        scheduleId: movedScheduleId,
                         start: rule.start,
                         end: rule.end
                     });
@@ -770,6 +902,7 @@
         saveDayData,
         saveWeeklyGoals,
         saveMonthlyGoals,
+        postponeRecurringOccurrence,
         carryOverUncompletedTodos,
         applyRecurringRulesToDates,
         initializeDatabaseAndSampleData
