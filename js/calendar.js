@@ -261,24 +261,47 @@
     }
 
     function renderAllGoalViews() {
+        const weekLabel = getWeekDisplayLabel(state.currentDate);
+        const monthLabel = getMonthDisplayLabel(state.currentDate);
+
         renderGoalListInto(state.weeklyGoals, {
             listEl: document.getElementById('week-top-goals-list'),
             emptyEl: document.getElementById('week-top-goals-empty'),
             badgeEl: document.getElementById('week-top-goal-badge'),
-            badgeText: getWeekDisplayLabel(state.currentDate),
+            badgeText: weekLabel,
             save: saveWeeklyGoals,
             toastEdited: '주간 목표가 수정되었습니다.',
             toastDeleted: '주간 목표가 삭제되었습니다.'
         });
+        renderGoalListInto(state.weeklyGoals, {
+            listEl: document.getElementById('panel-week-goals-list'),
+            emptyEl: document.getElementById('panel-week-goals-empty'),
+            badgeEl: null,
+            badgeText: weekLabel,
+            save: saveWeeklyGoals,
+            toastEdited: '주간 목표가 수정되었습니다.',
+            toastDeleted: '주간 목표가 삭제되었습니다.'
+        });
+
         renderGoalListInto(state.monthlyGoals, {
             listEl: document.getElementById('month-top-goals-list'),
             emptyEl: document.getElementById('month-top-goals-empty'),
             badgeEl: document.getElementById('month-top-goal-badge'),
-            badgeText: getMonthDisplayLabel(state.currentDate),
+            badgeText: monthLabel,
             save: saveMonthlyGoals,
             toastEdited: '월간 목표가 수정되었습니다.',
             toastDeleted: '월간 목표가 삭제되었습니다.'
         });
+        renderGoalListInto(state.monthlyGoals, {
+            listEl: document.getElementById('panel-month-goals-list'),
+            emptyEl: document.getElementById('panel-month-goals-empty'),
+            badgeEl: null,
+            badgeText: monthLabel,
+            save: saveMonthlyGoals,
+            toastEdited: '월간 목표가 수정되었습니다.',
+            toastDeleted: '월간 목표가 삭제되었습니다.'
+        });
+
         lucide.createIcons();
     }
 
