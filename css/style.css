@@ -74,7 +74,7 @@ body {
     }
 }
 
-/* 태블릿 가로모드: 좌측(일간) · 우측(일정설정) 2열 배치 */
+/* 태블릿 가로모드: 좌측(일간) · 우측(일정설정) 2열 배치 및 좌측 상단 컨트롤 숨김 */
 @media (orientation: landscape) and (min-width: 768px) and (max-width: 1366px) {
     .tablet-landscape-split {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
@@ -89,6 +89,14 @@ body {
     .tablet-landscape-right {
         display: flex !important;
         order: 2 !important;
+    }
+
+    #tablet-landscape-home-btn {
+        display: inline-flex !important;
+    }
+
+    .tablet-landscape-left #calendar-toolbar {
+        display: none !important;
     }
 }
 
