@@ -247,22 +247,21 @@
 
                 <!-- 1. 오늘의 핵심 목표 / 주간 목표 / 월간 목표 폴더 탭 카드 -->
                 <section id="goals-panel-section" class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
-                    <div class="flex items-end justify-between gap-2 border-b border-slate-200/80 mb-3 pt-1">
-                        <div class="flex items-center gap-1.5 min-w-0" role="tablist" aria-label="목표 구분">
-                            <button type="button" role="tab" aria-selected="true" data-goal-tab="today" class="goal-sheet-tab goal-sheet-tab--active inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-t-xl border border-b-0 transition-all cursor-pointer">
+                    <div class="border-b border-slate-200/80 mb-3 pt-1">
+                        <div class="grid grid-cols-3 gap-1.5 w-full" role="tablist" aria-label="목표 구분">
+                            <button type="button" role="tab" aria-selected="true" data-goal-tab="today" class="goal-sheet-tab goal-sheet-tab--active w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] sm:text-xs font-bold rounded-t-xl border border-b-0 transition-all cursor-pointer truncate">
                                 <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
-                                <span>오늘의 핵심 목표</span>
+                                <span class="truncate">오늘의 핵심 목표</span>
                             </button>
-                            <button type="button" role="tab" aria-selected="false" data-goal-tab="week" class="goal-sheet-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-t-xl border border-b-0 transition-all cursor-pointer">
+                            <button type="button" role="tab" aria-selected="false" data-goal-tab="week" class="goal-sheet-tab w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] sm:text-xs font-semibold rounded-t-xl border border-b-0 transition-all cursor-pointer truncate">
                                 <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
-                                <span>주간 목표</span>
+                                <span class="truncate">주간 목표</span>
                             </button>
-                            <button type="button" role="tab" aria-selected="false" data-goal-tab="month" class="goal-sheet-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-t-xl border border-b-0 transition-all cursor-pointer">
+                            <button type="button" role="tab" aria-selected="false" data-goal-tab="month" class="goal-sheet-tab w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] sm:text-xs font-semibold rounded-t-xl border border-b-0 transition-all cursor-pointer truncate">
                                 <span class="w-2 h-2 rounded-full bg-violet-500 shrink-0"></span>
-                                <span>월간 목표</span>
+                                <span class="truncate">월간 목표</span>
                             </button>
                         </div>
-                        <span id="goals-panel-period-badge" class="hidden sm:inline-block text-[10.5px] font-semibold text-slate-400 pb-1.5 shrink-0">Top 3</span>
                     </div>
 
                     <!-- 탭 1: 오늘의 핵심 목표 -->
