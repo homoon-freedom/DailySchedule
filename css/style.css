@@ -38,10 +38,11 @@ body {
     appearance: none;
 }
 
-/* 메모 및 상세 메모 입력창: 내용 길이에 따라 가로 폭 자동 확장 */
-.auto-expand-memo {
-    white-space: pre;
-    overflow-x: auto;
+/* 메모 및 상세 메모 입력창: 폭은 유지하고 줄바꿈에 맞춰 세로 높이 자동 조절 */
+.auto-auto-height {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-y: hidden;
 }
 
 /* 아이폰·아이패드(iOS/iPadOS) 입력창 포커스 시 자동 줌인 방지 */
