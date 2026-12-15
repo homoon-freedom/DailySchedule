@@ -103,6 +103,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     const moreSchedulesTooltip = document.getElementById('more-schedules-tooltip');
     const closeMoreTooltipBtn = document.getElementById('close-more-tooltip-btn');
 
+    // 목표 카드 폴더 탭 전환 DOM
+    const goalSheetTabs = document.querySelectorAll('.goal-sheet-tab');
+    const goalTabPanes = {
+        today: document.getElementById('goal-pane-today'),
+        week: document.getElementById('goal-pane-week'),
+        month: document.getElementById('goal-pane-month')
+    };
+    const goalsPanelPeriodBadge = document.getElementById('goals-panel-period-badge');
+    const panelWeekGoalForm = document.getElementById('panel-week-goal-form');
+    const panelWeekGoalInput = document.getElementById('panel-week-goal-input');
+    const panelMonthGoalForm = document.getElementById('panel-month-goal-form');
+    const panelMonthGoalInput = document.getElementById('panel-month-goal-input');
+    let activeGoalTab = 'today';
+
     const timeLabelsContainer = document.getElementById('time-labels');
     const timelineCanvas = document.getElementById('timeline-canvas');
     const scheduleBlocksContainer = document.getElementById('schedule-blocks-container');
@@ -146,6 +160,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     const overviewModal = document.getElementById('overview-modal');
     const openOverviewModalBtn = document.getElementById('open-overview-modal-btn');
     const closeOverviewModalBtn = document.getElementById('close-overview-modal-btn');
+
+    // 목표 폴더 탭 UI 동기화
+    function syncGoalTabUi() {
+        goalSheetTabs.forEach(tab => {
+            const isSelected = tab.dataset.goalTab === activeGoalTab;
+            tab.setAttribute('aria-selected', String(isSelected));
+            tab.classList.toggle('goal-sheet-tab--active', isSelected);
+            tab.classList.toggle('font-bold', isSelected);
+            tab.classList.toggle('font-semibold', !isSelected);
+        });
+
+        Object.entries(goalTabPanes).forEach(([key, pane]) => {
+            if (!pane) return;
+            pane.classList.toggle('hidden', key !== activeGoalTab);
+            pane.classList.toggle('block', key === activeGoalTab);
+        });
+
+        if (goalsPanelPeriodBadge) {
+            if (activeGoalTab === 'today') {
+                goalsPanelPeriodBadge.textContent = 'Top 3';
+            } else if (activeGoalTab === 'week') {
+                goalsPanelPeriodBadge.textContent = getISOWeekKey(state.currentDate).split('-')[1];
+            } else {
+                goalsPanelPeriodBadge.textContent = `${state.currentDate.getMonth() + 1}월`;
+            }
+        }
+    }
 
     // 모바일 화면 전환(일정 / 상세)
     function setMobilePane(pane) {
@@ -307,6 +348,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             renderMonthlyCalendar();
         }
 
+        syncGoalTabUi();
         renderIntegratedOverview();
         renderAllGoalViews();
         renderTodos();
@@ -556,6 +598,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderAll();
     });
 
+    goalSheetTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            activeGoalTab = tab.dataset.goalTab || 'today';
+            syncGoalTabUi();
+        });
+    });
+
     mobilePaneBtns.forEach(btn => {
         btn.addEventListener('click', () => {
             setMobilePane(btn.dataset.mobilePane);
@@ -705,9 +754,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
-    weekTopGoalForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const text = weekTopGoalInput.value.trim();
+    function addWeeklyGoalFromInput(inputEl) {
+        if (!inputEl) return;
+        const text = inputEl.value.trim();
         if (!text) return;
 
         state.weeklyGoals.push({
@@ -716,15 +765,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             completed: false
         });
 
-        weekTopGoalInput.value = '';
+        inputEl.value = '';
         saveWeeklyGoals();
         renderAllGoalViews();
         showToast('주간 목표가 추가되었습니다.');
-    });
+    }
 
-    monthTopGoalForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const text = monthTopGoalInput.value.trim();
+    function addMonthlyGoalFromInput(inputEl) {
+        if (!inputEl) return;
+        const text = inputEl.value.trim();
         if (!text) return;
 
         state.monthlyGoals.push({
@@ -733,10 +782,30 @@ document.addEventListener('DOMContentLoaded', async () => {
             completed: false
         });
 
-        monthTopGoalInput.value = '';
+        inputEl.value = '';
         saveMonthlyGoals();
         renderAllGoalViews();
         showToast('월간 목표가 추가되었습니다.');
+    }
+
+    weekTopGoalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        addWeeklyGoalFromInput(weekTopGoalInput);
+    });
+
+    panelWeekGoalForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        addWeeklyGoalFromInput(panelWeekGoalInput);
+    });
+
+    monthTopGoalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        addMonthlyGoalFromInput(monthTopGoalInput);
+    });
+
+    panelMonthGoalForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        addMonthlyGoalFromInput(panelMonthGoalInput);
     });
 
     // 설정 모달 내 JSON 백업
