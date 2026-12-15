@@ -36,6 +36,48 @@ body {
     }
 }
 
+/* 모바일 세로 모드: 일간 · 주간달력 · 월간달력 · + · 오늘 날짜 순 한 줄 배치 */
+@media (max-width: 767px) and (orientation: portrait) {
+    #calendar-toolbar {
+        flex-wrap: nowrap !important;
+        justify-content: flex-start !important;
+        gap: 4px !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+        overflow-x: auto;
+    }
+
+    #view-mode-switcher {
+        gap: 0 !important;
+    }
+
+    #view-mode-switcher .view-mode-btn {
+        padding: 4px 6px !important;
+        font-size: 10px !important;
+        gap: 2px !important;
+    }
+
+    #view-mode-switcher .view-mode-btn svg {
+        display: none !important;
+    }
+
+    #calendar-date-action-group {
+        gap: 4px !important;
+        margin-left: 0 !important;
+        flex-shrink: 0;
+    }
+
+    #open-add-modal-btn {
+        padding: 4px 6px !important;
+        border-radius: 8px !important;
+    }
+
+    #selected-date-pill {
+        padding: 4px 6px !important;
+        font-size: 10px !important;
+    }
+}
+
 /* 태블릿 가로모드: 좌측(일간) · 우측(일정설정) 2열 배치 */
 @media (orientation: landscape) and (min-width: 768px) and (max-width: 1366px) {
     .tablet-landscape-split {
