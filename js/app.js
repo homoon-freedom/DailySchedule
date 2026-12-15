@@ -173,22 +173,29 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 내용 길이에 따라 메모 입력창 및 부모 카드·모달 폭 자동 확장
     function syncAutoExpandableMemoWidths() {
-        const memoEls = [dailyMemo, personalMemo, scheduleNoteInput].filter(Boolean);
-        memoEls.forEach(el => {
+        const panelMemos = [dailyMemo, personalMemo].filter(Boolean);
+        panelMemos.forEach(el => {
             el.style.width = 'auto';
             const contentText = el.value || el.getAttribute('placeholder') || '';
             const lines = contentText.split('\n');
             const longestLineLen = lines.reduce((maxLen, line) => Math.max(maxLen, line.length), 0);
             const charWidthPx = Math.max(8, parseFloat(getComputedStyle(el).fontSize) * 0.62);
-            const minWidth = el.id === 'schedule-note' ? 320 : 260;
-            const computedWidth = Math.max(minWidth, Math.ceil(longestLineLen * charWidthPx) + 44);
+            const computedWidth = Math.max(260, Math.ceil(longestLineLen * charWidthPx) + 44);
             el.style.width = `${computedWidth}px`;
         });
 
-        if (scheduleModalDialog && scheduleNoteInput) {
-            const noteWidth = parseFloat(scheduleNoteInput.style.width) || 320;
-            const dialogMinWidth = window.innerWidth >= 640 ? 420 : 320;
-            scheduleModalDialog.style.width = `${Math.max(dialogMinWidth, noteWidth + 40)}px`;
+        if (scheduleNoteInput) {
+            scheduleNoteInput.style.width = '100%';
+            const contentText = scheduleNoteInput.value || scheduleNoteInput.getAttribute('placeholder') || '';
+            const lines = contentText.split('\n');
+            const longestLineLen = lines.reduce((maxLen, line) => Math.max(maxLen, line.length), 0);
+            const charWidthPx = Math.max(8, parseFloat(getComputedStyle(scheduleNoteInput).fontSize) * 0.62);
+            const maxAllowedWidth = Math.max(320, window.innerWidth - 48);
+            const baseWidth = Math.min(maxAllowedWidth, Math.max(320, Math.ceil(longestLineLen * charWidthPx) + 44));
+            scheduleNoteInput.style.width = `${baseWidth}px`;
+            if (scheduleModalDialog) {
+                scheduleModalDialog.style.maxWidth = `${Math.min(window.innerWidth - 24, Math.max(448, baseWidth + 42))}px`;
+            }
         }
     }
 
