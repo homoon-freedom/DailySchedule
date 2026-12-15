@@ -29,18 +29,6 @@ body {
     box-shadow: 0 -2px 6px -1px rgba(15, 23, 42, 0.06);
 }
 
-/* 모바일(768px 미만)에서만 주간·월간 달력 버튼 및 뷰 숨김 (태블릿은 가로·세로 모두 표시) */
-@media (max-width: 767px) {
-    #top-cal-group,
-    .view-mode-btn--week,
-    .view-mode-btn--month,
-    #week-view-container,
-    #month-view-container,
-    #fullscreen-calendar-modal {
-        display: none !important;
-    }
-}
-
 /* 태블릿 가로모드: 좌측(일간) · 우측(일정설정) 2열 배치 */
 @media (orientation: landscape) and (min-width: 768px) and (max-width: 1366px) {
     .tablet-landscape-split {
