@@ -45,12 +45,11 @@ body {
     overflow-y: hidden;
 }
 
-/* 아이폰·아이패드(iOS/iPadOS) 입력창 포커스 시 자동 줌인 방지 */
+/* 아이폰·아이패드(iOS/iPadOS) 텍스트 크기 자동 보정 유지 */
 @media screen and (max-width: 1023px) {
     input[type="text"],
     input[type="date"],
     textarea {
-        font-size: 16px !important;
         -webkit-text-size-adjust: 100%;
     }
 }
