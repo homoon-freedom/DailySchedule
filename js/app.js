@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return !isTabletViewport() && window.innerWidth < 768;
     }
 
-    // 현재 '일정' 패널이 활성화된 상태인지 여부 (모바일/태블릿 세로모드에서 '일정' 탭 선택 시)
+    // 현재 '일정' 패널이 활성화된 상태인지 여부
     function isScheduleManageActive() {
         return !isTabletLandscape() && (isTabletPortrait() || isMobileOnlyViewport()) && state.mobilePane === 'manage';
     }
@@ -1192,7 +1192,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         openAddModal(minutesToTime(clampedStartMins), minutesToTime(endMins));
     });
 
-    // 일정 저장
+    // 일정 저장 (신규 추가 시 해당 날짜의 할 일 목록에도 함께 추가)
     scheduleForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = scheduleIdInput.value;
@@ -1266,10 +1266,36 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ? id
                 : `sch-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`;
 
+            let linkedTodoIdForDay = null;
+
+            if (!id) {
+                const newTodoId = `todo-sch-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`;
+                linkedTodoIdForDay = newTodoId;
+                dData.todos.push({
+                    id: newTodoId,
+                    text: title,
+                    category,
+                    completed: false,
+                    scheduleId: itemId,
+                    start,
+                    end
+                });
+            } else if (i === 0 && preservedTodoId) {
+                linkedTodoIdForDay = preservedTodoId;
+                const linkedTodo = dData.todos.find(t => t.id === preservedTodoId);
+                if (linkedTodo) {
+                    linkedTodo.text = title;
+                    linkedTodo.category = category;
+                    linkedTodo.scheduleId = itemId;
+                    linkedTodo.start = start;
+                    linkedTodo.end = end;
+                }
+            }
+
             dData.schedules.push({
                 id: itemId,
                 groupId: newGroupId,
-                todoId: i === 0 ? preservedTodoId : null,
+                todoId: linkedTodoIdForDay,
                 title,
                 category,
                 start,
@@ -1278,22 +1304,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 completed: false
             });
 
-            if (i === 0 && preservedTodoId) {
-                const linkedTodo = dData.todos.find(t => t.id === preservedTodoId);
-                if (linkedTodo) {
-                    linkedTodo.text = title;
-                    linkedTodo.start = start;
-                    linkedTodo.end = end;
-                }
-            }
-
             await DayFlowDB.putDaily(k, dData);
         }
 
         showToast(
             id
                 ? (isMultiDay ? `기간(${startDateKey} ~ ${endDateKey}) 일정이 수정되었습니다.` : '일정이 수정되었습니다.')
-                : (isMultiDay ? `기간(${startDateKey} ~ ${endDateKey}) 일정이 추가되었습니다.` : '새 일정이 추가되었습니다.')
+                : (isMultiDay ? `기간(${startDateKey} ~ ${endDateKey}) 일정 및 할 일이 추가되었습니다.` : '새 일정이 추가되고 할 일 목록에도 반영되었습니다.')
         );
 
         state.currentDate = parseDateKey(startDateKey);
