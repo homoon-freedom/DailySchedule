@@ -77,13 +77,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const viewModeBtns = document.querySelectorAll('.view-mode-btn');
     const selectedDatePill = document.getElementById('selected-date-pill');
 
-    // 모바일/태블릿 일정·상세·주기 영역이 1024px 미만에서 보이도록 클래스 보정
-    const mobilePaneGroup = openRecurringSummaryBtn?.closest('.flex.lg\\:hidden');
-    if (mobilePaneGroup) {
-        mobilePaneGroup.classList.remove('flex', 'lg:hidden');
-        mobilePaneGroup.classList.add('flex', 'max-lg:flex', 'lg:hidden');
-    }
-
     // 설정 및 주기 모달 DOM
     const openSettingsModalBtn = document.getElementById('open-settings-modal-btn');
     const settingsModal = document.getElementById('settings-modal');
@@ -174,23 +167,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     const openOverviewModalBtn = document.getElementById('open-overview-modal-btn');
     const closeOverviewModalBtn = document.getElementById('close-overview-modal-btn');
 
-    // 모바일(<768px) / 태블릿(768px~1023px 또는 터치 태블릿) / 데스크톱 구분 및 별도 줌 상태
+    const mobilePaneGroup = openRecurringSummaryBtn?.closest('.flex');
+    const mainGridEl = document.querySelector('main .grid');
+
+    // 모바일(<768px) / 태블릿(터치 태블릿 가로·세로 또는 768~1023px) / 데스크톱 구분 및 별도 줌 상태
     const deviceFontScales = {
         mobile: 1,
         tablet: 1
     };
 
-    function isTouchTabletViewport() {
+    function isTabletViewport() {
         const w = window.innerWidth;
         const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-        const isIPadUA = /iPad|Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
-        return (w >= 768 && w < 1024) || ((isCoarsePointer || isIPadUA) && w >= 768 && w <= 1180);
+        const isIPadUA = /iPad/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+        const isAndroidTablet = /Android/i.test(navigator.userAgent) && !/Mobile/i.test(navigator.userAgent);
+        if (isIPadUA || isAndroidTablet) return true;
+        if (isCoarsePointer && w >= 768 && w <= 1366) return true;
+        return w >= 768 && w < 1024;
     }
 
     function getCurrentFontDeviceType() {
-        if (window.innerWidth < 768 && !isTouchTabletViewport()) return 'mobile';
-        if (isTouchTabletViewport()) return 'tablet';
-        if (window.innerWidth < 1024) return 'tablet';
+        if (isTabletViewport()) return 'tablet';
+        if (window.innerWidth < 768) return 'mobile';
         return 'desktop';
     }
 
@@ -243,7 +241,43 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // 모바일 화면 전환(일정 / 상세)
+    // 태블릿 가로모드에서도 '일정 / 상세 / 주기' 버튼과 패널 전환이 동작하도록 레이아웃 동기화
+    function syncPaneVisibilityForDevice() {
+        const useSplitTabMode = isTabletViewport() || window.innerWidth < 1024;
+
+        if (mobilePaneGroup) {
+            mobilePaneGroup.classList.toggle('hidden', !useSplitTabMode);
+            mobilePaneGroup.classList.toggle('flex', useSplitTabMode);
+        }
+
+        if (mainGridEl) {
+            mainGridEl.classList.toggle('lg:grid-cols-[minmax(0,6fr)_minmax(0,4fr)]', !useSplitTabMode);
+            mainGridEl.classList.toggle('lg:grid-cols-1', useSplitTabMode);
+        }
+
+        if (!useSplitTabMode) {
+            calendarPaneWrapper.classList.remove('hidden');
+            calendarPaneWrapper.classList.add('flex');
+            managementPaneWrapper.classList.remove('hidden');
+            managementPaneWrapper.classList.add('flex');
+            return;
+        }
+
+        if (state.mobilePane === 'detail') {
+            managementPaneWrapper.classList.add('hidden');
+            managementPaneWrapper.classList.remove('flex');
+            calendarPaneWrapper.classList.remove('hidden');
+            calendarPaneWrapper.classList.add('flex');
+            updateCurrentTimeIndicator();
+        } else {
+            calendarPaneWrapper.classList.add('hidden');
+            calendarPaneWrapper.classList.remove('flex');
+            managementPaneWrapper.classList.remove('hidden');
+            managementPaneWrapper.classList.add('flex');
+        }
+    }
+
+    // 모바일/태블릿 화면 전환(일정 / 상세)
     function setMobilePane(pane) {
         state.mobilePane = pane === 'detail' ? 'detail' : 'manage';
 
@@ -260,19 +294,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         });
 
-        if (state.mobilePane === 'detail') {
-            managementPaneWrapper.classList.add('hidden', 'lg:flex');
-            managementPaneWrapper.classList.remove('flex');
-            calendarPaneWrapper.classList.remove('hidden');
-            calendarPaneWrapper.classList.add('flex');
-            updateCurrentTimeIndicator();
-        } else {
-            calendarPaneWrapper.classList.add('hidden', 'lg:flex');
-            calendarPaneWrapper.classList.remove('flex');
-            managementPaneWrapper.classList.remove('hidden');
-            managementPaneWrapper.classList.add('flex');
-        }
-
+        syncPaneVisibilityForDevice();
         renderAll();
     }
 
@@ -367,10 +389,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 전체 화면 렌더링
     function renderAll() {
         applyFontScaleForViewport();
+        syncPaneVisibilityForDevice();
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
 
-        const isMobileManageVisible = window.innerWidth < 1024 && state.mobilePane === 'manage';
+        const isMobileManageVisible = (isTabletViewport() || window.innerWidth < 1024) && state.mobilePane === 'manage';
 
         if (isMobileManageVisible || state.currentView === 'day') {
             currentDateText.textContent = formatKoreanDate(state.currentDate);
