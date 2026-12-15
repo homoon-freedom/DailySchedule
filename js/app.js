@@ -61,6 +61,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const FONT_SCALE_STEP = 0.06;
     const FONT_SCALE_MIN = 0.82;
     const FONT_SCALE_MAX = 1.36;
+    const BIOMETRIC_CRED_ID_META_KEY = 'dayflow_personal_memo_passkey_id_v1';
 
     // 주요 DOM 요소 참조
     const currentDateText = document.getElementById('current-date-text');
@@ -197,6 +198,101 @@ document.addEventListener('DOMContentLoaded', async () => {
     const closeOverviewModalBtn = document.getElementById('close-overview-modal-btn');
 
     const mainGridEl = document.getElementById('main-content-grid');
+
+    // WebAuthn 패스키(Face ID / Touch ID) 헬퍼
+    function isBiometricAuthSupported() {
+        return Boolean(
+            window.isSecureContext &&
+            window.PublicKeyCredential &&
+            navigator.credentials &&
+            typeof navigator.credentials.create === 'function' &&
+            typeof navigator.credentials.get === 'function'
+        );
+    }
+
+    function bufferToBase64Url(buffer) {
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        for (let i = 0; i < bytes.byteLength; i++) {
+            binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function base64UrlToBuffer(base64url) {
+        const padded = base64url.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(base64url.length / 4) * 4, '=');
+        const binary = atob(padded);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes.buffer;
+    }
+
+    function randomChallenge(length = 32) {
+        const arr = new Uint8Array(length);
+        crypto.getRandomValues(arr);
+        return arr;
+    }
+
+    async function verifyPersonalMemoBiometric() {
+        if (!isBiometricAuthSupported()) {
+            showToast('HTTPS 환경 또는 생체 인증 지원 기기에서만 사용할 수 있습니다.');
+            return false;
+        }
+
+        const savedCredId = await DayFlowDB.getMeta(BIOMETRIC_CRED_ID_META_KEY);
+        const rpId = window.location.hostname;
+
+        if (!savedCredId) {
+            const userIdBytes = new TextEncoder().encode('dayflow-personal-memo-user');
+            const created = await navigator.credentials.create({
+                publicKey: {
+                    challenge: randomChallenge(),
+                    rp: {
+                        name: 'DayFlow',
+                        ...(rpId ? { id: rpId } : {})
+                    },
+                    user: {
+                        id: userIdBytes,
+                        name: 'personal-memo',
+                        displayName: '개인 메모'
+                    },
+                    pubKeyCredParams: [
+                        { type: 'public-key', alg: -7 },
+                        { type: 'public-key', alg: -257 }
+                    ],
+                    authenticatorSelection: {
+                        authenticatorAttachment: 'platform',
+                        userVerification: 'required',
+                        residentKey: 'preferred'
+                    },
+                    timeout: 60000
+                }
+            });
+
+            if (!created || !created.rawId) {
+                return false;
+            }
+            await DayFlowDB.setMeta(BIOMETRIC_CRED_ID_META_KEY, bufferToBase64Url(created.rawId));
+            return true;
+        }
+
+        const assertion = await navigator.credentials.get({
+            publicKey: {
+                challenge: randomChallenge(),
+                ...(rpId ? { rpId } : {}),
+                allowCredentials: [{
+                    type: 'public-key',
+                    id: base64UrlToBuffer(savedCredId)
+                }],
+                userVerification: 'required',
+                timeout: 60000
+            }
+        });
+
+        return Boolean(assertion);
+    }
 
     // 기기 및 방향 판별
     function isTouchTabletDevice() {
@@ -1529,10 +1625,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         }, 400);
     });
 
-    // 개인 메모 보기/숨기기 토글
-    togglePersonalMemoBtn.addEventListener('click', () => {
+    // 개인 메모 보기/숨기기 토글 (열 때 Face ID / Touch ID 생체 인증 적용)
+    togglePersonalMemoBtn.addEventListener('click', async () => {
         const isHidden = personalMemoBody.classList.contains('hidden');
         if (isHidden) {
+            try {
+                const verified = await verifyPersonalMemoBiometric();
+                if (!verified) {
+                    showToast('생체 인증이 취소되었거나 실패했습니다.');
+                    return;
+                }
+            } catch (err) {
+                console.warn('Biometric auth error:', err);
+                showToast('생체 인증을 완료할 수 없습니다.');
+                return;
+            }
+
             personalMemoBody.classList.remove('hidden');
             togglePersonalMemoBtn.setAttribute('aria-expanded', 'true');
             togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>숨기기</span>`;
