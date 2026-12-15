@@ -24,31 +24,34 @@
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                 
                 <!-- 날짜 네비게이션 -->
-                <div class="flex flex-wrap items-center justify-between md:justify-start gap-3">
-                    <div class="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80">
-                        <button id="prev-period-btn" class="p-1.5 rounded-lg hover:bg-white hover:shadow-2xs text-slate-600 transition-all" title="이전 기간">
+                <div class="flex items-center justify-between md:justify-start gap-2">
+                    <div class="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 min-w-0">
+                        <button id="prev-period-btn" class="p-1.5 rounded-lg hover:bg-white hover:shadow-2xs text-slate-600 transition-all shrink-0" title="이전 기간">
                             <i data-lucide="chevron-left" class="w-4 h-4"></i>
                         </button>
-                        <div class="relative flex items-center justify-center">
-                            <button id="date-display-btn" class="px-2.5 py-1 text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5 min-w-[155px] justify-center hover:text-indigo-600 transition-colors">
-                                <span id="current-date-text">2026년 12월 15일 (화)</span>
+                        <div class="relative flex items-center justify-center min-w-0">
+                            <button id="date-display-btn" class="px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5 min-w-[145px] sm:min-w-[155px] justify-center hover:text-indigo-600 transition-colors">
+                                <span id="current-date-text" class="truncate">2026년 12월 15일 (화)</span>
                             </button>
                             <input type="date" id="date-picker-input" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" title="날짜 선택">
                         </div>
-                        <button id="next-period-btn" class="p-1.5 rounded-lg hover:bg-white hover:shadow-2xs text-slate-600 transition-all" title="다음 기간">
+                        <button id="next-period-btn" class="p-1.5 rounded-lg hover:bg-white hover:shadow-2xs text-slate-600 transition-all shrink-0" title="다음 기간">
                             <i data-lucide="chevron-right" class="w-4 h-4"></i>
                         </button>
                     </div>
 
-                    <button id="today-btn" class="inline-flex items-center justify-center p-2 lg:px-2.5 lg:py-1.5 text-[11px] font-semibold bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 active:scale-95 transition-all shadow-2xs" title="오늘" aria-label="오늘">
-                        <i data-lucide="calendar-check" class="w-3.5 h-3.5 lg:hidden"></i>
-                        <span class="hidden lg:inline">오늘</span>
-                    </button>
+                    <!-- 오늘 & 전체일정 버튼 그룹 (오늘 아이콘이 전체일정 바로 좌측에 위치) -->
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="today-btn" class="inline-flex items-center justify-center p-2 lg:px-2.5 lg:py-1.5 text-[11px] font-semibold bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 active:scale-95 transition-all shadow-2xs" title="오늘" aria-label="오늘">
+                            <i data-lucide="calendar-check" class="w-3.5 h-3.5 lg:hidden"></i>
+                            <span class="hidden lg:inline">오늘</span>
+                        </button>
 
-                    <button id="open-overview-modal-btn" class="inline-flex items-center justify-center lg:gap-1 p-2 lg:px-2.5 lg:py-1.5 text-[11px] font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg hover:bg-indigo-100 active:scale-95 transition-all shadow-2xs" title="전체일정" aria-label="전체일정">
-                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                        <span class="hidden lg:inline">전체일정</span>
-                    </button>
+                        <button id="open-overview-modal-btn" class="inline-flex items-center justify-center lg:gap-1 p-2 lg:px-2.5 lg:py-1.5 text-[11px] font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg hover:bg-indigo-100 active:scale-95 transition-all shadow-2xs" title="전체일정" aria-label="전체일정">
+                            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                            <span class="hidden lg:inline">전체일정</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- 우측 컨트롤: 필터 탭, 모바일 일정/상세/주기 버튼 & 설정 버튼 -->
