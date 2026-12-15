@@ -615,7 +615,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (mobilePaneControls) {
-            const showControls = landscapeTablet || portraitTablet || mobileOnly;
+            const showControls = landscapeTablet || portraitTablet || mobileOnly || window.innerWidth >= 1024;
             mobilePaneControls.classList.toggle('hidden', !showControls);
             mobilePaneControls.classList.toggle('flex', showControls);
         }
