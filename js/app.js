@@ -293,18 +293,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 상단 주간달력 · 월간달력 전체화면 전환 제어
     function setFullscreenCalendar(mode) {
-        if (isMobileOnlyViewport()) {
-            fullscreenCalMode = null;
-            fullscreenCalModal.classList.add('hidden');
-            fullscreenCalModal.classList.remove('flex');
-            if (calendarSectionEl && calendarPaneWrapper && calendarSectionEl.parentElement !== calendarPaneWrapper) {
-                calendarPaneWrapper.appendChild(calendarSectionEl);
-            }
-            state.currentView = 'day';
-            renderAll();
-            return;
-        }
-
         fullscreenCalMode = (mode === 'week' || mode === 'month') ? mode : null;
 
         topCalBtns.forEach(btn => {
@@ -356,12 +344,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const mobileOnly = isMobileOnlyViewport();
 
         if (topCalGroup) {
-            topCalGroup.classList.toggle('hidden', mobileOnly);
-            topCalGroup.classList.toggle('flex', !mobileOnly);
-        }
-
-        if (mobileOnly && (state.currentView === 'week' || state.currentView === 'month')) {
-            state.currentView = 'day';
+            topCalGroup.classList.remove('hidden');
+            topCalGroup.classList.add('flex');
         }
 
         if (mainGridEl) {
@@ -574,8 +558,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         dayViewContainer.classList.toggle('hidden', state.currentView !== 'day');
-        weekViewContainer.classList.toggle('hidden', isMobileOnlyViewport() || state.currentView !== 'week');
-        monthViewContainer.classList.toggle('hidden', isMobileOnlyViewport() || state.currentView !== 'month');
+        weekViewContainer.classList.toggle('hidden', state.currentView !== 'week');
+        monthViewContainer.classList.toggle('hidden', state.currentView !== 'month');
 
         if (state.currentView === 'day') {
             renderTimeline();
@@ -835,7 +819,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // ================= 이벤트 리스너 등록 =================
     window.addEventListener('resize', () => {
-        if (isMobileOnlyViewport() && fullscreenCalMode) {
+        if (isTabletLandscape() && fullscreenCalMode) {
             setFullscreenCalendar(null);
         }
         renderAll();
@@ -843,7 +827,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     topCalBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            if (isMobileOnlyViewport()) return;
             const targetMode = btn.dataset.topCal;
             if (fullscreenCalMode === targetMode) {
                 setFullscreenCalendar(null);
@@ -1116,12 +1099,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     viewModeBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            const nextView = btn.dataset.view;
-            if (isMobileOnlyViewport() && (nextView === 'week' || nextView === 'month')) {
-                state.currentView = 'day';
-            } else {
-                state.currentView = nextView;
-            }
+            state.currentView = btn.dataset.view;
             viewModeBtns.forEach(b => {
                 b.classList.remove('bg-white', 'text-indigo-600', 'font-bold', 'shadow-2xs');
                 b.classList.add('text-slate-600', 'font-semibold');
