@@ -272,11 +272,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (state.currentView === 'day') {
             currentDateText.textContent = formatKoreanDate(state.currentDate);
         } else if (state.currentView === 'week') {
-            const prevWeekDays = getWeekDays(new Date(state.currentDate.getFullYear(), state.currentDate.getMonth(), state.currentDate.getDate() - 7));
-            const nextWeekDays = getWeekDays(new Date(state.currentDate.getFullYear(), state.currentDate.getMonth(), state.currentDate.getDate() + 7));
-            const startStr = `${prevWeekDays[0].getMonth() + 1}월 ${prevWeekDays[0].getDate()}일`;
-            const endStr = `${nextWeekDays[6].getMonth() + 1}월 ${nextWeekDays[6].getDate()}일`;
-            currentDateText.textContent = `3주 보기 · ${startStr} ~ ${endStr}`;
+            const todayWeekDays = getWeekDays(new Date());
+            const startStr = `${todayWeekDays[0].getMonth() + 1}월 ${todayWeekDays[0].getDate()}일`;
+            const endStr = `${todayWeekDays[6].getMonth() + 1}월 ${todayWeekDays[6].getDate()}일`;
+            currentDateText.textContent = `이번 주 · ${startStr} ~ ${endStr}`;
         } else {
             currentDateText.textContent = `${state.currentDate.getFullYear()}년 ${state.currentDate.getMonth() + 1}월`;
         }
