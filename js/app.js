@@ -192,18 +192,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         return Boolean(isIPadUA || isAndroidTablet || (isCoarsePointer && window.innerWidth >= 768 && window.innerWidth <= 1366));
     }
 
+    function isPortraitOrientation() {
+        if (window.matchMedia && window.matchMedia('(orientation: portrait)').matches) {
+            return true;
+        }
+        return window.innerHeight >= window.innerWidth;
+    }
+
     function isTabletPortrait() {
         if (window.innerWidth >= 768 && window.innerWidth < 1024) {
-            return window.innerHeight >= window.innerWidth;
+            return isPortraitOrientation();
         }
-        return isTouchTabletDevice() && window.innerHeight >= window.innerWidth;
+        return isTouchTabletDevice() && isPortraitOrientation();
     }
 
     function isTabletLandscape() {
-        if (isTouchTabletDevice() && window.innerWidth > window.innerHeight && window.innerWidth >= 768 && window.innerWidth <= 1366) {
+        if (isTouchTabletDevice() && !isPortraitOrientation() && window.innerWidth >= 768 && window.innerWidth <= 1366) {
             return true;
         }
-        return window.innerWidth >= 768 && window.innerWidth < 1024 && window.innerWidth > window.innerHeight;
+        return window.innerWidth >= 768 && window.innerWidth < 1024 && !isPortraitOrientation();
     }
 
     function isTabletViewport() {
@@ -342,10 +349,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const landscapeTablet = isTabletLandscape();
         const portraitTablet = isTabletPortrait();
         const mobileOnly = isMobileOnlyViewport();
+        const hideTopCalInPortrait = isPortraitOrientation() || mobileOnly;
 
         if (topCalGroup) {
-            topCalGroup.classList.remove('hidden');
-            topCalGroup.classList.add('flex');
+            topCalGroup.classList.toggle('hidden', hideTopCalInPortrait);
+            topCalGroup.classList.toggle('flex', !hideTopCalInPortrait);
         }
 
         if (mainGridEl) {
