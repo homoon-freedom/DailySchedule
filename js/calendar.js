@@ -432,21 +432,15 @@
         });
     }
 
-    // 주간 달력 렌더링 (선택된 state.currentDate가 속한 주 표시)
-    function renderWeeklyCalendar() {
-        const weeklyCalendarGrid = document.getElementById('weekly-calendar-grid');
-        if (!weeklyCalendarGrid) return;
-        weeklyCalendarGrid.innerHTML = '';
+    function isTabletMode() {
+        return window.innerWidth >= 768 && window.innerWidth < 1024;
+    }
 
-        const anchor = state.currentDate;
-        const selectedKey = getDateKey(anchor);
-        const currentWeekKey = getISOWeekKey(new Date());
-        const targetWeekKey = getISOWeekKey(anchor);
-        const isCurrentActualWeek = targetWeekKey === currentWeekKey;
-
+    function buildSingleWeekElement(weekAnchorDate, badgeLabel, isHighlightedWeek) {
+        const selectedKey = getDateKey(state.currentDate);
         const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
-        const weekDays = getWeekDays(anchor);
-        const weekLabel = getWeekDisplayLabel(anchor);
+        const weekDays = getWeekDays(weekAnchorDate);
+        const weekLabel = getWeekDisplayLabel(weekAnchorDate);
         const rangeStr = `${weekDays[0].getMonth() + 1}/${weekDays[0].getDate()} ~ ${weekDays[6].getMonth() + 1}/${weekDays[6].getDate()}`;
 
         let weekScheduleCount = 0;
@@ -457,7 +451,7 @@
 
         const weekBlock = document.createElement('div');
         weekBlock.className = `rounded-2xl border p-2.5 transition-all ${
-            isCurrentActualWeek
+            isHighlightedWeek
                 ? 'bg-indigo-50/25 border-indigo-300 ring-1 ring-indigo-300/60'
                 : 'bg-white border-slate-200/90'
         }`;
@@ -465,9 +459,13 @@
         const headerHtml = `
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-200/70">
                 <div class="flex items-center gap-2">
-                    ${isCurrentActualWeek ? `
-                        <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border bg-indigo-600 text-white border-indigo-600">
-                            이번 주
+                    ${badgeLabel ? `
+                        <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border ${
+                            isHighlightedWeek
+                                ? 'bg-indigo-600 text-white border-indigo-600'
+                                : 'bg-slate-100 text-slate-600 border-slate-200'
+                        }">
+                            ${badgeLabel}
                         </span>
                     ` : ''}
                     <span class="text-xs font-bold text-slate-800">${weekLabel}</span>
@@ -574,7 +572,39 @@
 
         weekBlock.innerHTML = headerHtml;
         weekBlock.appendChild(daysGrid);
-        weeklyCalendarGrid.appendChild(weekBlock);
+        return weekBlock;
+    }
+
+    // 주간 달력 렌더링 (태블릿 모드만 3주 표시, 모바일·데스크톱은 1주 표시)
+    function renderWeeklyCalendar() {
+        const weeklyCalendarGrid = document.getElementById('weekly-calendar-grid');
+        if (!weeklyCalendarGrid) return;
+        weeklyCalendarGrid.innerHTML = '';
+
+        const anchor = state.currentDate;
+        const currentWeekKey = getISOWeekKey(new Date());
+
+        if (isTabletMode()) {
+            const offsets = [
+                { diffDays: -7, label: '지난주' },
+                { diffDays: 0, label: '이번 주' },
+                { diffDays: 7, label: '다음 주' }
+            ];
+
+            offsets.forEach(({ diffDays, label }) => {
+                const weekAnchor = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + diffDays);
+                const isThisWeek = getISOWeekKey(weekAnchor) === currentWeekKey;
+                weeklyCalendarGrid.appendChild(
+                    buildSingleWeekElement(weekAnchor, label, isThisWeek || diffDays === 0)
+                );
+            });
+            return;
+        }
+
+        const isCurrentActualWeek = getISOWeekKey(anchor) === currentWeekKey;
+        weeklyCalendarGrid.appendChild(
+            buildSingleWeekElement(anchor, isCurrentActualWeek ? '이번 주' : '', isCurrentActualWeek)
+        );
     }
 
     // 월간 달력 렌더링
