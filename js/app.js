@@ -121,7 +121,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         week: document.getElementById('goal-pane-week'),
         month: document.getElementById('goal-pane-month')
     };
-    const goalsPanelPeriodBadge = document.getElementById('goals-panel-period-badge');
     let activeGoalTab = 'today';
 
     const timeLabelsContainer = document.getElementById('time-labels');
@@ -227,16 +226,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             pane.classList.toggle('hidden', key !== activeGoalTab);
             pane.classList.toggle('block', key === activeGoalTab);
         });
-
-        if (goalsPanelPeriodBadge) {
-            if (activeGoalTab === 'today') {
-                goalsPanelPeriodBadge.textContent = 'Top 3';
-            } else if (activeGoalTab === 'week') {
-                goalsPanelPeriodBadge.textContent = getISOWeekKey(state.currentDate).split('-')[1];
-            } else {
-                goalsPanelPeriodBadge.textContent = `${state.currentDate.getMonth() + 1}월`;
-            }
-        }
     }
 
     // 모바일 화면 전환(일정 / 상세)
