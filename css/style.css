@@ -29,6 +29,13 @@ body {
     box-shadow: 0 -2px 6px -1px rgba(15, 23, 42, 0.06);
 }
 
+/* 세로모드에서 상단 주간달력·월간달력 버튼만 제거 (하단 상세 탭은 유지) */
+@media (orientation: portrait), (max-width: 767px) and (max-aspect-ratio: 1/1) {
+    #top-cal-group {
+        display: none !important;
+    }
+}
+
 /* 태블릿 가로모드: 좌측(일간) · 우측(일정설정) 2열 배치 */
 @media (orientation: landscape) and (min-width: 768px) and (max-width: 1366px) {
     .tablet-landscape-split {
