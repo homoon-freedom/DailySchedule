@@ -162,7 +162,7 @@
                         </div>
                     </div>
 
-                    <!-- 2) 주간 달력 뷰 (상단 주간 주요 목표 + 오늘이 있는 해당 주만 표시) -->
+                    <!-- 2) 주간 달력 뷰 (상단 주간 주요 목표 + 선택된 주 표시) -->
                     <div id="week-view-container" class="hidden p-3 sm:p-4 bg-slate-50/40 max-h-[780px] overflow-y-auto space-y-3">
                         <!-- 주간 주요 목표 영역 -->
                         <div class="bg-white rounded-2xl border border-violet-200/80 p-3 shadow-2xs">
@@ -186,7 +186,7 @@
                         </div>
 
                         <div class="space-y-3" id="weekly-calendar-grid">
-                            <!-- JS로 오늘이 속한 해당 주 블록 렌더링 -->
+                            <!-- JS로 선택된 주 블록 렌더링 -->
                         </div>
                     </div>
 
@@ -236,44 +236,81 @@
             <!-- 목표 · 할 일 · 회고 메모 영역 (모바일: '일정' 버튼 선택 시 표시 / 기본 표시, 데스크톱 우측 40%) -->
             <div id="management-pane-wrapper" class="flex flex-col gap-4 min-w-0 order-1 lg:order-2">
 
-                <!-- 1. 오늘의 핵심 목표 (Top 3 Priorities - 할 일 완료 상태 연동) -->
-                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
-                    <div class="flex items-center justify-between mb-2.5">
-                        <div class="flex items-center gap-2">
-                            <div class="p-1.5 rounded-lg bg-amber-50 text-amber-500">
-                                <i data-lucide="target" class="w-3.5 h-3.5"></i>
+                <!-- 1. 오늘의 핵심 목표 / 주간 목표 / 월간 목표 폴더 탭 카드 -->
+                <section id="goals-panel-section" class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
+                    <div class="flex items-end justify-between gap-2 border-b border-slate-200/80 mb-3 pt-1">
+                        <div class="flex items-center gap-1.5 min-w-0" role="tablist" aria-label="목표 구분">
+                            <button type="button" role="tab" aria-selected="true" data-goal-tab="today" class="goal-sheet-tab goal-sheet-tab--active inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-t-xl border border-b-0 transition-all cursor-pointer">
+                                <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                                <span>오늘의 핵심 목표</span>
+                            </button>
+                            <button type="button" role="tab" aria-selected="false" data-goal-tab="week" class="goal-sheet-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-t-xl border border-b-0 transition-all cursor-pointer">
+                                <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+                                <span>주간 목표</span>
+                            </button>
+                            <button type="button" role="tab" aria-selected="false" data-goal-tab="month" class="goal-sheet-tab inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-t-xl border border-b-0 transition-all cursor-pointer">
+                                <span class="w-2 h-2 rounded-full bg-violet-500 shrink-0"></span>
+                                <span>월간 목표</span>
+                            </button>
+                        </div>
+                        <span id="goals-panel-period-badge" class="hidden sm:inline-block text-[10.5px] font-semibold text-slate-400 pb-1.5 shrink-0">Top 3</span>
+                    </div>
+
+                    <!-- 탭 1: 오늘의 핵심 목표 -->
+                    <div id="goal-pane-today" class="goal-tab-pane block">
+                        <div class="space-y-2" id="priorities-container">
+                            <div data-priority-row-idx="0" class="priority-slot-row flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 transition-colors">
+                                <div class="flex items-center gap-2 min-w-0 flex-1">
+                                    <span data-priority-badge-idx="0" class="priority-badge w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">1</span>
+                                    <span data-priority-display-idx="0" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
+                                </div>
+                                <button type="button" data-clear-priority-idx="0" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
                             </div>
-                            <h2 class="font-bold text-slate-800 text-sm">오늘의 핵심 목표 Top 3</h2>
+                            <div data-priority-row-idx="1" class="priority-slot-row flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 transition-colors">
+                                <div class="flex items-center gap-2 min-w-0 flex-1">
+                                    <span data-priority-badge-idx="1" class="priority-badge w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">2</span>
+                                    <span data-priority-display-idx="1" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
+                                </div>
+                                <button type="button" data-clear-priority-idx="1" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <div data-priority-row-idx="2" class="priority-slot-row flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 transition-colors">
+                                <div class="flex items-center gap-2 min-w-0 flex-1">
+                                    <span data-priority-badge-idx="2" class="priority-badge w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">3</span>
+                                    <span data-priority-display-idx="2" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
+                                </div>
+                                <button type="button" data-clear-priority-idx="2" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    <div class="space-y-2" id="priorities-container">
-                        <div data-priority-row-idx="0" class="priority-slot-row flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 transition-colors">
-                            <div class="flex items-center gap-2 min-w-0 flex-1">
-                                <span data-priority-badge-idx="0" class="priority-badge w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">1</span>
-                                <span data-priority-display-idx="0" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
-                            </div>
-                            <button type="button" data-clear-priority-idx="0" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+
+                    <!-- 탭 2: 주간 목표 -->
+                    <div id="goal-pane-week" class="goal-tab-pane hidden space-y-2.5">
+                        <form id="panel-week-goal-form" class="flex items-center gap-1.5">
+                            <input type="text" id="panel-week-goal-input" placeholder="이번 주 목표 추가..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                            <button type="submit" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
+                                추가
                             </button>
-                        </div>
-                        <div data-priority-row-idx="1" class="priority-slot-row flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 transition-colors">
-                            <div class="flex items-center gap-2 min-w-0 flex-1">
-                                <span data-priority-badge-idx="1" class="priority-badge w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">2</span>
-                                <span data-priority-display-idx="1" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
-                            </div>
-                            <button type="button" data-clear-priority-idx="1" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </form>
+                        <ul id="panel-week-goals-list" class="space-y-1.5 max-h-[170px] overflow-y-auto pr-0.5"></ul>
+                        <p id="panel-week-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-3">등록된 주간 목표가 없습니다.</p>
+                    </div>
+
+                    <!-- 탭 3: 월간 목표 -->
+                    <div id="goal-pane-month" class="goal-tab-pane hidden space-y-2.5">
+                        <form id="panel-month-goal-form" class="flex items-center gap-1.5">
+                            <input type="text" id="panel-month-goal-input" placeholder="이번 달 목표 추가..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
+                            <button type="submit" class="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
+                                추가
                             </button>
-                        </div>
-                        <div data-priority-row-idx="2" class="priority-slot-row flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 transition-colors">
-                            <div class="flex items-center gap-2 min-w-0 flex-1">
-                                <span data-priority-badge-idx="2" class="priority-badge w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">3</span>
-                                <span data-priority-display-idx="2" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
-                            </div>
-                            <button type="button" data-clear-priority-idx="2" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
-                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
+                        </form>
+                        <ul id="panel-month-goals-list" class="space-y-1.5 max-h-[170px] overflow-y-auto pr-0.5"></ul>
+                        <p id="panel-month-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-3">등록된 월간 목표가 없습니다.</p>
                     </div>
                 </section>
 
