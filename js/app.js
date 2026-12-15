@@ -77,6 +77,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const viewModeBtns = document.querySelectorAll('.view-mode-btn');
     const selectedDatePill = document.getElementById('selected-date-pill');
 
+    // 모바일/태블릿 일정·상세·주기 영역이 1024px 미만에서 보이도록 클래스 보정
+    const mobilePaneGroup = openRecurringSummaryBtn?.closest('.flex.lg\\:hidden');
+    if (mobilePaneGroup) {
+        mobilePaneGroup.classList.remove('flex', 'lg:hidden');
+        mobilePaneGroup.classList.add('flex', 'max-lg:flex', 'lg:hidden');
+    }
+
     // 설정 및 주기 모달 DOM
     const openSettingsModalBtn = document.getElementById('open-settings-modal-btn');
     const settingsModal = document.getElementById('settings-modal');
@@ -167,14 +174,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     const openOverviewModalBtn = document.getElementById('open-overview-modal-btn');
     const closeOverviewModalBtn = document.getElementById('close-overview-modal-btn');
 
-    // 모바일 / 태블릿 / 데스크톱 판별 (모바일 < 768px, 태블릿 768px ~ 1023px)
+    // 모바일(<768px) / 태블릿(768px~1023px 또는 터치 태블릿) / 데스크톱 구분 및 별도 줌 상태
     const deviceFontScales = {
         mobile: 1,
         tablet: 1
     };
 
+    function isTouchTabletViewport() {
+        const w = window.innerWidth;
+        const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        const isIPadUA = /iPad|Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+        return (w >= 768 && w < 1024) || ((isCoarsePointer || isIPadUA) && w >= 768 && w <= 1180);
+    }
+
     function getCurrentFontDeviceType() {
-        if (window.innerWidth < 768) return 'mobile';
+        if (window.innerWidth < 768 && !isTouchTabletViewport()) return 'mobile';
+        if (isTouchTabletViewport()) return 'tablet';
         if (window.innerWidth < 1024) return 'tablet';
         return 'desktop';
     }
