@@ -501,7 +501,7 @@
         return movedCount;
     }
 
-    // 기준일 주변 기간에 주기 규칙 반영
+    // 기준일 주변 기간에 주기 규칙 반영 (일정 및 해당 날짜 할 일 목록 함께 추가)
     async function applyRecurringRulesToDates(anchorDate = new Date()) {
         if (!Array.isArray(state.recurringRules) || state.recurringRules.length === 0) return;
 
@@ -556,12 +556,13 @@
 
                 if (!matched) return;
 
-                const alreadyExists = existingDay.schedules.some(
-                    s => s.recurringRuleId === rule.id
+                const scheduleId = `rec-${rule.id}-${dateKey}`;
+                const alreadyScheduleExists = existingDay.schedules.some(
+                    s => s.recurringRuleId === rule.id || s.id === scheduleId
                 );
-                if (!alreadyExists) {
+                if (!alreadyScheduleExists) {
                     existingDay.schedules.push({
-                        id: `rec-${rule.id}-${dateKey}`,
+                        id: scheduleId,
                         recurringRuleId: rule.id,
                         title: rule.title,
                         category: rule.category || 'work',
@@ -569,6 +570,24 @@
                         end: rule.end,
                         note: rule.note || '',
                         completed: false
+                    });
+                    changed = true;
+                }
+
+                const todoId = `rec-todo-${rule.id}-${dateKey}`;
+                const alreadyTodoExists = existingDay.todos.some(
+                    t => t.recurringRuleId === rule.id || t.id === todoId
+                );
+                if (!alreadyTodoExists) {
+                    existingDay.todos.push({
+                        id: todoId,
+                        recurringRuleId: rule.id,
+                        text: rule.title,
+                        category: rule.category || 'work',
+                        completed: false,
+                        scheduleId,
+                        start: rule.start,
+                        end: rule.end
                     });
                     changed = true;
                 }
