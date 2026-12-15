@@ -140,7 +140,7 @@
         moreTooltip.style.top = `${top}px`;
     }
 
-    function bindCalendarScheduleItemEvents(el, item, dateObj, dateKey) {
+    function bindCalendarScheduleItemEvents(el, item, allDaySchedules, dateObj, dateKey) {
         const moreTooltip = document.getElementById('more-schedules-tooltip');
         el.addEventListener('mouseenter', (e) => {
             if (moreTooltip && !moreTooltip.classList.contains('hidden')) return;
@@ -156,10 +156,8 @@
         el.addEventListener('click', (e) => {
             e.stopPropagation();
             hideCalendarTooltip();
-            hideMoreSchedulesTooltip();
-            state.currentDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-            global.DayFlowApp.loadDayData(state.currentDate);
-            global.DayFlowApp.openEditModal(item, dateKey, false);
+            const listToShow = Array.isArray(allDaySchedules) && allDaySchedules.length > 0 ? allDaySchedules : [item];
+            showMoreSchedulesTooltip(el, listToShow, dateObj, dateKey);
         });
     }
 
@@ -542,7 +540,7 @@
                         </div>
                         <div class="truncate font-semibold">${escapeHtml(item.title)}</div>
                     `;
-                    bindCalendarScheduleItemEvents(pillEl, item, d, key);
+                    bindCalendarScheduleItemEvents(pillEl, item, schedules, d, key);
                     itemsContainer.appendChild(pillEl);
                 });
                 if (schedules.length > 2) {
@@ -613,7 +611,7 @@
         );
     }
 
-    // 월간 달력 렌더링
+    // 월간 달력 렌더링 (날짜 셀당 간략 일정 1건 표시 및 클릭 시 팝업 목록 경유 수정)
     function renderMonthlyCalendar() {
         const monthlyCalendarGrid = document.getElementById('monthly-calendar-grid');
         if (!monthlyCalendarGrid) return;
@@ -668,7 +666,7 @@
             `;
 
             const itemsContainer = cell.querySelector('.month-cell-items');
-            const visibleItems = schedules.slice(0, 2);
+            const visibleItems = schedules.slice(0, 1);
             visibleItems.forEach(item => {
                 const isWork = item.category === 'work';
                 const badgeStyle = isWork
@@ -678,15 +676,15 @@
                 const pillEl = document.createElement('div');
                 pillEl.className = `month-schedule-pill px-1 py-0.5 rounded border text-[9.5px] leading-tight truncate font-medium transition-colors ${badgeStyle} ${item.completed ? 'opacity-60 text-slate-500' : ''}`;
                 pillEl.innerHTML = `<span class="font-bold">${item.start}</span> ${escapeHtml(item.title)}`;
-                bindCalendarScheduleItemEvents(pillEl, item, cellDate, key);
+                bindCalendarScheduleItemEvents(pillEl, item, schedules, cellDate, key);
                 itemsContainer.appendChild(pillEl);
             });
 
-            if (schedules.length > 2) {
+            if (schedules.length > 1) {
                 const moreBtn = document.createElement('button');
                 moreBtn.type = 'button';
                 moreBtn.className = 'text-[9.5px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline pl-0.5 text-left';
-                moreBtn.textContent = `+${schedules.length - 2}개 더보기`;
+                moreBtn.textContent = `+${schedules.length - 1}개 더보기`;
                 moreBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     showMoreSchedulesTooltip(moreBtn, schedules, cellDate, key);
