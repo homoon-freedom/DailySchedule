@@ -101,6 +101,10 @@ body {
         display: inline-flex !important;
     }
 
+    #tablet-landscape-recurring-btn {
+        display: inline-flex !important;
+    }
+
     .tablet-landscape-left #calendar-toolbar .view-mode-btn--day,
     .tablet-landscape-left #calendar-toolbar .view-mode-btn--week,
     .tablet-landscape-left #calendar-toolbar .view-mode-btn--month,
