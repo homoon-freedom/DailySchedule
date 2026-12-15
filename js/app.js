@@ -79,10 +79,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const calendarPaneWrapper = document.getElementById('calendar-pane-wrapper');
     const managementPaneWrapper = document.getElementById('management-pane-wrapper');
     const viewModeBtns = document.querySelectorAll('.view-mode-btn');
+    const dayViewModeBtn = document.querySelector('.view-mode-btn--day');
+    const dayViewModeLabel = document.querySelector('.view-mode-label--day');
+    const viewModeSwitcher = document.getElementById('view-mode-switcher');
     const selectedDatePill = document.getElementById('selected-date-pill');
     const calendarToolbar = document.getElementById('calendar-toolbar');
 
     // 태블릿 가로모드 홈 버튼 및 상단 주간달력 · 월간달력 전체화면 버튼/오버레이 DOM
+    const tabletLandscapeNavGroup = document.getElementById('tablet-landscape-nav-group');
     const tabletLandscapeHomeBtn = document.getElementById('tablet-landscape-home-btn');
     const topCalGroup = document.getElementById('top-cal-group');
     const topCalBtns = document.querySelectorAll('.top-cal-btn');
@@ -342,6 +346,66 @@ document.addEventListener('DOMContentLoaded', async () => {
         return !isTabletLandscape() && (isTabletPortrait() || isMobileOnlyViewport()) && state.mobilePane === 'manage';
     }
 
+    // 태블릿 가로모드 메인 화면 스위처 라벨 및 버튼 동기화 (홈 · 주간달력 · 월간달력)
+    function syncTabletLandscapeSwitcherUi() {
+        const landscapeTablet = isTabletLandscape();
+
+        if (dayViewModeLabel) {
+            dayViewModeLabel.textContent = landscapeTablet ? '홈' : '일간';
+        }
+
+        if (viewModeSwitcher) {
+            let mainSwitchGroup = viewModeSwitcher.querySelector('.tablet-main-switch-group');
+            if (!mainSwitchGroup) {
+                mainSwitchGroup = document.createElement('div');
+                mainSwitchGroup.className = 'tablet-main-switch-group hidden items-center gap-1';
+
+                const homeBtn = document.createElement('button');
+                homeBtn.type = 'button';
+                homeBtn.dataset.tabletMainView = 'day';
+                homeBtn.className = 'tablet-main-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap';
+                homeBtn.textContent = '홈';
+
+                const weekBtn = document.createElement('button');
+                weekBtn.type = 'button';
+                weekBtn.dataset.tabletMainView = 'week';
+                weekBtn.className = 'tablet-main-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap';
+                weekBtn.textContent = '주간달력';
+
+                const monthBtn = document.createElement('button');
+                monthBtn.type = 'button';
+                monthBtn.dataset.tabletMainView = 'month';
+                monthBtn.className = 'tablet-main-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap';
+                monthBtn.textContent = '월간달력';
+
+                [homeBtn, weekBtn, monthBtn].forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const target = btn.dataset.tabletMainView;
+                        if (target === 'day') {
+                            goToTabletLandscapeHome();
+                        } else {
+                            setFullscreenCalendar(target);
+                        }
+                    });
+                    mainSwitchGroup.appendChild(btn);
+                });
+
+                viewModeSwitcher.appendChild(mainSwitchGroup);
+            }
+
+            mainSwitchGroup.classList.toggle('hidden', !landscapeTablet);
+            mainSwitchGroup.classList.toggle('flex', landscapeTablet);
+
+            const activeKey = fullscreenCalMode || (state.currentView === 'week' || state.currentView === 'month' ? state.currentView : 'day');
+            mainSwitchGroup.querySelectorAll('.tablet-main-switch-btn').forEach(btn => {
+                const isSelected = btn.dataset.tabletMainView === activeKey;
+                btn.className = isSelected
+                    ? 'tablet-main-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-indigo-600 shadow-2xs transition-all whitespace-nowrap'
+                    : 'tablet-main-switch-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all whitespace-nowrap';
+            });
+        }
+    }
+
     // 할 일 목록 시간대별 정렬 (시간 미지정 항목 상단 · 시간 지정 항목 하단 시간순)
     function sortTodosByTimeSlot() {
         if (!Array.isArray(state.dayData.todos) || state.dayData.todos.length <= 1) return;
@@ -522,7 +586,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (calendarToolbar) {
-            calendarToolbar.classList.toggle('hidden', landscapeTablet);
+            calendarToolbar.classList.toggle('hidden', false);
         }
 
         if (topCalGroup) {
@@ -555,6 +619,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             openRecurringSummaryBtn.classList.remove('hidden');
             openRecurringSummaryBtn.classList.add('inline-flex');
         }
+
+        syncTabletLandscapeSwitcherUi();
 
         if (fullscreenCalMode) {
             calendarPaneWrapper.classList.remove('hidden');
@@ -1366,7 +1432,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     viewModeBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            state.currentView = btn.dataset.view;
+            const nextView = btn.dataset.view;
+            if (isTabletLandscape() && nextView === 'day') {
+                goToTabletLandscapeHome();
+                return;
+            }
+            state.currentView = nextView;
             viewModeBtns.forEach(b => {
                 b.classList.remove('bg-white', 'text-indigo-600', 'font-bold', 'shadow-2xs');
                 b.classList.add('text-slate-600', 'font-semibold');
