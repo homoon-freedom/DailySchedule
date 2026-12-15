@@ -174,6 +174,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             managementPaneWrapper.classList.remove('hidden');
             managementPaneWrapper.classList.add('flex');
         }
+
+        renderAll();
     }
 
     // All Day 버튼 시각 상태 동기화
@@ -269,7 +271,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
 
-        if (state.currentView === 'day') {
+        const isMobileManageVisible = window.innerWidth < 1024 && state.mobilePane === 'manage';
+
+        if (isMobileManageVisible || state.currentView === 'day') {
             currentDateText.textContent = formatKoreanDate(state.currentDate);
         } else if (state.currentView === 'week') {
             const selectedWeekDays = getWeekDays(state.currentDate);
@@ -548,6 +552,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     // ================= 이벤트 리스너 등록 =================
+    window.addEventListener('resize', () => {
+        renderAll();
+    });
+
     mobilePaneBtns.forEach(btn => {
         btn.addEventListener('click', () => {
             setMobilePane(btn.dataset.mobilePane);
