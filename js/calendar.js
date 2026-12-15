@@ -1,6 +1,6 @@
 /**
  * js/calendar.js
- * 일간 타임라인, 주간 달력(오늘이 있는 주), 월간 달력, 주간/월간 목표, 통합 보기 및 툴팁 렌더링
+ * 일간 타임라인, 주간 달력, 월간 달력, 주간/월간 목표, 통합 보기 및 툴팁 렌더링
  */
 (function (global) {
     'use strict';
@@ -409,14 +409,18 @@
         });
     }
 
-    // 주간 달력 렌더링 (오늘이 있는 해당 주만 표시)
+    // 주간 달력 렌더링 (선택된 state.currentDate가 속한 주 표시)
     function renderWeeklyCalendar() {
         const weeklyCalendarGrid = document.getElementById('weekly-calendar-grid');
         if (!weeklyCalendarGrid) return;
         weeklyCalendarGrid.innerHTML = '';
 
-        const anchor = new Date(); // 오늘이 속한 주
-        const selectedKey = getDateKey(state.currentDate);
+        const anchor = state.currentDate;
+        const selectedKey = getDateKey(anchor);
+        const currentWeekKey = getISOWeekKey(new Date());
+        const targetWeekKey = getISOWeekKey(anchor);
+        const isCurrentActualWeek = targetWeekKey === currentWeekKey;
+
         const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
         const weekDays = getWeekDays(anchor);
         const weekLabel = getWeekDisplayLabel(anchor);
@@ -429,14 +433,20 @@
         });
 
         const weekBlock = document.createElement('div');
-        weekBlock.className = 'rounded-2xl border bg-indigo-50/25 border-indigo-300 ring-1 ring-indigo-300/60 p-2.5 transition-all';
+        weekBlock.className = `rounded-2xl border p-2.5 transition-all ${
+            isCurrentActualWeek
+                ? 'bg-indigo-50/25 border-indigo-300 ring-1 ring-indigo-300/60'
+                : 'bg-white border-slate-200/90'
+        }`;
 
         const headerHtml = `
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-200/70">
                 <div class="flex items-center gap-2">
-                    <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border bg-indigo-600 text-white border-indigo-600">
-                        이번 주
-                    </span>
+                    ${isCurrentActualWeek ? `
+                        <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border bg-indigo-600 text-white border-indigo-600">
+                            이번 주
+                        </span>
+                    ` : ''}
                     <span class="text-xs font-bold text-slate-800">${weekLabel}</span>
                     <span class="text-[11px] font-medium text-slate-400">(${rangeStr})</span>
                 </div>
