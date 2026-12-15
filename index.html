@@ -40,17 +40,8 @@
                         </button>
                     </div>
 
-                    <!-- 줌아웃/줌인 + 오늘 & 전체일정 버튼 그룹 -->
+                    <!-- 오늘 · 전체일정 · 줌아웃 · 줌인 버튼 그룹 -->
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80">
-                            <button type="button" id="zoom-out-btn" class="p-1.5 rounded-md hover:bg-white hover:shadow-2xs text-slate-600 active:scale-95 transition-all" title="글씨 축소" aria-label="글씨 축소">
-                                <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
-                            </button>
-                            <button type="button" id="zoom-in-btn" class="p-1.5 rounded-md hover:bg-white hover:shadow-2xs text-slate-600 active:scale-95 transition-all" title="글씨 확대" aria-label="글씨 확대">
-                                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
-
                         <button id="today-btn" class="inline-flex items-center justify-center p-2 lg:px-2.5 lg:py-1.5 text-[11px] font-semibold bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 active:scale-95 transition-all shadow-2xs" title="오늘" aria-label="오늘">
                             <i data-lucide="calendar-check" class="w-3.5 h-3.5 lg:hidden"></i>
                             <span class="hidden lg:inline">오늘</span>
@@ -60,6 +51,15 @@
                             <i data-lucide="layers" class="w-3.5 h-3.5"></i>
                             <span class="hidden lg:inline">전체일정</span>
                         </button>
+
+                        <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80">
+                            <button type="button" id="zoom-out-btn" class="p-1.5 rounded-md hover:bg-white hover:shadow-2xs text-slate-600 active:scale-95 transition-all" title="글씨 축소" aria-label="글씨 축소">
+                                <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" id="zoom-in-btn" class="p-1.5 rounded-md hover:bg-white hover:shadow-2xs text-slate-600 active:scale-95 transition-all" title="글씨 확대" aria-label="글씨 확대">
+                                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
