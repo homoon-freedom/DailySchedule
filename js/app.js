@@ -52,11 +52,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderPrioritiesAndMemo
     } = window.DayFlowManagement;
 
+    // 기기별 글씨 크기 배율 저장 키 및 상수
+    const FONT_SCALE_META_KEYS = {
+        mobile: 'dayflow_font_scale_mobile_v1',
+        tablet: 'dayflow_font_scale_tablet_v1'
+    };
+    const FONT_SCALE_STEP = 0.06;
+    const FONT_SCALE_MIN = 0.82;
+    const FONT_SCALE_MAX = 1.36;
+
     // 주요 DOM 요소 참조
     const currentDateText = document.getElementById('current-date-text');
     const datePickerInput = document.getElementById('date-picker-input');
     const prevPeriodBtn = document.getElementById('prev-period-btn');
     const nextPeriodBtn = document.getElementById('next-period-btn');
+    const zoomOutBtn = document.getElementById('zoom-out-btn');
+    const zoomInBtn = document.getElementById('zoom-in-btn');
     const todayBtn = document.getElementById('today-btn');
     const filterBtns = document.querySelectorAll('.filter-btn');
     const mobilePaneBtns = document.querySelectorAll('.mobile-pane-btn');
@@ -156,6 +167,50 @@ document.addEventListener('DOMContentLoaded', async () => {
     const overviewModal = document.getElementById('overview-modal');
     const openOverviewModalBtn = document.getElementById('open-overview-modal-btn');
     const closeOverviewModalBtn = document.getElementById('close-overview-modal-btn');
+
+    // 모바일 / 태블릿 / 데스크톱 판별 (모바일 < 768px, 태블릿 768px ~ 1023px)
+    const deviceFontScales = {
+        mobile: 1,
+        tablet: 1
+    };
+
+    function getCurrentFontDeviceType() {
+        if (window.innerWidth < 768) return 'mobile';
+        if (window.innerWidth < 1024) return 'tablet';
+        return 'desktop';
+    }
+
+    function clampFontScale(val) {
+        const num = Number(val);
+        if (!Number.isFinite(num) || num <= 0) return 1;
+        return Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, Number(num.toFixed(2))));
+    }
+
+    async function loadSavedFontScales() {
+        const [savedMobile, savedTablet] = await Promise.all([
+            DayFlowDB.getMeta(FONT_SCALE_META_KEYS.mobile),
+            DayFlowDB.getMeta(FONT_SCALE_META_KEYS.tablet)
+        ]);
+        deviceFontScales.mobile = clampFontScale(savedMobile ?? 1);
+        deviceFontScales.tablet = clampFontScale(savedTablet ?? 1);
+    }
+
+    function applyFontScaleForViewport() {
+        const deviceType = getCurrentFontDeviceType();
+        const scale = deviceType === 'desktop' ? 1 : clampFontScale(deviceFontScales[deviceType]);
+        document.documentElement.style.fontSize = `${16 * scale}px`;
+    }
+
+    async function adjustFontScale(delta) {
+        const deviceType = getCurrentFontDeviceType();
+        const targetKey = deviceType === 'tablet' ? 'tablet' : 'mobile';
+        const nextScale = clampFontScale(deviceFontScales[targetKey] + delta);
+        deviceFontScales[targetKey] = nextScale;
+        applyFontScaleForViewport();
+        await DayFlowDB.setMeta(FONT_SCALE_META_KEYS[targetKey], nextScale);
+        const label = targetKey === 'tablet' ? '태블릿' : '모바일';
+        showToast(`${label} 글씨 크기 ${Math.round(nextScale * 100)}%`);
+    }
 
     // 목표 폴더 탭 UI 동기화
     function syncGoalTabUi() {
@@ -305,6 +360,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 전체 화면 렌더링
     function renderAll() {
+        applyFontScaleForViewport();
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
 
@@ -592,6 +648,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     // ================= 이벤트 리스너 등록 =================
     window.addEventListener('resize', () => {
         renderAll();
+    });
+
+    zoomOutBtn?.addEventListener('click', () => {
+        adjustFontScale(-FONT_SCALE_STEP);
+    });
+
+    zoomInBtn?.addEventListener('click', () => {
+        adjustFontScale(FONT_SCALE_STEP);
     });
 
     goalSheetTabs.forEach(tab => {
@@ -1137,6 +1201,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     setMobilePane('manage');
     initTimeControls();
     await initializeDatabaseAndSampleData();
+    await loadSavedFontScales();
+    applyFontScaleForViewport();
     const movedTodosCount = await carryOverUncompletedTodos(new Date());
     await loadDayData(state.currentDate);
     if (movedTodosCount > 0) {
