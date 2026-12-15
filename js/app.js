@@ -233,13 +233,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         state.mobilePane = pane === 'detail' ? 'detail' : 'manage';
 
         mobilePaneBtns.forEach(btn => {
-            const isActive = btn.dataset.mobilePane === state.mobilePane;
+            const paneKey = btn.dataset.mobilePane;
+            const isActive = paneKey === state.mobilePane;
+            btn.textContent = paneKey === 'detail' ? '상세' : '일정';
+            btn.setAttribute('aria-selected', String(isActive));
+
             if (isActive) {
-                btn.classList.add('bg-indigo-600', 'text-white', 'font-bold', 'shadow-2xs');
-                btn.classList.remove('text-slate-600', 'font-semibold');
+                btn.className = 'mobile-pane-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition-all';
             } else {
-                btn.classList.remove('bg-indigo-600', 'text-white', 'font-bold', 'shadow-2xs');
-                btn.classList.add('text-slate-600', 'font-semibold');
+                btn.className = 'mobile-pane-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all';
             }
         });
 
