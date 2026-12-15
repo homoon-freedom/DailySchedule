@@ -235,6 +235,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         return !isTabletViewport() && window.innerWidth < 768;
     }
 
+    function isMobilePortraitMode() {
+        return window.innerWidth < 768 && isPortraitOrientation();
+    }
+
     // 현재 '일정' 패널이 활성화된 상태인지 여부
     function isScheduleManageActive() {
         return !isTabletLandscape() && (isTabletPortrait() || isMobileOnlyViewport()) && state.mobilePane === 'manage';
@@ -597,7 +601,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         datePickerInput.value = getDateKey(state.currentDate);
-        selectedDatePill.textContent = `${formatShortDate(state.currentDate)}`;
+        selectedDatePill.textContent = isMobilePortraitMode()
+            ? formatShortDate(new Date())
+            : formatShortDate(state.currentDate);
         if (fullscreenCalDateBadge) {
             fullscreenCalDateBadge.textContent = formatKoreanDate(state.currentDate);
         }
