@@ -222,6 +222,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         return !isTabletViewport() && window.innerWidth < 768;
     }
 
+    // 현재 '일정' 패널이 활성화된 상태인지 여부 (모바일/태블릿 세로모드에서 '일정' 탭 선택 시)
+    function isScheduleManageActive() {
+        return !isTabletLandscape() && (isTabletPortrait() || isMobileOnlyViewport()) && state.mobilePane === 'manage';
+    }
+
     // 할 일 목록 시간대별 정렬 (시간 미지정 항목 상단 · 시간 지정 항목 하단 시간순)
     function sortTodosByTimeSlot() {
         if (!Array.isArray(state.dayData.todos) || state.dayData.todos.length <= 1) return;
@@ -565,7 +570,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
 
-        const isMobileManageVisible = !isTabletLandscape() && (isTabletPortrait() || isMobileOnlyViewport()) && state.mobilePane === 'manage';
+        const isMobileManageVisible = isScheduleManageActive();
 
         if (isMobileManageVisible || (isTabletLandscape() && !fullscreenCalMode) || state.currentView === 'day') {
             currentDateText.textContent = formatKoreanDate(state.currentDate);
@@ -997,7 +1002,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     prevPeriodBtn.addEventListener('click', async () => {
-        if (state.currentView === 'day') {
+        if (isScheduleManageActive() || state.currentView === 'day') {
             state.currentDate.setDate(state.currentDate.getDate() - 1);
         } else if (state.currentView === 'week') {
             state.currentDate.setDate(state.currentDate.getDate() - 7);
@@ -1008,7 +1013,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     nextPeriodBtn.addEventListener('click', async () => {
-        if (state.currentView === 'day') {
+        if (isScheduleManageActive() || state.currentView === 'day') {
             state.currentDate.setDate(state.currentDate.getDate() + 1);
         } else if (state.currentView === 'week') {
             state.currentDate.setDate(state.currentDate.getDate() + 7);
