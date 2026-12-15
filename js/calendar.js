@@ -611,7 +611,7 @@
         );
     }
 
-    // 월간 달력 렌더링 (날짜 셀당 간략 일정 1건 표시 및 클릭 시 팝업 목록 경유 수정)
+    // 월간 달력 렌더링 (날짜 건수 제거 + 날짜 오른쪽 + 일정 추가 버튼 배치)
     function renderMonthlyCalendar() {
         const monthlyCalendarGrid = document.getElementById('monthly-calendar-grid');
         if (!monthlyCalendarGrid) return;
@@ -654,13 +654,15 @@
                 : (weekday === 6 ? 'text-rose-500' : (weekday === 5 ? 'text-indigo-600' : 'text-slate-700'));
 
             cell.innerHTML = `
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-1">
                     <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center ${
                         isTodayDate
                             ? 'bg-indigo-600 text-white'
                             : (isSelected ? 'bg-indigo-100 text-indigo-800' : dateColor)
                     }">${cellDate.getDate()}</span>
-                    ${schedules.length > 0 ? `<span class="text-[9px] font-semibold text-slate-400">${schedules.length}건</span>` : ''}
+                    <button type="button" class="quick-add-month-cell-btn p-0.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors shrink-0" title="이 날짜에 일정 추가" aria-label="이 날짜에 일정 추가">
+                        <i data-lucide="plus" class="w-3 h-3"></i>
+                    </button>
                 </div>
                 <div class="month-cell-items space-y-0.5 mt-1 flex-1 overflow-hidden"></div>
             `;
@@ -691,6 +693,15 @@
                 });
                 itemsContainer.appendChild(moreBtn);
             }
+
+            cell.querySelector('.quick-add-month-cell-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                hideCalendarTooltip();
+                hideMoreSchedulesTooltip();
+                state.currentDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate());
+                global.DayFlowApp.loadDayData(state.currentDate);
+                global.DayFlowApp.openAddModal('09:00', '10:00', key);
+            });
 
             cell.addEventListener('click', () => {
                 hideMoreSchedulesTooltip();
