@@ -433,7 +433,13 @@
     }
 
     function isTabletMode() {
-        return window.innerWidth >= 768 && window.innerWidth < 1024;
+        const w = window.innerWidth;
+        const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        const isIPadUA = /iPad/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+        const isAndroidTablet = /Android/i.test(navigator.userAgent) && !/Mobile/i.test(navigator.userAgent);
+        if (isIPadUA || isAndroidTablet) return true;
+        if (isCoarsePointer && w >= 768 && w <= 1366) return true;
+        return w >= 768 && w < 1024;
     }
 
     function buildSingleWeekElement(weekAnchorDate, badgeLabel, isHighlightedWeek) {
@@ -575,7 +581,7 @@
         return weekBlock;
     }
 
-    // 주간 달력 렌더링 (태블릿 모드만 3주 표시, 모바일·데스크톱은 1주 표시)
+    // 주간 달력 렌더링 (태블릿 모드만 가로·세로 모두 3주 표시, 모바일·데스크톱은 1주 표시)
     function renderWeeklyCalendar() {
         const weeklyCalendarGrid = document.getElementById('weekly-calendar-grid');
         if (!weeklyCalendarGrid) return;
