@@ -29,6 +29,15 @@ body {
     box-shadow: 0 -2px 6px -1px rgba(15, 23, 42, 0.06);
 }
 
+/* 일정 추가/수정 날짜 입력창 정렬 및 폭 넘침 방지 */
+.schedule-date-field {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
 /* 메모 및 상세 메모 입력창: 내용 길이에 따라 가로 폭 자동 확장 */
 .auto-expand-memo {
     white-space: pre;
