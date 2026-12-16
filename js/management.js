@@ -15,6 +15,8 @@
     } = global.DayFlowUtils;
     const { saveDayData } = global.DayFlowStorage;
 
+    let showCompletedOnly = false;
+
     function getPrioritySlotText(slot) {
         return normalizePrioritySlot(slot).text;
     }
@@ -125,25 +127,53 @@
         return options.join('');
     }
 
-    // 투두 리스트 렌더링
+    function syncCompletedToggleButtonUi() {
+        const btn = document.getElementById('toggle-completed-todos-btn');
+        if (!btn) return;
+        btn.setAttribute('aria-pressed', String(showCompletedOnly));
+        if (showCompletedOnly) {
+            btn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition-colors shrink-0';
+            btn.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>전체 보기</span>`;
+        } else {
+            btn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-600 transition-colors shrink-0';
+            btn.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>완료 목록</span>`;
+        }
+    }
+
+    // 투두 리스트 렌더링 (완료 항목 하단 배치, 완료 목록 필터 및 업무/개인 카테고리 수정 지원)
     function renderTodos() {
         const todoListEl = document.getElementById('todo-list');
         const todoEmptyState = document.getElementById('todo-empty-state');
+        const todoEmptyText = document.getElementById('todo-empty-text');
         if (!todoListEl || !todoEmptyState) return;
         todoListEl.innerHTML = '';
 
-        const filteredTodos = state.dayData.todos.filter(t => {
+        syncCompletedToggleButtonUi();
+
+        const categoryFiltered = state.dayData.todos.filter(t => {
             if (state.currentFilter === 'all') return true;
             return t.category === state.currentFilter;
         });
 
-        if (filteredTodos.length === 0) {
+        const visibleTodos = showCompletedOnly
+            ? categoryFiltered.filter(t => Boolean(t.completed))
+            : [
+                ...categoryFiltered.filter(t => !t.completed),
+                ...categoryFiltered.filter(t => Boolean(t.completed))
+            ];
+
+        if (visibleTodos.length === 0) {
+            if (todoEmptyText) {
+                todoEmptyText.textContent = showCompletedOnly
+                    ? '완료된 할 일이 없습니다.'
+                    : '등록된 할 일이 없습니다.';
+            }
             todoEmptyState.classList.remove('hidden');
             return;
         }
         todoEmptyState.classList.add('hidden');
 
-        filteredTodos.forEach(todo => {
+        visibleTodos.forEach(todo => {
             const li = document.createElement('li');
             li.className = `flex flex-col gap-2 p-2 rounded-xl border transition-all group ${
                 todo.completed
@@ -166,7 +196,7 @@
             topRow.innerHTML = `
                 <div class="flex items-center gap-2 min-w-0 flex-1">
                     <input type="checkbox" ${todo.completed ? 'checked' : ''} class="todo-checkbox w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0">
-                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${badgeClass}">
+                    <span class="todo-category-badge text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${badgeClass}">
                         ${isWork ? '업무' : '개인'}
                     </span>
                     <span class="todo-text text-xs truncate cursor-pointer ${todo.completed ? 'text-slate-400 font-normal' : 'text-slate-700 font-medium'}" title="클릭하여 수정">
@@ -186,7 +216,7 @@
                     }" title="시작·종료 시간 지정">
                         <i data-lucide="clock" class="w-3 h-3"></i>
                     </button>
-                    <button type="button" class="edit-todo-btn p-1 rounded-md text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="할 일 수정">
+                    <button type="button" class="edit-todo-btn p-1 rounded-md text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="할 일 및 업무/개인 수정">
                         <i data-lucide="pencil" class="w-3 h-3"></i>
                     </button>
                     <button type="button" class="promote-todo-btn p-1 rounded-md transition-colors ${
@@ -213,13 +243,29 @@
             });
 
             const startInlineEdit = () => {
+                const badgeEl = topRow.querySelector('.todo-category-badge');
                 const textSpan = topRow.querySelector('.todo-text');
-                if (!textSpan) return;
+                if (!badgeEl || !textSpan || topRow.querySelector('.todo-inline-edit-wrap')) return;
+
+                const editWrap = document.createElement('div');
+                editWrap.className = 'todo-inline-edit-wrap flex items-center gap-1.5 flex-1 min-w-0';
+
+                const catSelect = document.createElement('select');
+                catSelect.className = 'bg-slate-50 border border-indigo-300 rounded-lg px-1.5 py-0.5 text-[10.5px] font-bold text-slate-700 focus:outline-none shrink-0 cursor-pointer';
+                catSelect.add(new Option('업무', 'work'));
+                catSelect.add(new Option('개인', 'personal'));
+                catSelect.value = todo.category === 'personal' ? 'personal' : 'work';
+
                 const input = document.createElement('input');
                 input.type = 'text';
                 input.value = todo.text;
                 input.className = 'flex-1 min-w-0 bg-indigo-50/60 border border-indigo-300 rounded-lg px-2 py-0.5 text-xs font-medium text-slate-800 focus:outline-none';
-                textSpan.replaceWith(input);
+
+                editWrap.appendChild(catSelect);
+                editWrap.appendChild(input);
+
+                badgeEl.remove();
+                textSpan.replaceWith(editWrap);
                 input.focus();
                 input.select();
 
@@ -228,9 +274,15 @@
                     if (finished) return;
                     finished = true;
                     const updatedText = input.value.trim();
-                    if (updatedText && updatedText !== todo.text) {
+                    const updatedCategory = catSelect.value === 'personal' ? 'personal' : 'work';
+                    const textChanged = Boolean(updatedText && updatedText !== todo.text);
+                    const catChanged = updatedCategory !== (todo.category || 'work');
+
+                    if (updatedText && (textChanged || catChanged)) {
                         const prevText = todo.text;
                         todo.text = updatedText;
+                        todo.category = updatedCategory;
+
                         if (Array.isArray(state.dayData.priorities)) {
                             state.dayData.priorities = state.dayData.priorities.map(slot => {
                                 const norm = normalizePrioritySlot(slot);
@@ -242,7 +294,10 @@
                         }
                         if (todo.scheduleId) {
                             const linkedSch = state.dayData.schedules.find(s => s.id === todo.scheduleId);
-                            if (linkedSch) linkedSch.title = updatedText;
+                            if (linkedSch) {
+                                linkedSch.title = updatedText;
+                                linkedSch.category = updatedCategory;
+                            }
                         }
                         saveDayData();
                         global.DayFlowApp.renderAll();
@@ -252,7 +307,20 @@
                     }
                 };
 
-                input.addEventListener('blur', commitEdit);
+                const handleBlur = (e) => {
+                    const nextTarget = e.relatedTarget;
+                    if (nextTarget && (nextTarget === catSelect || nextTarget === input)) {
+                        return;
+                    }
+                    commitEdit();
+                };
+
+                input.addEventListener('blur', handleBlur);
+                catSelect.addEventListener('blur', handleBlur);
+                catSelect.addEventListener('change', () => {
+                    input.focus();
+                });
+
                 input.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') {
                         e.preventDefault();
@@ -454,6 +522,15 @@
             personalMemo.value = state.personalMemoText || '';
         }
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const toggleCompletedBtn = document.getElementById('toggle-completed-todos-btn');
+        toggleCompletedBtn?.addEventListener('click', () => {
+            showCompletedOnly = !showCompletedOnly;
+            renderTodos();
+            lucide.createIcons();
+        });
+    });
 
     global.DayFlowManagement = {
         findLinkedTodoForSlot,
