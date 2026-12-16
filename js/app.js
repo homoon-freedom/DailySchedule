@@ -732,6 +732,43 @@ document.addEventListener('DOMContentLoaded', async () => {
         selectTabletLandscapeMainView('day');
     }
 
+    // 모바일 상세 버튼(일간 / 주간 / 월간) 표시 및 활성 상태 동기화
+    function syncMobileDetailViewButtons() {
+        const mobileOnly = isMobileOnlyViewport();
+        const detailBtns = document.querySelectorAll('.mobile-pane-detail-btn');
+        const manageBtn = document.querySelector('.mobile-pane-btn[data-mobile-pane="manage"]');
+
+        if (manageBtn) {
+            const isManageActive = state.mobilePane === 'manage';
+            manageBtn.setAttribute('aria-selected', String(isManageActive));
+            manageBtn.className = isManageActive
+                ? 'mobile-pane-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition-all'
+                : 'mobile-pane-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all';
+        }
+
+        detailBtns.forEach(btn => {
+            const viewKey = btn.dataset.mobileDetailView || 'day';
+            if (!mobileOnly) {
+                btn.classList.toggle('hidden', viewKey !== 'day');
+                btn.textContent = '상세';
+                const isActive = state.mobilePane === 'detail' && viewKey === 'day';
+                btn.setAttribute('aria-selected', String(isActive));
+                btn.className = isActive
+                    ? 'mobile-pane-btn mobile-pane-detail-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition-all'
+                    : 'mobile-pane-btn mobile-pane-detail-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all';
+                return;
+            }
+
+            btn.classList.remove('hidden');
+            btn.textContent = viewKey === 'week' ? '주간' : (viewKey === 'month' ? '월간' : '일간');
+            const isActive = state.mobilePane === 'detail' && state.currentView === viewKey;
+            btn.setAttribute('aria-selected', String(isActive));
+            btn.className = isActive
+                ? 'mobile-pane-btn mobile-pane-detail-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition-all'
+                : 'mobile-pane-btn mobile-pane-detail-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all';
+        });
+    }
+
     // 기기 및 가로/세로 방향에 따른 레이아웃 및 버튼 가시성 동기화
     function syncPaneVisibilityForDevice() {
         const landscapeTablet = isTabletLandscape();
@@ -785,6 +822,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             mobilePaneTabs.classList.toggle('flex', !landscapeTablet);
         }
 
+        syncMobileDetailViewButtons();
+
         if (openRecurringSummaryBtn) {
             openRecurringSummaryBtn.classList.remove('hidden');
             openRecurringSummaryBtn.classList.add('inline-flex');
@@ -834,22 +873,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         managementPaneWrapper.classList.add('flex');
     }
 
-    // 모바일/태블릿 화면 전환(일정 / 상세)
-    function setMobilePane(pane) {
+    // 모바일/태블릿 화면 전환(일정 / 상세[일간·주간·월간])
+    function setMobilePane(pane, detailView = null) {
         state.mobilePane = pane === 'detail' ? 'detail' : 'manage';
 
-        mobilePaneBtns.forEach(btn => {
-            const paneKey = btn.dataset.mobilePane;
-            const isActive = paneKey === state.mobilePane;
-            btn.textContent = paneKey === 'detail' ? '상세' : '일정';
-            btn.setAttribute('aria-selected', String(isActive));
-
-            if (isActive) {
-                btn.className = 'mobile-pane-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition-all';
-            } else {
-                btn.className = 'mobile-pane-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all';
-            }
-        });
+        if (state.mobilePane === 'detail' && (detailView === 'day' || detailView === 'week' || detailView === 'month')) {
+            state.currentView = detailView;
+            viewModeBtns.forEach(b => {
+                const active = b.dataset.view === state.currentView;
+                b.classList.toggle('bg-white', active);
+                b.classList.toggle('text-indigo-600', active);
+                b.classList.toggle('font-bold', active);
+                b.classList.toggle('shadow-2xs', active);
+                b.classList.toggle('text-slate-600', !active);
+                b.classList.toggle('font-semibold', !active);
+            });
+        }
 
         syncPaneVisibilityForDevice();
         renderAll();
@@ -1352,7 +1391,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     mobilePaneBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            setMobilePane(btn.dataset.mobilePane);
+            const pane = btn.dataset.mobilePane;
+            const detailView = btn.dataset.mobileDetailView || null;
+            setMobilePane(pane, detailView);
         });
     });
 
