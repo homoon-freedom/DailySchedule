@@ -29,6 +29,13 @@ body {
     box-shadow: 0 -2px 6px -1px rgba(15, 23, 42, 0.06);
 }
 
+/* 상세/달력 영역 상단 뷰 전환·+·날짜 라인 고정 */
+#calendar-toolbar {
+    position: sticky;
+    top: 57px;
+    z-index: 25;
+}
+
 /* 세로모드에서 상단 주간달력·월간달력 버튼만 제거 (하단 상세 탭은 유지) */
 @media (orientation: portrait), (max-width: 767px) and (max-aspect-ratio: 1/1) {
     #top-cal-group {
