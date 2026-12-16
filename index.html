@@ -134,8 +134,24 @@
             <!-- 달력 / 타임라인 영역 -->
             <div id="calendar-pane-wrapper" class="min-w-0 hidden lg:flex flex-col gap-4 order-2 lg:order-1">
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
-                    <!-- 상단 툴바 -->
+                    <!-- 상단 뷰 모드 전환 & 일정 추가 헤더 -->
                     <div id="calendar-toolbar" class="px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-100 flex flex-nowrap sm:flex-wrap items-center justify-between gap-1.5 sm:gap-2.5 bg-white">
+                        <!-- 뷰 모드 스위처 (일간 / 주간 / 월간) -->
+                        <div id="view-mode-switcher" class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 shrink-0" role="tablist">
+                            <button type="button" data-view="day" class="view-mode-btn view-mode-btn--day px-2 sm:px-3 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-bold bg-white text-indigo-600 shadow-2xs flex items-center gap-1 transition-all whitespace-nowrap shrink-0">
+                                <i data-lucide="clock" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
+                                <span class="view-mode-label--day">일간</span>
+                            </button>
+                            <button type="button" data-view="week" class="view-mode-btn view-mode-btn--week px-2 sm:px-3 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all whitespace-nowrap shrink-0">
+                                <i data-lucide="calendar-range" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
+                                <span>주간달력</span>
+                            </button>
+                            <button type="button" data-view="month" class="view-mode-btn view-mode-btn--month px-2 sm:px-3 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all whitespace-nowrap shrink-0">
+                                <i data-lucide="calendar-days" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
+                                <span>월간달력</span>
+                            </button>
+                        </div>
+
                         <!-- + 버튼 및 날짜 영역 -->
                         <div id="calendar-date-action-group" class="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
                             <button id="open-add-modal-btn" class="inline-flex items-center justify-center gap-1 p-1.5 sm:px-3 sm:py-1.5 bg-slate-100 hover:bg-white border border-slate-200/80 text-slate-700 hover:text-slate-900 hover:shadow-2xs text-[11px] font-semibold rounded-lg sm:rounded-xl active:scale-95 transition-all shrink-0" title="일정 추가" aria-label="일정 추가">
@@ -366,17 +382,23 @@
 
                 <!-- 4. 나만의 개인 메모장 -->
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 min-w-0">
-                    <div class="flex items-center justify-between gap-4">
-                        <div class="flex items-center gap-2">
-                            <div class="p-1.5 rounded-lg bg-slate-100 text-slate-600">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="p-1.5 rounded-lg bg-slate-100 text-slate-600 shrink-0">
                                 <i data-lucide="lock" class="w-3.5 h-3.5"></i>
                             </div>
-                            <h2 class="font-bold text-slate-800 text-sm">개인 메모</h2>
+                            <h2 class="font-bold text-slate-800 text-sm truncate">개인 메모</h2>
                         </div>
-                        <button type="button" id="toggle-personal-memo-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-600 transition-colors shrink-0" aria-expanded="false">
-                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                            <span>보기</span>
-                        </button>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" id="pc-personal-memo-lock-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 transition-colors shrink-0" title="PC 비밀번호로 개인 메모 보기/설정">
+                                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                                <span>비밀번호</span>
+                            </button>
+                            <button type="button" id="toggle-personal-memo-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-600 transition-colors shrink-0" aria-expanded="false">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                <span>보기</span>
+                            </button>
+                        </div>
                     </div>
                     <div id="personal-memo-body" class="hidden mt-2.5 min-w-0">
                         <textarea id="personal-memo" rows="3" placeholder="나만의 개인적인 생각, 비밀 메모, 언제든 꺼내보고 싶은 기록을 남겨보세요..." class="auto-auto-height w-full min-w-0 box-border bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-medium text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-none transition-all leading-relaxed"></textarea>
@@ -387,6 +409,50 @@
 
         </div>
     </main>
+
+    <!-- PC 개인 메모 비밀번호 입력/설정 모달 -->
+    <div id="pc-memo-password-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-2xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="p-1.5 rounded-lg bg-amber-50 text-amber-600">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                    </div>
+                    <h3 id="pc-memo-pw-title" class="font-bold text-sm text-slate-800">개인 메모 비밀번호</h3>
+                </div>
+                <button type="button" id="close-pc-memo-pw-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="pc-memo-pw-form" class="p-5 space-y-3.5">
+                <p id="pc-memo-pw-desc" class="text-[11px] text-slate-500 leading-relaxed">
+                    PC에서 개인 메모를 열 때 사용할 비밀번호를 입력하세요.
+                </p>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">비밀번호 (4자 이상)</label>
+                    <input type="password" id="pc-memo-pw-input" autocomplete="current-password" placeholder="비밀번호 입력" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20">
+                </div>
+
+                <div id="pc-memo-pw-error" class="hidden text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg"></div>
+
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <button type="button" id="reset-pc-memo-pw-btn" class="hidden text-[11px] font-semibold text-amber-700 hover:underline">
+                        비밀번호 변경/초기화
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" id="cancel-pc-memo-pw-btn" class="px-3.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+                            취소
+                        </button>
+                        <button type="submit" id="submit-pc-memo-pw-btn" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold rounded-xl shadow-2xs transition-all">
+                            확인
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- 전체화면 주간/월간 달력 오버레이 -->
     <div id="fullscreen-calendar-modal" class="fixed inset-0 z-50 hidden flex-col bg-slate-50">
