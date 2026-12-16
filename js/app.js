@@ -217,12 +217,90 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const mainGridEl = document.getElementById('main-content-grid');
 
+    // 주간·월간 달력 툴팁과 동일한 다크 스타일의 전역 커스텀 툴팁 초기화
+    let appCustomTooltipEl = document.getElementById('app-custom-tooltip');
+    if (!appCustomTooltipEl) {
+        appCustomTooltipEl = document.createElement('div');
+        appCustomTooltipEl.id = 'app-custom-tooltip';
+        appCustomTooltipEl.className = 'fixed z-50 hidden pointer-events-none max-w-[270px] bg-slate-900/95 text-white rounded-xl px-3 py-2 shadow-xl border border-slate-700/80 backdrop-blur-2xs text-xs font-bold leading-snug break-words';
+        document.body.appendChild(appCustomTooltipEl);
+    }
+
+    function migrateTitleAttributesToCustomTooltip() {
+        document.querySelectorAll('[title]').forEach(el => {
+            const t = el.getAttribute('title');
+            if (t && t.trim()) {
+                el.setAttribute('data-tooltip', t.trim());
+                el.removeAttribute('title');
+            }
+        });
+    }
+
+    function positionAppCustomTooltip(clientX, clientY) {
+        if (!appCustomTooltipEl || appCustomTooltipEl.classList.contains('hidden')) return;
+        const pad = 12;
+        const rect = appCustomTooltipEl.getBoundingClientRect();
+        let left = clientX + 14;
+        let top = clientY + 14;
+
+        if (left + rect.width > window.innerWidth - pad) {
+            left = Math.max(pad, clientX - rect.width - 14);
+        }
+        if (top + rect.height > window.innerHeight - pad) {
+            top = Math.max(pad, clientY - rect.height - 14);
+        }
+
+        appCustomTooltipEl.style.left = `${left}px`;
+        appCustomTooltipEl.style.top = `${top}px`;
+    }
+
+    function showAppCustomTooltip(text, clientX, clientY) {
+        if (!appCustomTooltipEl || !text) return;
+        appCustomTooltipEl.textContent = text;
+        appCustomTooltipEl.classList.remove('hidden');
+        positionAppCustomTooltip(clientX, clientY);
+    }
+
+    function hideAppCustomTooltip() {
+        if (appCustomTooltipEl) {
+            appCustomTooltipEl.classList.add('hidden');
+        }
+    }
+
+    document.addEventListener('mouseover', (e) => {
+        const target = e.target.closest('[data-tooltip]');
+        if (!target) return;
+        const text = target.getAttribute('data-tooltip');
+        if (!text) return;
+        const clientX = typeof e.clientX === 'number' && e.clientX > 0 ? e.clientX : target.getBoundingClientRect().left;
+        const clientY = typeof e.clientY === 'number' && e.clientY > 0 ? e.clientY : target.getBoundingClientRect().top;
+        showAppCustomTooltip(text, clientX, clientY);
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (appCustomTooltipEl && !appCustomTooltipEl.classList.contains('hidden')) {
+            positionAppCustomTooltip(e.clientX, e.clientY);
+        }
+    });
+
+    document.addEventListener('mouseout', (e) => {
+        const target = e.target.closest('[data-tooltip]');
+        if (!target) return;
+        const related = e.relatedTarget;
+        if (related && target.contains(related)) return;
+        hideAppCustomTooltip();
+    });
+
+    document.addEventListener('pointerdown', hideAppCustomTooltip);
+    document.addEventListener('scroll', hideAppCustomTooltip, true);
+
     function revealPersonalMemoBody() {
         personalMemoBody.classList.remove('hidden');
         togglePersonalMemoBtn.setAttribute('aria-expanded', 'true');
         togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>숨기기</span>`;
         syncAutoExpandableMemoHeights();
         lucide.createIcons();
+        migrateTitleAttributesToCustomTooltip();
         setTimeout(() => personalMemo.focus(), 30);
     }
 
@@ -231,6 +309,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         togglePersonalMemoBtn.setAttribute('aria-expanded', 'false');
         togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>보기</span>`;
         lucide.createIcons();
+        migrateTitleAttributesToCustomTooltip();
     }
 
     async function hashPasswordText(plainText) {
@@ -258,6 +337,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         pcMemoPwModal.classList.remove('hidden');
         pcMemoPwModal.classList.add('flex');
         lucide.createIcons();
+        migrateTitleAttributesToCustomTooltip();
         setTimeout(() => pcMemoPwInput.focus(), 30);
     }
 
@@ -487,6 +567,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         saveDayData();
         renderTodos();
         lucide.createIcons();
+        migrateTitleAttributesToCustomTooltip();
         showToast('할 일을 시간대별로 정렬했습니다.');
     }
 
@@ -841,6 +922,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         syncPaneVisibilityForDevice();
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
+        hideAppCustomTooltip();
 
         const isMobileManageVisible = isScheduleManageActive();
 
@@ -891,6 +973,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         syncAutoExpandableMemoHeights();
         updateCurrentTimeIndicator();
         lucide.createIcons();
+        migrateTitleAttributesToCustomTooltip();
     }
 
     // 데이터 불러오기
@@ -951,6 +1034,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         postponeRecurringModal.classList.remove('hidden');
         postponeRecurringModal.classList.add('flex');
         lucide.createIcons();
+        migrateTitleAttributesToCustomTooltip();
     }
 
     function closePostponeRecurringModal() {
@@ -966,6 +1050,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!Array.isArray(state.recurringRules) || state.recurringRules.length === 0) {
             recurringSummaryEmpty.classList.remove('hidden');
             lucide.createIcons();
+            migrateTitleAttributesToCustomTooltip();
             return;
         }
 
@@ -1003,10 +1088,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     ${rule.note ? `<p class="text-[11px] text-slate-500 truncate">${escapeHtml(rule.note)}</p>` : ''}
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                    <button type="button" data-postpone-rule-id="${rule.id}" class="postpone-recurring-rule-btn p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors shrink-0" title="날짜 지정하여 강제 미루기" aria-label="날짜 지정하여 강제 미루기">
+                    <button type="button" data-postpone-rule-id="${rule.id}" class="postpone-recurring-rule-btn p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors shrink-0" data-tooltip="날짜 지정하여 강제 미루기" aria-label="날짜 지정하여 강제 미루기">
                         <i data-lucide="calendar-arrow-up" class="w-3.5 h-3.5"></i>
                     </button>
-                    <button type="button" data-del-rule-id="${rule.id}" class="del-recurring-rule-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0" title="주기 일정 삭제" aria-label="주기 일정 삭제">
+                    <button type="button" data-del-rule-id="${rule.id}" class="del-recurring-rule-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0" data-tooltip="주기 일정 삭제" aria-label="주기 일정 삭제">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                     </button>
                 </div>
@@ -1038,12 +1123,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         lucide.createIcons();
+        migrateTitleAttributesToCustomTooltip();
     }
 
     // 모달 열기 (새 일정)
     function openAddModal(defaultStart = '09:00', defaultEnd = '10:00', targetDateKey = null) {
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
+        hideAppCustomTooltip();
         state.returnToOverviewAfterEdit = false;
         const baseDateKey = targetDateKey || getDateKey(state.currentDate);
         modalTitle.textContent = '새 일정 추가';
@@ -1076,6 +1163,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function openEditModal(item, targetDateKey = null, fromOverview = false) {
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
+        hideAppCustomTooltip();
         state.returnToOverviewAfterEdit = Boolean(fromOverview);
         const dateKey = targetDateKey || getDateKey(state.currentDate);
         modalTitle.textContent = '일정 수정';
@@ -1122,11 +1210,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     function openSettingsModal() {
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
+        hideAppCustomTooltip();
         recurringErrorMsg.classList.add('hidden');
         syncRecurringFrequencyFields();
         settingsModal.classList.remove('hidden');
         settingsModal.classList.add('flex');
         lucide.createIcons();
+        migrateTitleAttributesToCustomTooltip();
     }
 
     function closeSettingsModal() {
@@ -1137,6 +1227,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function openRecurringSummaryModal() {
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
+        hideAppCustomTooltip();
         renderRecurringSummaryModal();
         recurringSummaryModal.classList.remove('hidden');
         recurringSummaryModal.classList.add('flex');
@@ -1150,11 +1241,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     function openOverviewModal() {
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
+        hideAppCustomTooltip();
         state.returnToOverviewAfterEdit = false;
         renderIntegratedOverview();
         overviewModal.classList.remove('hidden');
         overviewModal.classList.add('flex');
         lucide.createIcons();
+        migrateTitleAttributesToCustomTooltip();
     }
 
     function closeOverviewModal(keepReturnFlag = false) {
@@ -1755,6 +1848,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         saveDayData();
         renderTodos();
         lucide.createIcons();
+        migrateTitleAttributesToCustomTooltip();
     });
 
     // 투두 시간대별 정렬 버튼 클릭
@@ -1896,6 +1990,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // 초기화 실행
+    migrateTitleAttributesToCustomTooltip();
     setMobilePane('manage');
     initTimeControls();
     await initializeDatabaseAndSampleData();
