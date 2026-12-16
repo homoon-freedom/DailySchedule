@@ -732,9 +732,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         selectTabletLandscapeMainView('day');
     }
 
-    // 모바일 상세 버튼(일간 / 주간 / 월간) 표시 및 활성 상태 동기화
+    // 모바일·태블릿 세로 모드 상세 버튼(일간 / 주간 / 월간) 표시 및 활성 상태 동기화
     function syncMobileDetailViewButtons() {
-        const mobileOnly = isMobileOnlyViewport();
+        const useThreeDetailViews = isMobileOnlyViewport() || isTabletPortrait();
         const detailBtns = document.querySelectorAll('.mobile-pane-detail-btn');
         const manageBtn = document.querySelector('.mobile-pane-btn[data-mobile-pane="manage"]');
 
@@ -748,7 +748,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         detailBtns.forEach(btn => {
             const viewKey = btn.dataset.mobileDetailView || 'day';
-            if (!mobileOnly) {
+            if (!useThreeDetailViews) {
                 btn.classList.toggle('hidden', viewKey !== 'day');
                 btn.textContent = '상세';
                 const isActive = state.mobilePane === 'detail' && viewKey === 'day';
@@ -775,6 +775,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const portraitTablet = isTabletPortrait();
         const mobileOnly = isMobileOnlyViewport();
         const hideTopCalInPortrait = isPortraitOrientation() || mobileOnly;
+        const hideCalendarToolbarForView = landscapeTablet || state.currentView === 'week' || state.currentView === 'month';
 
         if (dayViewModeLabel) {
             dayViewModeLabel.textContent = '일간';
@@ -786,7 +787,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (calendarToolbar) {
-            calendarToolbar.classList.toggle('hidden', landscapeTablet);
+            calendarToolbar.classList.toggle('hidden', hideCalendarToolbarForView);
         }
 
         if (viewModeSwitcher) {
