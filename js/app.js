@@ -217,6 +217,172 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const mainGridEl = document.getElementById('main-content-grid');
 
+    function isWideQuadViewport() {
+        return window.innerWidth >= 1440;
+    }
+
+    function ensureWideQuadPanes() {
+        if (!mainGridEl) return;
+        let weekPane = document.getElementById('wide-week-pane-wrapper');
+        let monthPane = document.getElementById('wide-month-pane-wrapper');
+
+        if (!weekPane) {
+            weekPane = document.createElement('div');
+            weekPane.id = 'wide-week-pane-wrapper';
+            weekPane.className = 'hidden flex-col gap-4 min-w-0';
+            weekPane.innerHTML = `
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-3 sm:p-4 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <h3 class="font-bold text-slate-800 text-sm">주간 달력</h3>
+                        <span id="wide-week-range-badge" class="text-[10.5px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-lg"></span>
+                    </div>
+                    <div id="wide-weekly-calendar-grid" class="space-y-3"></div>
+                </section>
+            `;
+            mainGridEl.appendChild(weekPane);
+        }
+
+        if (!monthPane) {
+            monthPane = document.createElement('div');
+            monthPane.id = 'wide-month-pane-wrapper';
+            monthPane.className = 'hidden flex-col gap-4 min-w-0';
+            monthPane.innerHTML = `
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-3 sm:p-4 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <h3 class="font-bold text-slate-800 text-sm">월간 달력</h3>
+                        <span id="wide-month-title-badge" class="text-[10.5px] font-semibold text-violet-700 bg-violet-50 border border-violet-100 px-2 py-0.5 rounded-lg"></span>
+                    </div>
+                    <div>
+                        <div class="grid grid-cols-7 gap-1 mb-1.5 text-center text-[11px] font-bold text-slate-500">
+                            <div class="py-1 text-slate-600">월</div>
+                            <div class="py-1 text-slate-600">화</div>
+                            <div class="py-1 text-slate-600">수</div>
+                            <div class="py-1 text-slate-600">목</div>
+                            <div class="py-1 text-slate-600">금</div>
+                            <div class="py-1 text-indigo-600">토</div>
+                            <div class="py-1 text-rose-500">일</div>
+                        </div>
+                        <div class="grid grid-cols-7 gap-1" id="wide-monthly-calendar-grid"></div>
+                    </div>
+                </section>
+            `;
+            mainGridEl.appendChild(monthPane);
+        }
+    }
+
+    function renderWideQuadCalendars() {
+        ensureWideQuadPanes();
+        const weekPane = document.getElementById('wide-week-pane-wrapper');
+        const monthPane = document.getElementById('wide-month-pane-wrapper');
+        const isQuad = isWideQuadViewport() && !fullscreenCalMode;
+
+        if (mainGridEl) {
+            mainGridEl.classList.toggle('wide-quad-grid', isQuad);
+        }
+
+        if (weekPane) {
+            weekPane.classList.toggle('hidden', !isQuad);
+            weekPane.classList.toggle('flex', isQuad);
+        }
+        if (monthPane) {
+            monthPane.classList.toggle('hidden', !isQuad);
+            monthPane.classList.toggle('flex', isQuad);
+        }
+
+        if (!isQuad) return;
+
+        const weekDays = getWeekDays(state.currentDate);
+        const weekBadge = document.getElementById('wide-week-range-badge');
+        if (weekBadge) {
+            weekBadge.textContent = `${weekDays[0].getMonth() + 1}/${weekDays[0].getDate()} ~ ${weekDays[6].getMonth() + 1}/${weekDays[6].getDate()}`;
+        }
+
+        const monthBadge = document.getElementById('wide-month-title-badge');
+        if (monthBadge) {
+            monthBadge.textContent = `${state.currentDate.getFullYear()}년 ${state.currentDate.getMonth() + 1}월`;
+        }
+
+        const wideWeekGrid = document.getElementById('wide-weekly-calendar-grid');
+        if (wideWeekGrid) {
+            wideWeekGrid.innerHTML = '';
+            const weekBlock = document.createElement('div');
+            weekBlock.className = 'space-y-2';
+            const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+            weekDays.forEach(d => {
+                const dKey = getDateKey(d);
+                const raw = readDayDataByKey(dKey);
+                const list = Array.isArray(raw?.schedules)
+                    ? raw.schedules.filter(sch => state.currentFilter === 'all' || sch.category === state.currentFilter)
+                    : [];
+                const isSelected = dKey === getDateKey(state.currentDate);
+                const card = document.createElement('div');
+                card.className = `rounded-xl border p-2 cursor-pointer ${
+                    isSelected ? 'bg-indigo-50/50 border-indigo-300' : 'bg-slate-50/60 border-slate-200/80 hover:bg-white'
+                }`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold text-slate-700">${d.getMonth() + 1}/${d.getDate()} (${dayNames[d.getDay()]})</span>
+                        <span class="text-[10px] text-slate-400">${list.length}건</span>
+                    </div>
+                    <div class="space-y-1">
+                        ${list.length === 0
+                            ? `<div class="text-[10px] text-slate-400">일정 없음</div>`
+                            : list.map(sch => `<div class="text-[10px] font-semibold truncate px-1.5 py-0.5 rounded ${sch.category === 'work' ? 'bg-indigo-50 text-indigo-900' : 'bg-emerald-50 text-emerald-900'}">${escapeHtml(sch.start)} ${escapeHtml(sch.title)}</div>`).join('')
+                        }
+                    </div>
+                `;
+                card.addEventListener('click', async () => {
+                    state.currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                    await loadDayData(state.currentDate);
+                });
+                weekBlock.appendChild(card);
+            });
+            wideWeekGrid.appendChild(weekBlock);
+        }
+
+        const wideMonthGrid = document.getElementById('wide-monthly-calendar-grid');
+        if (wideMonthGrid) {
+            wideMonthGrid.innerHTML = '';
+            const year = state.currentDate.getFullYear();
+            const month = state.currentDate.getMonth();
+            const firstDay = new Date(year, month, 1);
+            const startOffset = (firstDay.getDay() + 6) % 7;
+            const gridStart = new Date(year, month, 1 - startOffset);
+
+            for (let i = 0; i < 35; i++) {
+                const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+                const dKey = getDateKey(cellDate);
+                const inMonth = cellDate.getMonth() === month;
+                const isSelected = dKey === getDateKey(state.currentDate);
+                const raw = readDayDataByKey(dKey);
+                const list = Array.isArray(raw?.schedules)
+                    ? raw.schedules.filter(sch => state.currentFilter === 'all' || sch.category === state.currentFilter)
+                    : [];
+
+                const cell = document.createElement('div');
+                cell.className = `rounded-lg border p-1 min-h-[76px] flex flex-col cursor-pointer ${
+                    isSelected
+                        ? 'bg-indigo-50/60 border-indigo-400'
+                        : (inMonth ? 'bg-white border-slate-200/80 hover:border-slate-300' : 'bg-slate-50/60 border-slate-100 text-slate-400')
+                }`;
+                cell.innerHTML = `
+                    <div class="flex items-center justify-between text-[10px] font-bold mb-0.5">
+                        <span>${cellDate.getDate()}</span>
+                        ${list.length > 0 ? `<span class="text-[9px] text-indigo-600">${list.length}</span>` : ''}
+                    </div>
+                    <div class="space-y-0.5 min-w-0">
+                        ${list.slice(0, 2).map(sch => `<div class="text-[9px] font-semibold truncate px-1 py-0.2 rounded ${sch.category === 'work' ? 'bg-indigo-50 text-indigo-900' : 'bg-emerald-50 text-emerald-900'}">${escapeHtml(sch.title)}</div>`).join('')}
+                    </div>
+                `;
+                cell.addEventListener('click', async () => {
+                    state.currentDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate());
+                    await loadDayData(state.currentDate);
+                });
+                wideMonthGrid.appendChild(cell);
+            }
+        }
+    }
+
     // 아이콘 툴팁 및 할 일 말줄임 툴팁만 표시하는 전역 커스텀 툴팁 초기화
     let appCustomTooltipEl = document.getElementById('app-custom-tooltip');
     if (!appCustomTooltipEl) {
@@ -723,7 +889,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderAll();
     }
 
-    // 태블릿 가로모드 홈 버튼 클릭 시 좌측(일간) · 우측(일정관리) 화면으로 복귀
+    // 태블릿 가로모드 홈 버튼 클릭 시 좌측(일정관리) · 우측(일간) 화면으로 복귀
     function goToTabletLandscapeHome() {
         selectTabletLandscapeMainView('day');
     }
@@ -767,11 +933,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 기기 및 가로/세로 방향에 따른 레이아웃 및 버튼 가시성 동기화
     function syncPaneVisibilityForDevice() {
+        const wideQuad = isWideQuadViewport() && !fullscreenCalMode;
         const landscapeTablet = isTabletLandscape();
         const portraitTablet = isTabletPortrait();
         const mobileOnly = isMobileOnlyViewport();
         const hideTopCalInPortrait = isPortraitOrientation() || mobileOnly;
-        const hideCalendarToolbarForView = landscapeTablet || state.currentView === 'week' || state.currentView === 'month';
+        const hideCalendarToolbarForView = wideQuad || landscapeTablet || state.currentView === 'week' || state.currentView === 'month';
 
         if (dayViewModeLabel) {
             dayViewModeLabel.textContent = '일간';
@@ -791,8 +958,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (topCalGroup) {
-            topCalGroup.classList.toggle('hidden', hideTopCalInPortrait);
-            topCalGroup.classList.toggle('flex', !hideTopCalInPortrait);
+            topCalGroup.classList.toggle('hidden', wideQuad || hideTopCalInPortrait);
+            topCalGroup.classList.toggle('flex', !wideQuad && !hideTopCalInPortrait);
         }
 
         const isTabletCalendarOnly = landscapeTablet && !fullscreenCalMode && (state.currentView === 'week' || state.currentView === 'month');
@@ -802,10 +969,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             mainGridEl.classList.toggle('tablet-landscape-split--calendar-only', isTabletCalendarOnly);
         }
         if (calendarPaneWrapper) {
-            calendarPaneWrapper.classList.toggle('tablet-landscape-left', landscapeTablet);
+            calendarPaneWrapper.classList.toggle('tablet-landscape-left', false);
+            calendarPaneWrapper.classList.toggle('tablet-landscape-right', landscapeTablet);
         }
         if (managementPaneWrapper) {
-            managementPaneWrapper.classList.toggle('tablet-landscape-right', landscapeTablet);
+            managementPaneWrapper.classList.toggle('tablet-landscape-left', landscapeTablet);
+            managementPaneWrapper.classList.toggle('tablet-landscape-right', false);
         }
 
         if (mobilePaneControls) {
@@ -815,8 +984,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (mobilePaneTabs) {
-            mobilePaneTabs.classList.toggle('hidden', landscapeTablet);
-            mobilePaneTabs.classList.toggle('flex', !landscapeTablet);
+            mobilePaneTabs.classList.toggle('hidden', wideQuad || landscapeTablet);
+            mobilePaneTabs.classList.toggle('flex', !wideQuad && !landscapeTablet);
         }
 
         syncMobileDetailViewButtons();
@@ -831,6 +1000,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (fullscreenCalMode) {
             calendarPaneWrapper.classList.remove('hidden');
             calendarPaneWrapper.classList.add('flex');
+            return;
+        }
+
+        if (wideQuad) {
+            calendarPaneWrapper.classList.remove('hidden');
+            calendarPaneWrapper.classList.add('flex');
+            managementPaneWrapper.classList.remove('hidden');
+            managementPaneWrapper.classList.add('flex');
+            updateCurrentTimeIndicator();
             return;
         }
 
@@ -987,11 +1165,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         hideMoreSchedulesTooltip();
         hideAppCustomTooltip();
 
+        const wideQuad = isWideQuadViewport() && !fullscreenCalMode;
+        const effectiveView = wideQuad ? 'day' : state.currentView;
         const isMobileManageVisible = isScheduleManageActive();
 
-        if (isMobileManageVisible || (isTabletLandscape() && !fullscreenCalMode && state.currentView === 'day') || state.currentView === 'day') {
+        if (isMobileManageVisible || (isTabletLandscape() && !fullscreenCalMode && state.currentView === 'day') || effectiveView === 'day') {
             currentDateText.textContent = formatKoreanDate(state.currentDate);
-        } else if (state.currentView === 'week') {
+        } else if (effectiveView === 'week') {
             const selectedWeekDays = getWeekDays(state.currentDate);
             const startStr = `${selectedWeekDays[0].getMonth() + 1}월 ${selectedWeekDays[0].getDate()}일`;
             const endStr = `${selectedWeekDays[6].getMonth() + 1}월 ${selectedWeekDays[6].getDate()}일`;
@@ -1014,18 +1194,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             todayBtn.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
         }
 
-        dayViewContainer.classList.toggle('hidden', state.currentView !== 'day');
-        weekViewContainer.classList.toggle('hidden', state.currentView !== 'week');
-        monthViewContainer.classList.toggle('hidden', state.currentView !== 'month');
+        dayViewContainer.classList.toggle('hidden', effectiveView !== 'day');
+        weekViewContainer.classList.toggle('hidden', effectiveView !== 'week');
+        monthViewContainer.classList.toggle('hidden', effectiveView !== 'month');
 
-        if (state.currentView === 'day') {
+        if (effectiveView === 'day') {
             renderTimeline();
-        } else if (state.currentView === 'week') {
+        } else if (effectiveView === 'week') {
             renderWeeklyCalendar();
         } else {
             renderMonthlyCalendar();
         }
 
+        renderWideQuadCalendars();
         syncGoalTabUi();
         renderIntegratedOverview();
         renderAllGoalViews();
@@ -2079,60 +2260,4 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch (err) {
                 console.warn('Biometric auth error:', err);
                 showToast('생체 인증을 완료할 수 없습니다.');
-                return;
-            }
-
-            revealPersonalMemoBody();
-        } else {
-            hidePersonalMemoBody();
-        }
-    });
-
-    // 개인 메모 자동 저장 및 세로 높이 자동 조절
-    let personalMemoSaveTimer;
-    personalMemo.addEventListener('input', () => {
-        state.personalMemoText = personalMemo.value;
-        syncAutoExpandableMemoHeights();
-        clearTimeout(personalMemoSaveTimer);
-        personalMemoSaveTimer = setTimeout(() => {
-            DayFlowDB.setMeta(CONSTANTS.PERSONAL_MEMO_META_KEY, state.personalMemoText);
-        }, 400);
-    });
-
-    // 일정 상세 메모 입력 시 세로 높이 자동 조절
-    scheduleNoteInput.addEventListener('input', () => {
-        syncAutoExpandableMemoHeights();
-    });
-
-    // 초기화 실행
-    migrateIconTooltipsOnly();
-    setMobilePane('manage');
-    initTimeControls();
-    await initializeDatabaseAndSampleData();
-    await loadSavedFontScales();
-    applyFontScaleForViewport();
-    const movedTodosCount = await carryOverUncompletedTodos(new Date());
-    await loadDayData(state.currentDate);
-    syncAutoExpandableMemoHeights();
-    if (movedTodosCount > 0) {
-        showToast(`미완료된 할 일 ${movedTodosCount}건이 다음 날로 자동 이월되었습니다.`);
-    }
-    if (!supabaseClient) {
-        showToast('Supabase 키 미입력 상태로 로컬 캐시 모드로 실행 중입니다.');
-    }
-
-    // 현재 시간선 갱신 및 자정 넘어갈 때 자동 이월 체크
-    let lastCheckedDateKey = getDateKey(new Date());
-    setInterval(async () => {
-        updateCurrentTimeIndicator();
-        const nowKey = getDateKey(new Date());
-        if (nowKey !== lastCheckedDateKey) {
-            lastCheckedDateKey = nowKey;
-            const count = await carryOverUncompletedTodos(new Date());
-            if (count > 0) {
-                await loadDayData(state.currentDate);
-                showToast(`미완료된 할 일 ${count}건이 다음 날로 자동 이월되었습니다.`);
-            }
-        }
-    }, 60000);
-});
+                return
