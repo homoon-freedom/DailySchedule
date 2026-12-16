@@ -217,7 +217,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const mainGridEl = document.getElementById('main-content-grid');
 
-    // 아이콘 툴팁만 표시하는 전역 커스텀 툴팁 초기화
+    // 아이콘 툴팁 및 할 일 말줄임 툴팁만 표시하는 전역 커스텀 툴팁 초기화
     let appCustomTooltipEl = document.getElementById('app-custom-tooltip');
     if (!appCustomTooltipEl) {
         appCustomTooltipEl = document.createElement('div');
@@ -246,6 +246,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                 el.removeAttribute('data-tooltip');
             }
         });
+    }
+
+    function getTooltipTextForTarget(target) {
+        if (!target) return '';
+        if (target.matches('[data-tooltip]') && hasIconElement(target)) {
+            return (target.getAttribute('data-tooltip') || '').trim();
+        }
+        if (target.matches('#todo-list .todo-text[data-trunc-tooltip]')) {
+            return (target.getAttribute('data-trunc-tooltip') || '').trim();
+        }
+        return '';
+    }
+
+    function findTooltipTarget(eventTarget) {
+        if (!eventTarget || typeof eventTarget.closest !== 'function') return null;
+        return eventTarget.closest('[data-tooltip], #todo-list .todo-text[data-trunc-tooltip]');
     }
 
     function positionAppCustomTooltip(clientX, clientY) {
@@ -280,9 +296,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     document.addEventListener('mouseover', (e) => {
-        const target = e.target.closest('[data-tooltip]');
-        if (!target || !hasIconElement(target)) return;
-        const text = target.getAttribute('data-tooltip');
+        const target = findTooltipTarget(e.target);
+        const text = getTooltipTextForTarget(target);
         if (!text) return;
         const clientX = typeof e.clientX === 'number' && e.clientX > 0 ? e.clientX : target.getBoundingClientRect().left;
         const clientY = typeof e.clientY === 'number' && e.clientY > 0 ? e.clientY : target.getBoundingClientRect().top;
@@ -296,7 +311,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     document.addEventListener('mouseout', (e) => {
-        const target = e.target.closest('[data-tooltip]');
+        const target = findTooltipTarget(e.target);
         if (!target) return;
         const related = e.relatedTarget;
         if (related && target.contains(related)) return;
