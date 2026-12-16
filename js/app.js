@@ -62,6 +62,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const FONT_SCALE_MIN = 0.82;
     const FONT_SCALE_MAX = 1.36;
     const BIOMETRIC_CRED_ID_META_KEY = 'dayflow_personal_memo_passkey_id_v1';
+    const PC_MEMO_PASSWORD_META_KEY = 'dayflow_pc_personal_memo_password_v1';
 
     // 주요 DOM 요소 참조
     const currentDateText = document.getElementById('current-date-text');
@@ -79,6 +80,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const calendarPaneWrapper = document.getElementById('calendar-pane-wrapper');
     const managementPaneWrapper = document.getElementById('management-pane-wrapper');
     const viewModeBtns = document.querySelectorAll('.view-mode-btn');
+    const dayViewModeLabel = document.querySelector('.view-mode-label--day');
+    const viewModeSwitcher = document.getElementById('view-mode-switcher');
     const selectedDatePill = document.getElementById('selected-date-pill');
     const calendarToolbar = document.getElementById('calendar-toolbar');
 
@@ -164,9 +167,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     const todoCategorySelect = document.getElementById('todo-category-select');
     const todoSortBtn = document.getElementById('todo-sort-btn');
     const dailyMemo = document.getElementById('daily-memo');
+    const pcPersonalMemoLockBtn = document.getElementById('pc-personal-memo-lock-btn');
     const togglePersonalMemoBtn = document.getElementById('toggle-personal-memo-btn');
     const personalMemoBody = document.getElementById('personal-memo-body');
     const personalMemo = document.getElementById('personal-memo');
+
+    // PC 개인 메모 비밀번호 모달 DOM
+    const pcMemoPwModal = document.getElementById('pc-memo-password-modal');
+    const closePcMemoPwBtn = document.getElementById('close-pc-memo-pw-btn');
+    const cancelPcMemoPwBtn = document.getElementById('cancel-pc-memo-pw-btn');
+    const pcMemoPwForm = document.getElementById('pc-memo-pw-form');
+    const pcMemoPwTitle = document.getElementById('pc-memo-pw-title');
+    const pcMemoPwDesc = document.getElementById('pc-memo-pw-desc');
+    const pcMemoPwInput = document.getElementById('pc-memo-pw-input');
+    const pcMemoPwError = document.getElementById('pc-memo-pw-error');
+    const resetPcMemoPwBtn = document.getElementById('reset-pc-memo-pw-btn');
+    let pcMemoPwMode = 'verify'; // 'setup' | 'verify'
 
     // 일정 추가/수정 모달 DOM
     const scheduleModal = document.getElementById('schedule-modal');
@@ -200,6 +216,57 @@ document.addEventListener('DOMContentLoaded', async () => {
     const closeOverviewModalBtn = document.getElementById('close-overview-modal-btn');
 
     const mainGridEl = document.getElementById('main-content-grid');
+
+    function revealPersonalMemoBody() {
+        personalMemoBody.classList.remove('hidden');
+        togglePersonalMemoBtn.setAttribute('aria-expanded', 'true');
+        togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>숨기기</span>`;
+        syncAutoExpandableMemoHeights();
+        lucide.createIcons();
+        setTimeout(() => personalMemo.focus(), 30);
+    }
+
+    function hidePersonalMemoBody() {
+        personalMemoBody.classList.add('hidden');
+        togglePersonalMemoBtn.setAttribute('aria-expanded', 'false');
+        togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>보기</span>`;
+        lucide.createIcons();
+    }
+
+    async function hashPasswordText(plainText) {
+        const encoded = new TextEncoder().encode(plainText);
+        const digest = await crypto.subtle.digest('SHA-256', encoded);
+        return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function openPcMemoPasswordModal(forceSetup = false) {
+        const savedHash = await DayFlowDB.getMeta(PC_MEMO_PASSWORD_META_KEY);
+        pcMemoPwMode = (!savedHash || forceSetup) ? 'setup' : 'verify';
+
+        if (pcMemoPwMode === 'setup') {
+            pcMemoPwTitle.textContent = 'PC 개인 메모 비밀번호 설정';
+            pcMemoPwDesc.textContent = 'PC에서 개인 메모를 열 때 사용할 새 비밀번호(4자 이상)를 설정하세요.';
+            resetPcMemoPwBtn.classList.add('hidden');
+        } else {
+            pcMemoPwTitle.textContent = 'PC 개인 메모 비밀번호 확인';
+            pcMemoPwDesc.textContent = '개인 메모를 보려면 설정한 비밀번호를 입력하세요.';
+            resetPcMemoPwBtn.classList.remove('hidden');
+        }
+
+        pcMemoPwInput.value = '';
+        pcMemoPwError.classList.add('hidden');
+        pcMemoPwModal.classList.remove('hidden');
+        pcMemoPwModal.classList.add('flex');
+        lucide.createIcons();
+        setTimeout(() => pcMemoPwInput.focus(), 30);
+    }
+
+    function closePcMemoPasswordModal() {
+        pcMemoPwModal.classList.add('hidden');
+        pcMemoPwModal.classList.remove('flex');
+        pcMemoPwInput.value = '';
+        pcMemoPwError.classList.add('hidden');
+    }
 
     // WebAuthn 패스키(Face ID / Touch ID) 헬퍼
     function isBiometricAuthSupported() {
@@ -571,6 +638,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (calendarToolbar) {
             calendarToolbar.classList.toggle('hidden', landscapeTablet);
+        }
+
+        if (viewModeSwitcher) {
+            viewModeSwitcher.classList.toggle('hidden', landscapeTablet);
         }
 
         if (topCalGroup) {
@@ -1462,6 +1533,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (e.key === 'Escape') {
             if (!moreSchedulesTooltip.classList.contains('hidden')) {
                 hideMoreSchedulesTooltip();
+            } else if (!pcMemoPwModal.classList.contains('hidden')) {
+                closePcMemoPasswordModal();
             } else if (!postponeRecurringModal.classList.contains('hidden')) {
                 closePostponeRecurringModal();
             } else if (!scheduleModal.classList.contains('hidden')) {
@@ -1726,6 +1799,60 @@ document.addEventListener('DOMContentLoaded', async () => {
         }, 400);
     });
 
+    // PC 개인 메모 비밀번호 버튼 클릭
+    pcPersonalMemoLockBtn?.addEventListener('click', async () => {
+        const isHidden = personalMemoBody.classList.contains('hidden');
+        if (!isHidden) {
+            hidePersonalMemoBody();
+            return;
+        }
+        await openPcMemoPasswordModal(false);
+    });
+
+    closePcMemoPwBtn?.addEventListener('click', closePcMemoPasswordModal);
+    cancelPcMemoPwBtn?.addEventListener('click', closePcMemoPasswordModal);
+    pcMemoPwModal?.addEventListener('click', (e) => {
+        if (e.target === pcMemoPwModal) closePcMemoPasswordModal();
+    });
+
+    resetPcMemoPwBtn?.addEventListener('click', async () => {
+        await openPcMemoPasswordModal(true);
+    });
+
+    pcMemoPwForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const enteredPw = pcMemoPwInput.value;
+
+        if (!enteredPw || enteredPw.trim().length < 4) {
+            pcMemoPwError.textContent = '비밀번호는 4자 이상 입력해주세요.';
+            pcMemoPwError.classList.remove('hidden');
+            return;
+        }
+
+        const enteredHash = await hashPasswordText(enteredPw);
+
+        if (pcMemoPwMode === 'setup') {
+            await DayFlowDB.setMeta(PC_MEMO_PASSWORD_META_KEY, enteredHash);
+            closePcMemoPasswordModal();
+            revealPersonalMemoBody();
+            showToast('PC 개인 메모 비밀번호가 설정되었습니다.');
+            return;
+        }
+
+        const savedHash = await DayFlowDB.getMeta(PC_MEMO_PASSWORD_META_KEY);
+        if (enteredHash !== savedHash) {
+            pcMemoPwError.textContent = '비밀번호가 일치하지 않습니다.';
+            pcMemoPwError.classList.remove('hidden');
+            pcMemoPwInput.focus();
+            pcMemoPwInput.select();
+            return;
+        }
+
+        closePcMemoPasswordModal();
+        revealPersonalMemoBody();
+        showToast('개인 메모 잠금이 해제되었습니다.');
+    });
+
     // 개인 메모 보기/숨기기 토글 (열 때 Face ID / Touch ID 생체 인증 적용)
     togglePersonalMemoBtn.addEventListener('click', async () => {
         const isHidden = personalMemoBody.classList.contains('hidden');
@@ -1742,17 +1869,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
 
-            personalMemoBody.classList.remove('hidden');
-            togglePersonalMemoBtn.setAttribute('aria-expanded', 'true');
-            togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>숨기기</span>`;
-            syncAutoExpandableMemoHeights();
-            lucide.createIcons();
-            setTimeout(() => personalMemo.focus(), 30);
+            revealPersonalMemoBody();
         } else {
-            personalMemoBody.classList.add('hidden');
-            togglePersonalMemoBtn.setAttribute('aria-expanded', 'false');
-            togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>보기</span>`;
-            lucide.createIcons();
+            hidePersonalMemoBody();
         }
     });
 
