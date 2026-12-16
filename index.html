@@ -133,9 +133,9 @@
 
             <!-- 달력 / 타임라인 영역 -->
             <div id="calendar-pane-wrapper" class="min-w-0 hidden lg:flex flex-col gap-4 order-2 lg:order-1">
-                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
-                    <!-- 상단 뷰 모드 전환 & 일정 추가 헤더 -->
-                    <div id="calendar-toolbar" class="px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-100 flex flex-nowrap sm:flex-wrap items-center justify-between gap-1.5 sm:gap-2.5 bg-white">
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-visible">
+                    <!-- 상단 뷰 모드 전환 & 일정 추가 헤더 (고정 라인) -->
+                    <div id="calendar-toolbar" class="px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-100 flex flex-nowrap sm:flex-wrap items-center justify-between gap-1.5 sm:gap-2.5 bg-white rounded-t-2xl">
                         <!-- 뷰 모드 스위처 (일간 / 주간 / 월간) -->
                         <div id="view-mode-switcher" class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 shrink-0" role="tablist">
                             <button type="button" data-view="day" class="view-mode-btn view-mode-btn--day px-2 sm:px-3 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-bold bg-white text-indigo-600 shadow-2xs flex items-center gap-1 transition-all whitespace-nowrap shrink-0">
@@ -189,8 +189,8 @@
                         </div>
                     </div>
 
-                    <!-- 2) 주간 달력 뷰 (주간 주요 목표 전체 표시) -->
-                    <div id="week-view-container" class="hidden p-3 sm:p-4 bg-slate-50/40 max-h-[780px] overflow-y-auto space-y-3">
+                    <!-- 2) 주간 달력 뷰 (주간 주요 목표 전체 표시 · 내부 스크롤 제거) -->
+                    <div id="week-view-container" class="hidden p-3 sm:p-4 bg-slate-50/40 space-y-3">
                         <!-- 주간 주요 목표 영역 -->
                         <div class="bg-white rounded-2xl border border-violet-200/80 p-3 shadow-2xs">
                             <div class="flex flex-col md:flex-row md:items-center gap-2 mb-2.5">
@@ -337,10 +337,9 @@
                             </div>
                             <h2 class="font-bold text-slate-800 text-sm truncate">할 일 목록 (To-Do)</h2>
                         </div>
-                        <button type="button" id="open-completed-todos-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-indigo-50 border border-slate-200/80 hover:border-indigo-200 text-slate-600 hover:text-indigo-700 transition-colors shrink-0" title="완료한 할 일 목록 보기" aria-label="완료한 할 일 목록 보기">
-                            <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
-                            <span>완료목록</span>
-                            <span id="completed-todos-badge" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-white text-slate-700 border border-slate-200/80">0</span>
+                        <button type="button" id="toggle-completed-todos-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-600 transition-colors shrink-0" aria-pressed="false" title="완료한 할 일 목록 보기">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                            <span>완료 목록</span>
                         </button>
                     </div>
 
@@ -368,7 +367,7 @@
                         <!-- JS로 렌더링 -->
                     </ul>
                     <div id="todo-empty-state" class="hidden py-6 text-center">
-                        <p class="text-xs text-slate-400">등록된 할 일이 없습니다.</p>
+                        <p id="todo-empty-text" class="text-xs text-slate-400">등록된 할 일이 없습니다.</p>
                     </div>
                 </section>
 
@@ -414,33 +413,6 @@
 
         </div>
     </main>
-
-    <!-- 완료한 할 일 목록 모달 -->
-    <div id="completed-todos-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-4">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden transform transition-all">
-            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2">
-                    <div class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
-                        <i data-lucide="list-checks" class="w-4 h-4"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-sm text-slate-800">완료한 할 일 목록</h3>
-                        <p id="completed-todos-modal-subtitle" class="text-[11px] text-slate-400">체크 해제 시 미완료 목록으로 복귀합니다.</p>
-                    </div>
-                </div>
-                <button type="button" id="close-completed-todos-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-
-            <div class="p-4 sm:p-5 overflow-y-auto flex-1 bg-slate-50/40">
-                <ul id="completed-todos-modal-list" class="space-y-1.5"></ul>
-                <div id="completed-todos-modal-empty" class="hidden py-8 text-center text-xs text-slate-400">
-                    완료된 할 일이 없습니다.
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- PC 개인 메모 비밀번호 입력/설정 모달 -->
     <div id="pc-memo-password-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-2xs p-4">
@@ -625,4 +597,312 @@
 
                         <div>
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">상세 메모 (선택)</label>
-                            <input type="text" id="recurring-note" placeholder
+                            <input type="text" id="recurring-note" placeholder="장소, 준비물 등 메모" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-violet-500">
+                        </div>
+
+                        <div id="recurring-error-msg" class="hidden text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg"></div>
+
+                        <div class="flex justify-end pt-1">
+                            <button type="submit" class="inline-flex items-center gap-1 px-4 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl shadow-2xs transition-all active:scale-95">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>주기 일정 등록</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 주기적 일정 요약 모달 -->
+    <div id="recurring-summary-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <div class="p-1.5 rounded-lg bg-violet-50 text-violet-600">
+                        <i data-lucide="repeat" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-800">주기적 일정 요약</h3>
+                        <p class="text-[11px] text-slate-400">매일(주말·공휴일 제외) · 매주(공휴일 제외) · 매달(대체일 지정) 규칙 요약입니다.</p>
+                    </div>
+                </div>
+                <button type="button" id="close-recurring-summary-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1 bg-slate-50/40">
+                <ul id="recurring-summary-list" class="space-y-2"></ul>
+                <div id="recurring-summary-empty" class="hidden py-8 text-center text-xs text-slate-400">
+                    등록된 주기적 일정이 없습니다. 상단 설정에서 추가해보세요.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 주기적 일정 강제 미루기 날짜 지정 모달 -->
+    <div id="postpone-recurring-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-2xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="p-1.5 rounded-lg bg-amber-50 text-amber-600">
+                        <i data-lucide="calendar-arrow-up" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-bold text-sm text-slate-800">주기 일정 강제 미루기</h3>
+                </div>
+                <button type="button" id="close-postpone-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="postpone-recurring-form" class="p-5 space-y-3.5">
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
+                    <div id="postpone-rule-title" class="text-xs font-bold text-slate-800">주기 일정 제목</div>
+                    <div id="postpone-rule-info" class="text-[11px] text-slate-500"></div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">미루기 전 날짜 (제외할 날짜)</label>
+                    <input type="date" id="postpone-source-date" required class="schedule-date-field w-full min-w-0 max-w-full box-border px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 text-center focus:bg-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">강제로 미룰 날짜 <span class="text-rose-500">*</span></label>
+                    <input type="date" id="postpone-target-date" required class="schedule-date-field w-full min-w-0 max-w-full box-border px-3 py-1.5 bg-amber-50/50 border border-amber-300 rounded-xl text-xs font-semibold text-slate-800 text-center focus:bg-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div id="postpone-error-msg" class="hidden text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg"></div>
+
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button type="button" id="cancel-postpone-modal-btn" class="px-3.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+                        취소
+                    </button>
+                    <button type="submit" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold rounded-xl shadow-2xs transition-all">
+                        미루기 적용
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 일정 추가/수정 모달 -->
+    <div id="schedule-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-3 sm:p-4 overflow-x-auto">
+        <div id="schedule-modal-dialog" class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md min-w-0 max-h-[92vh] flex flex-col overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <h3 id="modal-title" class="font-bold text-base text-slate-800">새 일정 추가</h3>
+                <button id="close-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="schedule-form" class="p-5 space-y-3.5 overflow-y-auto min-w-0">
+                <input type="hidden" id="schedule-id">
+                <input type="hidden" id="schedule-group-id">
+                <input type="hidden" id="schedule-original-date">
+                <input type="hidden" id="schedule-target-date">
+
+                <!-- 대상 날짜 및 기간 토글 -->
+                <div class="min-w-0">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <label id="schedule-date-label" class="block text-[11px] font-bold text-slate-700">일정 날짜</label>
+                        <button type="button" id="toggle-range-btn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 transition-all shrink-0">
+                            <i data-lucide="calendar-range" class="w-3 h-3"></i>
+                            <span>기간</span>
+                        </button>
+                    </div>
+
+                    <!-- 단일 날짜 입력 -->
+                    <div id="single-date-wrapper" class="w-full min-w-0">
+                        <input type="date" id="schedule-date-input" required class="schedule-date-field w-full min-w-0 max-w-full box-border px-2.5 sm:px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 text-center focus:bg-white focus:outline-none focus:border-indigo-500">
+                    </div>
+
+                    <!-- 시작 ~ 종료 기간 입력 -->
+                    <div id="range-date-wrapper" class="hidden w-full min-w-0 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
+                        <input type="date" id="schedule-start-date-input" class="schedule-date-field w-full min-w-0 max-w-full box-border px-2 sm:px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 text-center focus:bg-white focus:outline-none focus:border-indigo-500" title="시작 날짜">
+                        <span class="text-xs font-medium text-slate-400 px-0.5 shrink-0">~</span>
+                        <input type="date" id="schedule-end-date-input" class="schedule-date-field w-full min-w-0 max-w-full box-border px-2 sm:px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 text-center focus:bg-white focus:outline-none focus:border-indigo-500" title="종료 날짜">
+                    </div>
+                </div>
+
+                <!-- 제목 -->
+                <div class="min-w-0">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">일정 제목 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="schedule-title" placeholder="예: 주간 팀 회의, 저녁 필라테스" required class="w-full min-w-0 box-border px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                </div>
+
+                <!-- 카테고리 선택 -->
+                <div class="min-w-0">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">카테고리</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="cursor-pointer min-w-0">
+                            <input type="radio" name="schedule-category" value="work" class="peer sr-only" checked>
+                            <div class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-indigo-50 peer-checked:border-indigo-500 peer-checked:text-indigo-700 font-semibold text-xs transition-all truncate">
+                                <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+                                <span class="truncate">업무 (Work)</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer min-w-0">
+                            <input type="radio" name="schedule-category" value="personal" class="peer sr-only">
+                            <div class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 font-semibold text-xs transition-all truncate">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                                <span class="truncate">개인 (Personal)</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 시작 및 종료 시간 + All Day 버튼 -->
+                <div class="min-w-0">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <label class="block text-[11px] font-bold text-slate-700">시작 및 종료 시간</label>
+                        <button type="button" id="all-day-time-btn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 transition-all shrink-0" title="08:30 ~ 17:30으로 자동 설정">
+                            <i data-lucide="sun" class="w-3 h-3"></i>
+                            <span>All Day</span>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="min-w-0">
+                            <select id="schedule-start" class="w-full min-w-0 box-border px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500"></select>
+                        </div>
+                        <div class="min-w-0">
+                            <select id="schedule-end" class="w-full min-w-0 box-border px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500"></select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 상세 메모 -->
+                <div id="schedule-note-wrapper" class="min-w-0">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">상세 메모 (선택)</label>
+                    <textarea id="schedule-note" rows="2" placeholder="장소, 준비물, 회의 링크 등" class="auto-auto-height w-full min-w-0 box-border px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 resize-none leading-relaxed"></textarea>
+                </div>
+
+                <!-- 에러 메시지 박스 -->
+                <div id="modal-error-msg" class="hidden text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg"></div>
+
+                <!-- 액션 버튼 -->
+                <div class="flex items-center justify-between pt-1.5">
+                    <button type="button" id="delete-schedule-btn" class="hidden inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>삭제</span>
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" id="cancel-modal-btn" class="px-3.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+                            취소
+                        </button>
+                        <button type="submit" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold rounded-xl shadow-2xs transition-all">
+                            저장하기
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 선택 날짜 기준 일 · 주 · 월 전체일정 통합 모달 -->
+    <div id="overview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5 bg-white shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm">선택 날짜 기준 일 · 주 · 월 일정 통합 보기</h3>
+                        <p class="text-[11px] text-slate-400">선택일의 일간 일정과 해당 주·월의 주요 목표를 한눈에 확인하고 관리할 수 있습니다.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="overview-anchor-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700">
+                        기준일: 2026년 12월 15일 (화)
+                    </span>
+                    <button id="close-overview-modal-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors" title="닫기">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1 bg-slate-50/40">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+                    <!-- 컬럼 1: 선택한 날의 일정 -->
+                    <div class="rounded-xl border border-indigo-100 bg-white p-3.5 flex flex-col shadow-2xs">
+                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-indigo-50">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                                <h4 id="overview-day-title" class="font-bold text-slate-800 text-xs">그날의 일정 (12/15)</h4>
+                            </div>
+                            <span id="overview-day-count" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">0건</span>
+                        </div>
+                        <div id="overview-day-list" class="space-y-1.5 max-h-[52vh] overflow-y-auto pr-0.5 flex-1"></div>
+                    </div>
+
+                    <!-- 컬럼 2: 그 주의 주요 목표 -->
+                    <div class="rounded-xl border border-violet-100 bg-white p-3.5 flex flex-col shadow-2xs">
+                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-violet-50">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-violet-600"></span>
+                                <h4 id="overview-week-title" class="font-bold text-slate-800 text-xs">그 주의 주요 목표 (W51)</h4>
+                            </div>
+                            <span id="overview-week-count" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">0건</span>
+                        </div>
+                        <div id="overview-week-list" class="space-y-1.5 max-h-[52vh] overflow-y-auto pr-0.5 flex-1"></div>
+                    </div>
+
+                    <!-- 컬럼 3: 그 달의 주요 목표 -->
+                    <div class="rounded-xl border border-emerald-100 bg-white p-3.5 flex flex-col shadow-2xs">
+                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-emerald-50">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                                <h4 id="overview-month-title" class="font-bold text-slate-800 text-xs">그 달의 주요 목표 (12월)</h4>
+                            </div>
+                            <span id="overview-month-count" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0건</span>
+                        </div>
+                        <div id="overview-month-list" class="space-y-1.5 max-h-[52vh] overflow-y-auto pr-0.5 flex-1"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 주간/월간 달력 일정 호버 툴팁 -->
+    <div id="calendar-hover-tooltip" class="fixed z-50 hidden pointer-events-none max-w-[270px] bg-slate-900/95 text-white rounded-xl px-3 py-2 shadow-xl border border-slate-700/80 backdrop-blur-2xs transition-opacity duration-150">
+        <div class="flex items-center gap-1.5 mb-1">
+            <span id="tooltip-category-dot" class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+            <span id="tooltip-category-label" class="text-[10px] font-bold text-indigo-300">업무</span>
+            <span id="tooltip-time-range" class="text-[10px] font-semibold text-slate-300">09:00 ~ 10:00</span>
+        </div>
+        <div id="tooltip-title" class="text-xs font-bold text-white leading-snug break-words">일정 제목</div>
+        <div id="tooltip-note" class="hidden text-[10.5px] text-slate-300 mt-1 pt-1 border-t border-slate-700/80 leading-snug break-words"></div>
+    </div>
+
+    <!-- 더보기 클릭 시 표시되는 일자 전체 일정 목록 툴팁 -->
+    <div id="more-schedules-tooltip" class="fixed z-50 hidden w-[290px] max-w-[calc(100vw-24px)] bg-slate-900/95 text-white rounded-xl p-3 shadow-2xl border border-slate-700/80 backdrop-blur-2xs">
+        <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-700/80">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <i data-lucide="calendar" class="w-3.5 h-3.5 text-indigo-300 shrink-0"></i>
+                <span id="more-tooltip-date-title" class="text-[11px] font-bold text-white truncate">12월 17일 (목) 전체 일정</span>
+            </div>
+            <button type="button" id="close-more-tooltip-btn" class="p-0.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0" title="닫기">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
+        <div id="more-tooltip-items" class="space-y-1.5"></div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toast-notification" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-800 text-white text-[11px] font-medium px-3.5 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span id="toast-message">저장되었습니다.</span>
+        </div>
+    </div>
+
+    <!-- 분리된 JS 모듈 로드 (의존성 순서 준수) -->
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/calendar.js"></script>
+    <script src="js/management.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
