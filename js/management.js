@@ -199,7 +199,7 @@
                     <span class="todo-category-badge text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${badgeClass}">
                         ${isWork ? '업무' : '개인'}
                     </span>
-                    <span class="todo-text text-xs truncate cursor-pointer ${todo.completed ? 'text-slate-400 font-normal' : 'text-slate-700 font-medium'}" data-tooltip="클릭하여 수정">
+                    <span class="todo-text text-xs truncate cursor-pointer ${todo.completed ? 'text-slate-400 font-normal' : 'text-slate-700 font-medium'}">
                         ${escapeHtml(todo.text)}
                     </span>
                 </div>
