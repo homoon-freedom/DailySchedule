@@ -349,10 +349,10 @@
                             </div>
                             <h2 class="font-bold text-slate-800 text-sm truncate">할 일 목록 (To-Do)</h2>
                         </div>
-                        <button type="button" id="toggle-completed-todos-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-600 transition-colors shrink-0" aria-pressed="false" title="완료한 할 일 목록 보기">
-                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                            <span>완료 목록</span>
-                        </button>
+                        <label for="toggle-completed-todos-checkbox" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-700 transition-colors shrink-0 cursor-pointer select-none">
+                            <input type="checkbox" id="toggle-completed-todos-checkbox" checked class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0">
+                            <span>완료목록</span>
+                        </label>
                     </div>
 
                     <!-- 빠른 추가 폼 + 시간대별 정렬 버튼 -->
