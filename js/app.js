@@ -1104,28 +1104,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         postponeRecurringModal.classList.remove('flex');
     }
 
-    // 해당 규칙의 미뤄진 날짜 텍스트 계산
-    function getPostponedDateTextForRule(rule) {
-        if (!rule) return '';
-        let latestTargetKey = '';
-
-        if (Array.isArray(rule.postponedEntries) && rule.postponedEntries.length > 0) {
-            const currentMonthPrefix = getMonthKey(state.currentDate);
-            const matchedInMonth = rule.postponedEntries
-                .filter(entry => entry && typeof entry.targetDate === 'string' && entry.targetDate.startsWith(currentMonthPrefix))
-                .pop();
-            const picked = matchedInMonth || rule.postponedEntries[rule.postponedEntries.length - 1];
-            latestTargetKey = picked?.targetDate || '';
-        } else if (typeof rule.lastPostponedTo === 'string' && rule.lastPostponedTo) {
-            latestTargetKey = rule.lastPostponedTo;
-        }
-
-        if (!latestTargetKey) return '';
-        const parsedTarget = parseDateKey(latestTargetKey);
-        return formatKoreanDate(parsedTarget);
-    }
-
-    // 주기적 일정 요약 모달 렌더링 (실제 반영일 우측에 미뤄진 날짜 표시)
+    // 주기적 일정 요약 모달 렌더링 (휴지통 왼쪽에 미루기 버튼 배치)
     function renderRecurringSummaryModal() {
         recurringSummaryList.innerHTML = '';
 
@@ -1140,9 +1119,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         state.recurringRules.forEach(rule => {
             const isWork = rule.category === 'work';
-            const postponedDateText = getPostponedDateTextForRule(rule);
             let extraInfoHtml = '';
-
             if (rule.frequency === 'monthly') {
                 const resolvedThisMonth = resolveMonthlyTargetDate(
                     state.currentDate.getFullYear(),
@@ -1150,21 +1127,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     rule.dayOfMonth,
                     rule.monthlyFallback || 'prev_workday'
                 );
-                const postponedBadgeHtml = postponedDateText
-                    ? `<span class="text-[10.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">미뤄진 날짜: ${escapeHtml(postponedDateText)}</span>`
-                    : '';
-                extraInfoHtml = `
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-[10.5px] text-violet-700 font-medium">이번 달(${state.currentDate.getMonth() + 1}월) 실제 반영일: ${formatKoreanDate(resolvedThisMonth)}</span>
-                        ${postponedBadgeHtml}
-                    </div>
-                `;
-            } else if (postponedDateText) {
-                extraInfoHtml = `
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-[10.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">미뤄진 날짜: ${escapeHtml(postponedDateText)}</span>
-                    </div>
-                `;
+                extraInfoHtml = `<div class="text-[10.5px] text-violet-700 font-medium">이번 달(${state.currentDate.getMonth() + 1}월) 실제 반영일: ${formatKoreanDate(resolvedThisMonth)}</div>`;
             }
 
             const li = document.createElement('li');
@@ -1463,23 +1426,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         postponeErrorMsg.classList.add('hidden');
         const ruleToMove = pendingPostponeRule;
         await postponeRecurringOccurrence(ruleToMove, sourceDateKey, targetDateKey);
-
-        const targetRule = state.recurringRules.find(r => r.id === ruleToMove.id);
-        if (targetRule) {
-            if (!Array.isArray(targetRule.postponedEntries)) {
-                targetRule.postponedEntries = [];
-            }
-            targetRule.postponedEntries = targetRule.postponedEntries.filter(entry => entry.sourceDate !== sourceDateKey);
-            targetRule.postponedEntries.push({
-                sourceDate: sourceDateKey,
-                targetDate: targetDateKey
-            });
-            targetRule.lastPostponedTo = targetDateKey;
-            await DayFlowDB.saveRecurringRules(state.recurringRules);
-        }
-
         closePostponeRecurringModal();
-        renderRecurringSummaryModal();
+        closeRecurringSummaryModal();
         await loadDayData(state.currentDate);
         showToast(`"${ruleToMove.title}" 일정이 ${targetDateKey}로 미뤄졌습니다.`);
     });
