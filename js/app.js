@@ -2260,4 +2260,60 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch (err) {
                 console.warn('Biometric auth error:', err);
                 showToast('생체 인증을 완료할 수 없습니다.');
-                return
+                return;
+            }
+
+            revealPersonalMemoBody();
+        } else {
+            hidePersonalMemoBody();
+        }
+    });
+
+    // 개인 메모 자동 저장 및 세로 높이 자동 조절
+    let personalMemoSaveTimer;
+    personalMemo.addEventListener('input', () => {
+        state.personalMemoText = personalMemo.value;
+        syncAutoExpandableMemoHeights();
+        clearTimeout(personalMemoSaveTimer);
+        personalMemoSaveTimer = setTimeout(() => {
+            DayFlowDB.setMeta(CONSTANTS.PERSONAL_MEMO_META_KEY, state.personalMemoText);
+        }, 400);
+    });
+
+    // 일정 상세 메모 입력 시 세로 높이 자동 조절
+    scheduleNoteInput.addEventListener('input', () => {
+        syncAutoExpandableMemoHeights();
+    });
+
+    // 초기화 실행
+    migrateIconTooltipsOnly();
+    setMobilePane('manage');
+    initTimeControls();
+    await initializeDatabaseAndSampleData();
+    await loadSavedFontScales();
+    applyFontScaleForViewport();
+    const movedTodosCount = await carryOverUncompletedTodos(new Date());
+    await loadDayData(state.currentDate);
+    syncAutoExpandableMemoHeights();
+    if (movedTodosCount > 0) {
+        showToast(`미완료된 할 일 ${movedTodosCount}건이 다음 날로 자동 이월되었습니다.`);
+    }
+    if (!supabaseClient) {
+        showToast('Supabase 키 미입력 상태로 로컬 캐시 모드로 실행 중입니다.');
+    }
+
+    // 현재 시간선 갱신 및 자정 넘어갈 때 자동 이월 체크
+    let lastCheckedDateKey = getDateKey(new Date());
+    setInterval(async () => {
+        updateCurrentTimeIndicator();
+        const nowKey = getDateKey(new Date());
+        if (nowKey !== lastCheckedDateKey) {
+            lastCheckedDateKey = nowKey;
+            const count = await carryOverUncompletedTodos(new Date());
+            if (count > 0) {
+                await loadDayData(state.currentDate);
+                showToast(`미완료된 할 일 ${count}건이 다음 날로 자동 이월되었습니다.`);
+            }
+        }
+    }, 60000);
+});
