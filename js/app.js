@@ -217,7 +217,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const mainGridEl = document.getElementById('main-content-grid');
 
-    // 주간·월간 달력 툴팁과 동일한 다크 스타일의 전역 커스텀 툴팁 초기화
+    // 아이콘 툴팁만 표시하는 전역 커스텀 툴팁 초기화
     let appCustomTooltipEl = document.getElementById('app-custom-tooltip');
     if (!appCustomTooltipEl) {
         appCustomTooltipEl = document.createElement('div');
@@ -226,12 +226,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.body.appendChild(appCustomTooltipEl);
     }
 
-    function migrateTitleAttributesToCustomTooltip() {
+    function hasIconElement(el) {
+        if (!el) return false;
+        if (el.matches('svg, i[data-lucide]')) return true;
+        return Boolean(el.querySelector('svg, i[data-lucide]'));
+    }
+
+    function migrateIconTooltipsOnly() {
         document.querySelectorAll('[title]').forEach(el => {
             const t = el.getAttribute('title');
-            if (t && t.trim()) {
+            if (t && t.trim() && hasIconElement(el)) {
                 el.setAttribute('data-tooltip', t.trim());
-                el.removeAttribute('title');
+            }
+            el.removeAttribute('title');
+        });
+
+        document.querySelectorAll('[data-tooltip]').forEach(el => {
+            if (!hasIconElement(el)) {
+                el.removeAttribute('data-tooltip');
             }
         });
     }
@@ -269,7 +281,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.addEventListener('mouseover', (e) => {
         const target = e.target.closest('[data-tooltip]');
-        if (!target) return;
+        if (!target || !hasIconElement(target)) return;
         const text = target.getAttribute('data-tooltip');
         if (!text) return;
         const clientX = typeof e.clientX === 'number' && e.clientX > 0 ? e.clientX : target.getBoundingClientRect().left;
@@ -300,7 +312,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>숨기기</span>`;
         syncAutoExpandableMemoHeights();
         lucide.createIcons();
-        migrateTitleAttributesToCustomTooltip();
+        migrateIconTooltipsOnly();
         setTimeout(() => personalMemo.focus(), 30);
     }
 
@@ -309,7 +321,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         togglePersonalMemoBtn.setAttribute('aria-expanded', 'false');
         togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>보기</span>`;
         lucide.createIcons();
-        migrateTitleAttributesToCustomTooltip();
+        migrateIconTooltipsOnly();
     }
 
     async function hashPasswordText(plainText) {
@@ -337,7 +349,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         pcMemoPwModal.classList.remove('hidden');
         pcMemoPwModal.classList.add('flex');
         lucide.createIcons();
-        migrateTitleAttributesToCustomTooltip();
+        migrateIconTooltipsOnly();
         setTimeout(() => pcMemoPwInput.focus(), 30);
     }
 
@@ -567,7 +579,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         saveDayData();
         renderTodos();
         lucide.createIcons();
-        migrateTitleAttributesToCustomTooltip();
+        migrateIconTooltipsOnly();
         showToast('할 일을 시간대별로 정렬했습니다.');
     }
 
@@ -973,7 +985,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         syncAutoExpandableMemoHeights();
         updateCurrentTimeIndicator();
         lucide.createIcons();
-        migrateTitleAttributesToCustomTooltip();
+        migrateIconTooltipsOnly();
     }
 
     // 데이터 불러오기
@@ -1034,7 +1046,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         postponeRecurringModal.classList.remove('hidden');
         postponeRecurringModal.classList.add('flex');
         lucide.createIcons();
-        migrateTitleAttributesToCustomTooltip();
+        migrateIconTooltipsOnly();
     }
 
     function closePostponeRecurringModal() {
@@ -1050,7 +1062,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!Array.isArray(state.recurringRules) || state.recurringRules.length === 0) {
             recurringSummaryEmpty.classList.remove('hidden');
             lucide.createIcons();
-            migrateTitleAttributesToCustomTooltip();
+            migrateIconTooltipsOnly();
             return;
         }
 
@@ -1123,7 +1135,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         lucide.createIcons();
-        migrateTitleAttributesToCustomTooltip();
+        migrateIconTooltipsOnly();
     }
 
     // 모달 열기 (새 일정)
@@ -1216,7 +1228,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         settingsModal.classList.remove('hidden');
         settingsModal.classList.add('flex');
         lucide.createIcons();
-        migrateTitleAttributesToCustomTooltip();
+        migrateIconTooltipsOnly();
     }
 
     function closeSettingsModal() {
@@ -1247,7 +1259,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         overviewModal.classList.remove('hidden');
         overviewModal.classList.add('flex');
         lucide.createIcons();
-        migrateTitleAttributesToCustomTooltip();
+        migrateIconTooltipsOnly();
     }
 
     function closeOverviewModal(keepReturnFlag = false) {
@@ -1848,7 +1860,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         saveDayData();
         renderTodos();
         lucide.createIcons();
-        migrateTitleAttributesToCustomTooltip();
+        migrateIconTooltipsOnly();
     });
 
     // 투두 시간대별 정렬 버튼 클릭
@@ -1990,7 +2002,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // 초기화 실행
-    migrateTitleAttributesToCustomTooltip();
+    migrateIconTooltipsOnly();
     setMobilePane('manage');
     initTimeControls();
     await initializeDatabaseAndSampleData();
