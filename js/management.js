@@ -140,6 +140,17 @@
         }
     }
 
+    function syncTruncatedTodoTooltips() {
+        document.querySelectorAll('#todo-list .todo-text').forEach(span => {
+            const fullText = (span.textContent || '').trim();
+            if (fullText && span.scrollWidth > span.clientWidth + 1) {
+                span.setAttribute('data-trunc-tooltip', fullText);
+            } else {
+                span.removeAttribute('data-trunc-tooltip');
+            }
+        });
+    }
+
     // 투두 리스트 렌더링 (시간 뱃지 우측 정렬 · 시간 설정 좌측 배치)
     function renderTodos() {
         const todoListEl = document.getElementById('todo-list');
@@ -461,6 +472,8 @@
 
             todoListEl.appendChild(li);
         });
+
+        requestAnimationFrame(syncTruncatedTodoTooltips);
     }
 
     // 핵심 목표 Top 3 및 회고 메모 렌더링
@@ -531,6 +544,9 @@
             showCompletedOnly = !showCompletedOnly;
             renderTodos();
             lucide.createIcons();
+        });
+        window.addEventListener('resize', () => {
+            requestAnimationFrame(syncTruncatedTodoTooltips);
         });
     });
 
