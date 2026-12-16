@@ -63,19 +63,26 @@
                     </div>
                 </div>
 
-                <!-- 우측 컨트롤: 필터 탭, (태블릿 가로) 고정 홈·주간달력·월간달력 라인, 일정/상세/주기 버튼 & 설정 버튼 -->
+                <!-- 우측 컨트롤: 필터 탭, (태블릿 가로) 고정 홈·주간달력·월간달력 라인, 일정/일간·주간·월간/주기 버튼 & 설정 버튼 -->
                 <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
                     <div class="flex flex-wrap items-center gap-1.5">
                         <!-- 카테고리 필터 -->
                         <div class="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="tablist">
-                            <button data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-800 shadow-2xs transition-all">
-                                전체
+                            <button data-filter="all" class="filter-btn px-2.5 sm:px-3 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-800 shadow-2xs flex items-center justify-center transition-all" aria-label="전체">
+                                <i data-lucide="layout-grid" class="w-3.5 h-3.5 sm:hidden"></i>
+                                <span class="hidden sm:inline">전체</span>
                             </button>
-                            <button data-filter="work" class="filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all">
-                                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>업무
+                            <button data-filter="work" class="filter-btn px-2.5 sm:px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center justify-center gap-1 transition-all" aria-label="업무">
+                                <i data-lucide="briefcase" class="w-3.5 h-3.5 text-indigo-500 sm:hidden"></i>
+                                <span class="hidden sm:inline-flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>업무
+                                </span>
                             </button>
-                            <button data-filter="personal" class="filter-btn px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-emerald-600 flex items-center gap-1 transition-all">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>개인
+                            <button data-filter="personal" class="filter-btn px-2.5 sm:px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-emerald-600 flex items-center justify-center gap-1 transition-all" aria-label="개인">
+                                <i data-lucide="user" class="w-3.5 h-3.5 text-emerald-500 sm:hidden"></i>
+                                <span class="hidden sm:inline-flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>개인
+                                </span>
                             </button>
                         </div>
 
@@ -98,14 +105,20 @@
                             </div>
                         </div>
 
-                        <!-- 모바일/태블릿 화면 전환(일정 / 상세) 및 주기 요약 버튼 -->
+                        <!-- 모바일/태블릿 화면 전환 및 주기 요약 버튼 -->
                         <div id="mobile-pane-controls" class="flex items-center gap-1">
                             <div class="mobile-pane-tabs flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="tablist">
                                 <button type="button" data-mobile-pane="manage" class="mobile-pane-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition-all">
                                     일정
                                 </button>
-                                <button type="button" data-mobile-pane="detail" class="mobile-pane-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
-                                    상세
+                                <button type="button" data-mobile-pane="detail" data-mobile-detail-view="day" class="mobile-pane-btn mobile-pane-detail-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
+                                    일간
+                                </button>
+                                <button type="button" data-mobile-pane="detail" data-mobile-detail-view="week" class="mobile-pane-btn mobile-pane-detail-btn hidden px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
+                                    주간
+                                </button>
+                                <button type="button" data-mobile-pane="detail" data-mobile-detail-view="month" class="mobile-pane-btn mobile-pane-detail-btn hidden px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
+                                    월간
                                 </button>
                             </div>
                             <button type="button" id="open-recurring-summary-btn" class="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-1 rounded-lg text-[11px] font-semibold bg-violet-50 border border-violet-200 text-violet-700 hover:bg-violet-100 active:scale-95 transition-all" title="주기적 일정 요약 보기" aria-label="주기적 일정 요약 보기">
