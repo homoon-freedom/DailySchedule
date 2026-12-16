@@ -43,8 +43,8 @@ body {
     }
 }
 
-/* 모바일 세로 모드: 일간 · 주간달력 · 월간달력 · + · 오늘 날짜 순 한 줄 배치 */
-@media (max-width: 767px) and (orientation: portrait) {
+/* 모바일 버전 전용: 일간 · 주간 · 월간 · + · 오늘 날짜 순 한 줄 배치 */
+@media (max-width: 767px) {
     #calendar-toolbar {
         flex-wrap: nowrap !important;
         justify-content: flex-start !important;
