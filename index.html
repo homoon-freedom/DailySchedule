@@ -100,7 +100,7 @@
 
                         <!-- 모바일/태블릿 화면 전환(일정 / 상세) 및 주기 요약 버튼 -->
                         <div id="mobile-pane-controls" class="flex items-center gap-1">
-                            <div class="mobile-pane-tabs flex lg:hidden bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="tablist">
+                            <div class="mobile-pane-tabs flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="tablist">
                                 <button type="button" data-mobile-pane="manage" class="mobile-pane-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition-all">
                                     일정
                                 </button>
@@ -220,7 +220,7 @@
                                     </button>
                                 </form>
                             </div>
-                            <ul id="month-top-goals-list" class="grid grid-cols-1 md:grid-cols-2 gap-1.5 max-h-[120px] overflow-y-auto pr-0.5"></ul>
+                            <ul id="month-top-goals-list" class="grid grid-cols-1 md:grid-cols-2 gap-1.5"></ul>
                             <p id="month-top-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-1.5">등록된 월간 주요 목표가 없습니다.</p>
                         </div>
 
@@ -343,7 +343,7 @@
                     </form>
 
                     <!-- 투두 아이템 리스트 -->
-                    <ul id="todo-list" class="space-y-1.5 max-h-[260px] overflow-y-auto pr-0.5">
+                    <ul id="todo-list" class="space-y-1.5">
                         <!-- JS로 렌더링 -->
                     </ul>
                     <div id="todo-empty-state" class="hidden py-6 text-center">
@@ -816,7 +816,7 @@
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
         </div>
-        <div id="more-tooltip-items" class="space-y-1.5 max-h-[240px] overflow-y-auto pr-0.5"></div>
+        <div id="more-tooltip-items" class="space-y-1.5"></div>
     </div>
 
     <!-- 토스트 알림 -->
