@@ -140,7 +140,7 @@
         }
     }
 
-    // 투두 리스트 렌더링 (완료 항목 하단 배치, 완료 목록 필터 및 업무/개인 카테고리 수정 지원)
+    // 투두 리스트 렌더링 (시간 뱃지 우측 정렬 · 시간 설정 좌측 배치)
     function renderTodos() {
         const todoListEl = document.getElementById('todo-list');
         const todoEmptyState = document.getElementById('todo-empty-state');
@@ -199,36 +199,38 @@
                     <span class="todo-category-badge text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${badgeClass}">
                         ${isWork ? '업무' : '개인'}
                     </span>
-                    <span class="todo-text text-xs truncate cursor-pointer ${todo.completed ? 'text-slate-400 font-normal' : 'text-slate-700 font-medium'}" title="클릭하여 수정">
+                    <span class="todo-text text-xs truncate cursor-pointer ${todo.completed ? 'text-slate-400 font-normal' : 'text-slate-700 font-medium'}" data-tooltip="클릭하여 수정">
                         ${escapeHtml(todo.text)}
                     </span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
                     ${hasAssignedTime ? `
                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-100 shrink-0">
                             ${escapeHtml(todo.start)}~${escapeHtml(todo.end)}
                         </span>
                     ` : ''}
-                </div>
-                <div class="flex items-center gap-0.5 shrink-0">
-                    <button type="button" class="time-todo-btn p-1 rounded-md transition-colors ${
-                        hasAssignedTime || isTimePickerOpen
-                            ? 'text-violet-600 bg-violet-50 hover:bg-violet-100'
-                            : 'text-slate-300 hover:text-violet-600 hover:bg-violet-50 opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
-                    }" title="시작·종료 시간 지정">
-                        <i data-lucide="clock" class="w-3 h-3"></i>
-                    </button>
-                    <button type="button" class="edit-todo-btn p-1 rounded-md text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="할 일 및 업무/개인 수정">
-                        <i data-lucide="pencil" class="w-3 h-3"></i>
-                    </button>
-                    <button type="button" class="promote-todo-btn p-1 rounded-md transition-colors ${
-                        alreadyInTop
-                            ? 'text-amber-500 bg-amber-50/80 cursor-default'
-                            : 'text-slate-300 hover:text-amber-600 hover:bg-amber-50 opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
-                    }" title="${alreadyInTop ? '오늘의 핵심 목표에 등록됨' : '오늘의 핵심 목표로 추가'}">
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    </button>
-                    <button type="button" class="delete-todo-btn p-1 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="삭제">
-                        <i data-lucide="trash-2" class="w-3 h-3"></i>
-                    </button>
+                    <div class="flex items-center gap-0.5 shrink-0">
+                        <button type="button" class="time-todo-btn p-1 rounded-md transition-colors ${
+                            hasAssignedTime || isTimePickerOpen
+                                ? 'text-violet-600 bg-violet-50 hover:bg-violet-100'
+                                : 'text-slate-300 hover:text-violet-600 hover:bg-violet-50 opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
+                        }" data-tooltip="시작·종료 시간 지정">
+                            <i data-lucide="clock" class="w-3 h-3"></i>
+                        </button>
+                        <button type="button" class="edit-todo-btn p-1 rounded-md text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" data-tooltip="할 일 및 업무/개인 수정">
+                            <i data-lucide="pencil" class="w-3 h-3"></i>
+                        </button>
+                        <button type="button" class="promote-todo-btn p-1 rounded-md transition-colors ${
+                            alreadyInTop
+                                ? 'text-amber-500 bg-amber-50/80 cursor-default'
+                                : 'text-slate-300 hover:text-amber-600 hover:bg-amber-50 opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
+                        }" data-tooltip="${alreadyInTop ? '오늘의 핵심 목표에 등록됨' : '오늘의 핵심 목표로 추가'}">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" class="delete-todo-btn p-1 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" data-tooltip="삭제">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        </button>
+                    </div>
                 </div>
             `;
 
