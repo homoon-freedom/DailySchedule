@@ -631,6 +631,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         const mobileOnly = isMobileOnlyViewport();
         const hideTopCalInPortrait = isPortraitOrientation() || mobileOnly;
 
+        if (dayViewModeLabel) {
+            dayViewModeLabel.textContent = '일간';
+        }
+
         if (tabletLandscapeHomeBtn) {
             tabletLandscapeHomeBtn.classList.toggle('hidden', !landscapeTablet);
             tabletLandscapeHomeBtn.classList.toggle('inline-flex', landscapeTablet);
