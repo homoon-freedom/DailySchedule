@@ -15,7 +15,7 @@
     } = global.DayFlowUtils;
     const { saveDayData } = global.DayFlowStorage;
 
-    let showCompletedOnly = false;
+    let showCompletedOnly = true;
 
     function getPrioritySlotText(slot) {
         return normalizePrioritySlot(slot).text;
@@ -127,17 +127,10 @@
         return options.join('');
     }
 
-    function syncCompletedToggleButtonUi() {
-        const btn = document.getElementById('toggle-completed-todos-btn');
-        if (!btn) return;
-        btn.setAttribute('aria-pressed', String(showCompletedOnly));
-        if (showCompletedOnly) {
-            btn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition-colors shrink-0';
-            btn.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>전체 보기</span>`;
-        } else {
-            btn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-600 transition-colors shrink-0';
-            btn.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>완료 목록</span>`;
-        }
+    function syncCompletedToggleCheckboxUi() {
+        const checkbox = document.getElementById('toggle-completed-todos-checkbox');
+        if (!checkbox) return;
+        checkbox.checked = Boolean(showCompletedOnly);
     }
 
     function syncTruncatedTodoTooltips() {
@@ -151,7 +144,7 @@
         });
     }
 
-    // 투두 리스트 렌더링 (시간 뱃지 우측 정렬 · 시간 설정 좌측 배치)
+    // 투두 리스트 렌더링 (체크박스 켜짐 시 완료 항목만 표시, 꺼짐 시 미완료 상단 · 완료 하단 전체 표시)
     function renderTodos() {
         const todoListEl = document.getElementById('todo-list');
         const todoEmptyState = document.getElementById('todo-empty-state');
@@ -159,7 +152,7 @@
         if (!todoListEl || !todoEmptyState) return;
         todoListEl.innerHTML = '';
 
-        syncCompletedToggleButtonUi();
+        syncCompletedToggleCheckboxUi();
 
         const categoryFiltered = state.dayData.todos.filter(t => {
             if (state.currentFilter === 'all') return true;
@@ -539,12 +532,15 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        const toggleCompletedBtn = document.getElementById('toggle-completed-todos-btn');
-        toggleCompletedBtn?.addEventListener('click', () => {
-            showCompletedOnly = !showCompletedOnly;
-            renderTodos();
-            lucide.createIcons();
-        });
+        const toggleCompletedCheckbox = document.getElementById('toggle-completed-todos-checkbox');
+        if (toggleCompletedCheckbox) {
+            toggleCompletedCheckbox.checked = showCompletedOnly;
+            toggleCompletedCheckbox.addEventListener('change', () => {
+                showCompletedOnly = Boolean(toggleCompletedCheckbox.checked);
+                renderTodos();
+                lucide.createIcons();
+            });
+        }
         window.addEventListener('resize', () => {
             requestAnimationFrame(syncTruncatedTodoTooltips);
         });
