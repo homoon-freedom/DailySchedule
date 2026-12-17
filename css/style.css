@@ -81,7 +81,7 @@ body {
     display: inline-flex !important;
 }
 
-/* 태블릿 가로모드 전용: 좌측(일정관리) · 우측(일간) 분할 및 메인 화면 전환 */
+/* 태블릿 가로모드 전용: 좌측(일정관리) · 우측(일간) 분할 및 주간/월간 달력 전환 */
 @media (orientation: landscape) and (min-width: 768px) and (max-width: 1366px) {
     body > header {
         position: sticky;
@@ -96,7 +96,7 @@ body {
     }
 
     .tablet-landscape-split {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+        grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) !important;
         align-items: start;
     }
 
@@ -104,8 +104,15 @@ body {
         grid-template-columns: minmax(0, 1fr) !important;
     }
 
+    .tablet-landscape-split--calendar-only #management-pane-wrapper,
     .tablet-landscape-split--calendar-only .tablet-landscape-right {
         display: none !important;
+    }
+
+    .tablet-landscape-split--calendar-only #calendar-pane-wrapper {
+        display: flex !important;
+        order: 1 !important;
+        width: 100%;
     }
 
     .tablet-landscape-left {
