@@ -1,4 +1,3 @@
-
 document.addEventListener('DOMContentLoaded', async () => {
     'use strict';
 
@@ -213,6 +212,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     const closeOverviewModalBtn = document.getElementById('close-overview-modal-btn');
 
     const mainGridEl = document.getElementById('main-content-grid');
+    const wideWeekPaneWrapper = document.getElementById('wide-week-pane-wrapper');
+    const wideWeekPaneSlot = document.getElementById('wide-week-pane-slot');
+    const wideMonthPaneWrapper = document.getElementById('wide-month-pane-wrapper');
+    const wideMonthPaneSlot = document.getElementById('wide-month-pane-slot');
+
+    // 개인 메모 모달 DOM
+    const openPersonalMemoModalBtn = document.getElementById('open-personal-memo-modal-btn');
+    const personalMemoModal = document.getElementById('personal-memo-modal');
+    const closePersonalMemoModalBtn = document.getElementById('close-personal-memo-modal-btn');
+    const personalMemoLockedHint = document.getElementById('personal-memo-locked-hint');
 
     // 아이콘 툴팁 및 할 일 말줄임 툴팁만 표시하는 전역 커스텀 툴팁 초기화
     let appCustomTooltipEl = document.getElementById('app-custom-tooltip');
@@ -320,6 +329,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function revealPersonalMemoBody() {
         personalMemoBody.classList.remove('hidden');
+        personalMemoLockedHint?.classList.add('hidden');
         togglePersonalMemoBtn.setAttribute('aria-expanded', 'true');
         togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>숨기기</span>`;
         syncAutoExpandableMemoHeights();
@@ -330,10 +340,32 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function hidePersonalMemoBody() {
         personalMemoBody.classList.add('hidden');
+        personalMemoLockedHint?.classList.remove('hidden');
         togglePersonalMemoBtn.setAttribute('aria-expanded', 'false');
         togglePersonalMemoBtn.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>보기</span>`;
         lucide.createIcons();
         migrateIconTooltipsOnly();
+    }
+
+    function openPersonalMemoModal() {
+        hideCalendarTooltip();
+        hideMoreSchedulesTooltip();
+        hideAppCustomTooltip();
+        if (personalMemoLockedHint) {
+            personalMemoLockedHint.classList.toggle('hidden', !personalMemoBody.classList.contains('hidden'));
+        }
+        personalMemoModal?.classList.remove('hidden');
+        personalMemoModal?.classList.add('flex');
+        if (!personalMemoBody.classList.contains('hidden')) {
+            syncAutoExpandableMemoHeights();
+        }
+        lucide.createIcons();
+        migrateIconTooltipsOnly();
+    }
+
+    function closePersonalMemoModal() {
+        personalMemoModal?.classList.add('hidden');
+        personalMemoModal?.classList.remove('flex');
     }
 
     async function hashPasswordText(plainText) {
@@ -504,9 +536,41 @@ document.addEventListener('DOMContentLoaded', async () => {
         return !isTabletViewport() && window.innerWidth < 768;
     }
 
+    function isWideQuadViewport() {
+        return window.innerWidth >= 1440;
+    }
+
+    // 초광폭 4분할 전용 주간·월간 컨테이너 이동 및 동기화
+    function syncWideQuadContainers() {
+        const isWide = isWideQuadViewport() && !fullscreenCalMode;
+        if (mainGridEl) {
+            mainGridEl.classList.toggle('wide-quad-grid', isWide);
+        }
+
+        if (isWide) {
+            if (weekViewContainer && wideWeekPaneSlot && weekViewContainer.parentElement !== wideWeekPaneSlot) {
+                wideWeekPaneSlot.appendChild(weekViewContainer);
+            }
+            if (monthViewContainer && wideMonthPaneSlot && monthViewContainer.parentElement !== wideMonthPaneSlot) {
+                wideMonthPaneSlot.appendChild(monthViewContainer);
+            }
+            wideWeekPaneWrapper?.classList.remove('hidden');
+            wideMonthPaneWrapper?.classList.remove('hidden');
+        } else {
+            if (weekViewContainer && calendarSectionEl && weekViewContainer.parentElement !== calendarSectionEl) {
+                calendarSectionEl.appendChild(weekViewContainer);
+            }
+            if (monthViewContainer && calendarSectionEl && monthViewContainer.parentElement !== calendarSectionEl) {
+                calendarSectionEl.appendChild(monthViewContainer);
+            }
+            wideWeekPaneWrapper?.classList.add('hidden');
+            wideMonthPaneWrapper?.classList.add('hidden');
+        }
+    }
+
     // 현재 '일정' 패널이 활성화된 상태인지 여부
     function isScheduleManageActive() {
-        return !isTabletLandscape() && (isTabletPortrait() || isMobileOnlyViewport()) && state.mobilePane === 'manage';
+        return !isWideQuadViewport() && !isTabletLandscape() && (isTabletPortrait() || isMobileOnlyViewport()) && state.mobilePane === 'manage';
     }
 
     // 태블릿 가로모드에서 메인 화면 전환 ('day' = 홈 2열, 'week'/'month' = 메인 화면 달력 전환)
@@ -602,7 +666,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         memoEls.forEach(el => {
             el.style.width = '';
             el.style.height = 'auto';
-            const minHeight = el.id === 'schedule-note' ? 56 : 78;
+            const minHeight = el.id === 'schedule-note' ? 56 : (el.id === 'personal-memo' ? 110 : 78);
             el.style.height = `${Math.max(minHeight, el.scrollHeight)}px`;
         });
     }
@@ -614,6 +678,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     function getCurrentFontDeviceType() {
+        if (isWideQuadViewport()) return 'desktop';
         if (isTabletViewport()) return 'tablet';
         if (window.innerWidth < 768) return 'mobile';
         return 'desktop';
@@ -764,11 +829,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 기기 및 가로/세로 방향에 따른 레이아웃 및 버튼 가시성 동기화
     function syncPaneVisibilityForDevice() {
-        const landscapeTablet = isTabletLandscape();
-        const portraitTablet = isTabletPortrait();
-        const mobileOnly = isMobileOnlyViewport();
+        const isWide = isWideQuadViewport() && !fullscreenCalMode;
+        const landscapeTablet = !isWide && isTabletLandscape();
+        const portraitTablet = !isWide && isTabletPortrait();
+        const mobileOnly = !isWide && isMobileOnlyViewport();
         const hideTopCalInPortrait = isPortraitOrientation() || mobileOnly;
-        const hideCalendarToolbarForView = landscapeTablet || state.currentView === 'week' || state.currentView === 'month';
+        const hideCalendarToolbarForView = isWide || landscapeTablet || state.currentView === 'week' || state.currentView === 'month';
 
         if (dayViewModeLabel) {
             dayViewModeLabel.textContent = '일간';
@@ -788,8 +854,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (topCalGroup) {
-            topCalGroup.classList.toggle('hidden', hideTopCalInPortrait);
-            topCalGroup.classList.toggle('flex', !hideTopCalInPortrait);
+            topCalGroup.classList.toggle('hidden', isWide || hideTopCalInPortrait);
+            topCalGroup.classList.toggle('flex', !isWide && !hideTopCalInPortrait);
         }
 
         const isTabletCalendarOnly = landscapeTablet && !fullscreenCalMode && (state.currentView === 'week' || state.currentView === 'month');
@@ -808,14 +874,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (mobilePaneControls) {
-            const showControls = landscapeTablet || portraitTablet || mobileOnly || window.innerWidth >= 1024;
+            const showControls = isWide || landscapeTablet || portraitTablet || mobileOnly || window.innerWidth >= 1024;
             mobilePaneControls.classList.toggle('hidden', !showControls);
             mobilePaneControls.classList.toggle('flex', showControls);
         }
 
         if (mobilePaneTabs) {
-            mobilePaneTabs.classList.toggle('hidden', landscapeTablet);
-            mobilePaneTabs.classList.toggle('flex', !landscapeTablet);
+            mobilePaneTabs.classList.toggle('hidden', isWide || landscapeTablet);
+            mobilePaneTabs.classList.toggle('flex', !isWide && !landscapeTablet);
         }
 
         syncMobileDetailViewButtons();
@@ -830,6 +896,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (fullscreenCalMode) {
             calendarPaneWrapper.classList.remove('hidden');
             calendarPaneWrapper.classList.add('flex');
+            return;
+        }
+
+        if (isWide) {
+            managementPaneWrapper.classList.remove('hidden');
+            managementPaneWrapper.classList.add('flex');
+            calendarPaneWrapper.classList.remove('hidden');
+            calendarPaneWrapper.classList.add('flex');
+            updateCurrentTimeIndicator();
             return;
         }
 
@@ -981,14 +1056,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 전체 화면 렌더링
     function renderAll() {
         applyFontScaleForViewport();
+        syncWideQuadContainers();
         syncPaneVisibilityForDevice();
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
         hideAppCustomTooltip();
 
+        const isWide = isWideQuadViewport() && !fullscreenCalMode;
         const isMobileManageVisible = isScheduleManageActive();
 
-        if (isMobileManageVisible || (isTabletLandscape() && !fullscreenCalMode && state.currentView === 'day') || state.currentView === 'day') {
+        if (isWide || isMobileManageVisible || (isTabletLandscape() && !fullscreenCalMode && state.currentView === 'day') || state.currentView === 'day') {
             currentDateText.textContent = formatKoreanDate(state.currentDate);
         } else if (state.currentView === 'week') {
             const selectedWeekDays = getWeekDays(state.currentDate);
@@ -1013,16 +1090,25 @@ document.addEventListener('DOMContentLoaded', async () => {
             todayBtn.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
         }
 
-        dayViewContainer.classList.toggle('hidden', state.currentView !== 'day');
-        weekViewContainer.classList.toggle('hidden', state.currentView !== 'week');
-        monthViewContainer.classList.toggle('hidden', state.currentView !== 'month');
-
-        if (state.currentView === 'day') {
+        if (isWide) {
+            dayViewContainer.classList.remove('hidden');
+            weekViewContainer.classList.remove('hidden');
+            monthViewContainer.classList.remove('hidden');
             renderTimeline();
-        } else if (state.currentView === 'week') {
             renderWeeklyCalendar();
-        } else {
             renderMonthlyCalendar();
+        } else {
+            dayViewContainer.classList.toggle('hidden', state.currentView !== 'day');
+            weekViewContainer.classList.toggle('hidden', state.currentView !== 'week');
+            monthViewContainer.classList.toggle('hidden', state.currentView !== 'month');
+
+            if (state.currentView === 'day') {
+                renderTimeline();
+            } else if (state.currentView === 'week') {
+                renderWeeklyCalendar();
+            } else {
+                renderMonthlyCalendar();
+            }
         }
 
         syncGoalTabUi();
@@ -1372,6 +1458,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             selectTabletLandscapeMainView(fullscreenCalMode);
         }
         renderAll();
+    });
+
+    openPersonalMemoModalBtn?.addEventListener('click', openPersonalMemoModal);
+    closePersonalMemoModalBtn?.addEventListener('click', closePersonalMemoModal);
+    personalMemoModal?.addEventListener('click', (e) => {
+        if (e.target === personalMemoModal) closePersonalMemoModal();
     });
 
     tabletLandscapeHomeBtn?.addEventListener('click', () => {
@@ -1746,6 +1838,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 hideMoreSchedulesTooltip();
             } else if (!pcMemoPwModal.classList.contains('hidden')) {
                 closePcMemoPasswordModal();
+            } else if (!personalMemoModal?.classList.contains('hidden')) {
+                closePersonalMemoModal();
             } else if (!postponeRecurringModal.classList.contains('hidden')) {
                 closePostponeRecurringModal();
             } else if (!scheduleModal.classList.contains('hidden')) {
