@@ -22,7 +22,6 @@
 
     const POSTPONED_OVERRIDES_META_KEY = 'dayflow_recurring_postponed_v1';
 
-    // 로컬 IndexedDB 캐시 객체
     const LocalCacheDB = {
         db: null,
 
@@ -174,7 +173,6 @@
         }
     };
 
-    // Supabase + 로컬 캐시 통합 데이터 저장소 객체
     const DayFlowDB = {
         async getMeta(key) {
             if (supabaseClient) {
@@ -457,7 +455,6 @@
         DayFlowDB.putMonthly(monthKey, state.monthlyGoals);
     }
 
-    // 주기적 일정 강제 미루기 실행 (원래 날짜에서 제거하고 지정된 날짜에 일정·할 일 반영)
     async function postponeRecurringOccurrence(rule, sourceDateKey, targetDateKey) {
         if (!rule || !sourceDateKey || !targetDateKey || sourceDateKey === targetDateKey) return;
 
@@ -533,7 +530,6 @@
         await DayFlowDB.setMeta(POSTPONED_OVERRIDES_META_KEY, overridesObj);
     }
 
-    // 과거 미완료 할 일 다음 날로 자동 이월
     async function carryOverUncompletedTodos(referenceToday = new Date()) {
         const todayKey = getDateKey(referenceToday);
         const sortedKeys = Array.from(state.dailyCache.keys())
@@ -579,7 +575,6 @@
         return movedCount;
     }
 
-    // 기준일 주변 기간에 주기 규칙 반영 (강제 미루기 지정 날짜 존중 및 할 일 목록 함께 추가)
     async function applyRecurringRulesToDates(anchorDate = new Date()) {
         if (!Array.isArray(state.recurringRules) || state.recurringRules.length === 0) return;
 
@@ -733,7 +728,6 @@
         }
     }
 
-    // 구 localStorage 마이그레이션 및 초기 샘플 데이터 세팅
     async function initializeDatabaseAndSampleData() {
         await LocalCacheDB.open();
         await DayFlowDB.hydrateCaches();
