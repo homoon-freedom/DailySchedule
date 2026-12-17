@@ -723,7 +723,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderAll();
     }
 
-    // 태블릿 가로모드 홈 버튼 클릭 시 좌측(일간) · 우측(일정관리) 화면으로 복귀
+    // 태블릿 가로모드 홈 버튼 클릭 시 좌측(일정관리) · 우측(일간) 화면으로 복귀
     function goToTabletLandscapeHome() {
         selectTabletLandscapeMainView('day');
     }
@@ -801,11 +801,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             mainGridEl.classList.toggle('tablet-landscape-split', landscapeTablet);
             mainGridEl.classList.toggle('tablet-landscape-split--calendar-only', isTabletCalendarOnly);
         }
-        if (calendarPaneWrapper) {
-            calendarPaneWrapper.classList.toggle('tablet-landscape-left', landscapeTablet);
-        }
         if (managementPaneWrapper) {
-            managementPaneWrapper.classList.toggle('tablet-landscape-right', landscapeTablet);
+            managementPaneWrapper.classList.toggle('tablet-landscape-left', landscapeTablet);
+            managementPaneWrapper.classList.toggle('tablet-landscape-right', false);
+        }
+        if (calendarPaneWrapper) {
+            calendarPaneWrapper.classList.toggle('tablet-landscape-right', landscapeTablet);
+            calendarPaneWrapper.classList.toggle('tablet-landscape-left', false);
         }
 
         if (mobilePaneControls) {
