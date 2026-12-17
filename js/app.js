@@ -1,7 +1,4 @@
-/**
- * js/app.js
- * 메인 컨트롤러: 모달 제어, 이벤트 바인딩, 뷰 전환 및 앱 부트스트랩
- */
+
 document.addEventListener('DOMContentLoaded', async () => {
     'use strict';
 
@@ -802,12 +799,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             mainGridEl.classList.toggle('tablet-landscape-split--calendar-only', isTabletCalendarOnly);
         }
         if (managementPaneWrapper) {
-            managementPaneWrapper.classList.toggle('tablet-landscape-left', landscapeTablet);
+            managementPaneWrapper.classList.toggle('tablet-landscape-left', landscapeTablet && !isTabletCalendarOnly);
             managementPaneWrapper.classList.toggle('tablet-landscape-right', false);
         }
         if (calendarPaneWrapper) {
-            calendarPaneWrapper.classList.toggle('tablet-landscape-right', landscapeTablet);
-            calendarPaneWrapper.classList.toggle('tablet-landscape-left', false);
+            calendarPaneWrapper.classList.toggle('tablet-landscape-right', landscapeTablet && !isTabletCalendarOnly);
+            calendarPaneWrapper.classList.toggle('tablet-landscape-left', landscapeTablet && isTabletCalendarOnly);
         }
 
         if (mobilePaneControls) {
