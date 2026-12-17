@@ -81,7 +81,7 @@ body {
     display: inline-flex !important;
 }
 
-/* 태블릿 가로모드 전용: 좌측(일정관리) · 우측(일간) 분할 및 메인 화면 전환 */
+/* 태블릿 가로모드 전용: 좌측(일간) · 우측(일정관리) 분할 및 메인 화면 전환 */
 @media (orientation: landscape) and (min-width: 768px) and (max-width: 1366px) {
     body > header {
         position: sticky;
@@ -122,12 +122,12 @@ body {
         display: inline-flex !important;
     }
 
-    .tablet-landscape-right #calendar-toolbar {
+    .tablet-landscape-left #calendar-toolbar {
         display: none !important;
     }
 }
 
-/* 초광폭 화면(1440px 이상): 일정관리 · 일간 · 주간 달력 · 월간 달력 동시 배치 및 상단 주간달력~상세 버튼 숨김 */
+/* 초광폭 화면(1440px 이상): 일간 · 일정관리 · 주간 달력 · 월간 달력 동시 배치 및 상단 주간달력~상세 버튼 숨김 */
 @media (min-width: 1440px) {
     #top-cal-group,
     #mobile-pane-controls .mobile-pane-tabs {
@@ -135,16 +135,16 @@ body {
     }
 
     #main-content-grid.wide-quad-grid {
-        grid-template-columns: minmax(0, 28fr) minmax(0, 20fr) minmax(0, 26fr) minmax(0, 26fr) !important;
+        grid-template-columns: minmax(0, 20fr) minmax(0, 28fr) minmax(0, 26fr) minmax(0, 26fr) !important;
         align-items: start;
     }
 
-    #main-content-grid.wide-quad-grid #management-pane-wrapper {
+    #main-content-grid.wide-quad-grid #calendar-pane-wrapper {
         order: 1 !important;
         display: flex !important;
     }
 
-    #main-content-grid.wide-quad-grid #calendar-pane-wrapper {
+    #main-content-grid.wide-quad-grid #management-pane-wrapper {
         order: 2 !important;
         display: flex !important;
     }
