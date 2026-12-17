@@ -8,6 +8,7 @@
     const { CONSTANTS, state } = global.DayFlowConfig;
     const {
         normalizePrioritySlot,
+        getDateKey,
         timeToMinutes,
         showToast,
         escapeHtml
@@ -157,6 +158,7 @@
         });
     }
 
+    // 투두 리스트 렌더링 (체크박스 켜짐 시 미완료 항목만 표시, 완료 목록 버튼으로 완료 항목 조회 가능)
     function renderTodos() {
         const todoListEl = document.getElementById('todo-list');
         const todoEmptyState = document.getElementById('todo-empty-state');
@@ -491,6 +493,7 @@
         requestAnimationFrame(syncTruncatedTodoTooltips);
     }
 
+    // 핵심 목표 Top 3 및 회고 메모 렌더링
     function renderPrioritiesAndMemo() {
         const priorityDisplays = document.querySelectorAll('.priority-display');
         const priorityBadges = document.querySelectorAll('.priority-badge');
@@ -545,7 +548,7 @@
 
         if (dailyMemo) {
             dailyMemo.value = state.dayData.memo || '';
-            dailyMemo.placeholder = '오늘 하루의 배움, 감사한 일, 또는 내일을 위한 아이디어를 자유롭게 기록해보세요...';
+            dailyMemo.placeholder = `${getDateKey(state.currentDate)} 하루 회고 및 자유 메모...`;
         }
         if (personalMemo) {
             personalMemo.value = state.personalMemoText || '';
