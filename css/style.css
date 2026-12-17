@@ -1,5 +1,5 @@
 html {
-    font-size: 16px;
+    font-size: 16px; /* 전체 UI 기본 폰트 크기를 한 단계 올려 가독성 극대화 */
 }
 
 body {
@@ -8,27 +8,7 @@ body {
     color: #1e293b;
 }
 
-/* 라운딩 사각 상자 뱃지 스타일 */
-.pane-header-badge {
-    border-radius: 10px;
-    background-color: #ffffff;
-    border: 1px solid #cbd5e1;
-    color: #1e293b;
-    padding: 4px 12px;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.25;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-/* 모든 모드에서 일정관리 목표 카드 · 주간 주요 목표 · 월간 주요 목표 상단 고정 */
-.sticky-goal-box {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 20 !important;
-}
-
-/* 시트/폴더 스타일 목표 탭 */
+/* 시트/폴더 스타일 목표 탭 (기존 인디고·앰버·바이올렛 톤 유지) */
 .goal-sheet-tab {
     background-color: #f1f5f9;
     border-color: #e2e8f0;
@@ -49,131 +29,22 @@ body {
     box-shadow: 0 -2px 6px -1px rgba(15, 23, 42, 0.06);
 }
 
-/* 모든 모드에서 일정관리(좌측) · 일간(우측) 순서 보장 */
-#management-pane-wrapper {
-    order: 1 !important;
-}
-
-#calendar-pane-wrapper {
-    order: 2 !important;
-}
-
-#week-pane-wrapper {
-    order: 3 !important;
-}
-
-#month-pane-wrapper {
-    order: 4 !important;
-}
-
 /* 상세/달력 영역 상단 라인 고정 */
 #calendar-toolbar {
     position: sticky;
-    top: 0;
+    top: 57px;
     z-index: 25;
 }
 
-/* 일간 뷰 상단에서는 뷰 전환 스위처를 숨김 */
+/* 일간 뷰 상단에서는 뷰 전환 스위처를 숨기고 +와 오늘 날짜만 표시 */
 #view-mode-switcher {
     display: none !important;
 }
 
-/* 일간 타임라인: 가로 폭은 유지하고 화면 높이에 맞춰 위·아래 꽉 차게 확장 */
-#day-calendar-section {
-    flex: 1 1 auto;
-}
-
-#day-view-container {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-}
-
-#timeline-scroll-area {
-    max-height: none !important;
-    flex: 1 1 auto;
-    overflow-y: auto;
-}
-
-/* 세로모드에서 상단 주간달력·월간달력 버튼 제거 */
+/* 세로모드에서 상단 주간달력·월간달력 버튼만 제거 (하단 상세 탭은 유지) */
 @media (orientation: portrait), (max-width: 767px) and (max-aspect-ratio: 1/1) {
     #top-cal-group {
         display: none !important;
-    }
-}
-
-/* PC 데스크톱(1280px 이상): 상단 탭 제거, 4단 전체 표시 및 4개 컬럼 개별 스크롤 */
-@media (min-width: 1280px) {
-    html,
-    body {
-        height: 100%;
-    }
-
-    body {
-        overflow: hidden;
-    }
-
-    #top-cal-group,
-    .mobile-pane-tabs {
-        display: none !important;
-    }
-
-    #main-content-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        align-items: stretch !important;
-        height: calc(100vh - 82px);
-    }
-
-    #management-pane-wrapper,
-    #calendar-pane-wrapper,
-    #week-pane-wrapper,
-    #month-pane-wrapper {
-        display: flex !important;
-        flex-direction: column !important;
-        height: 100% !important;
-        min-height: 0 !important;
-        overflow: hidden !important;
-    }
-
-    #management-scroll-pane,
-    #day-calendar-section,
-    #week-calendar-section,
-    #month-calendar-section {
-        flex: 1 1 0% !important;
-        min-height: 0 !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
-    }
-
-    #day-view-container,
-    #week-view-container,
-    #month-view-container {
-        display: block !important;
-    }
-
-    #day-view-container {
-        display: flex !important;
-        flex-direction: column !important;
-        flex: 1 1 auto !important;
-    }
-
-    #timeline-scroll-area {
-        overflow-y: visible !important;
-    }
-
-    #calendar-toolbar {
-        display: flex !important;
-        position: sticky !important;
-        top: 0 !important;
-    }
-
-    /* 4단 폭에 맞춰 주간 달력의 7일 카드를 세로로 정렬 */
-    #weekly-calendar-grid .grid {
-        grid-template-columns: minmax(0, 1fr) !important;
-    }
-
-    #weekly-calendar-grid .grid > div {
-        min-height: auto !important;
     }
 }
 
@@ -210,7 +81,7 @@ body {
     display: inline-flex !important;
 }
 
-/* 태블릿 가로모드 전용: 좌측(일정관리, order-1) · 우측(일간, order-2) 고정 */
+/* 태블릿 가로모드 전용: 좌측(일정관리) · 우측(일간) 분할 및 메인 화면 전환 */
 @media (orientation: landscape) and (min-width: 768px) and (max-width: 1366px) {
     body > header {
         position: sticky;
@@ -237,12 +108,12 @@ body {
         display: none !important;
     }
 
-    .tablet-landscape-right {
+    .tablet-landscape-left {
         display: flex !important;
         order: 1 !important;
     }
 
-    .tablet-landscape-left {
+    .tablet-landscape-right {
         display: flex !important;
         order: 2 !important;
     }
@@ -251,7 +122,46 @@ body {
         display: inline-flex !important;
     }
 
-    .tablet-landscape-left #calendar-toolbar {
+    .tablet-landscape-right #calendar-toolbar {
+        display: none !important;
+    }
+}
+
+/* 초광폭 화면(1440px 이상): 일정관리 · 일간 · 주간 달력 · 월간 달력 동시 배치 및 상단 주간달력~상세 버튼 숨김 */
+@media (min-width: 1440px) {
+    #top-cal-group,
+    #mobile-pane-controls .mobile-pane-tabs {
+        display: none !important;
+    }
+
+    #main-content-grid.wide-quad-grid {
+        grid-template-columns: minmax(0, 28fr) minmax(0, 20fr) minmax(0, 26fr) minmax(0, 26fr) !important;
+        align-items: start;
+    }
+
+    #main-content-grid.wide-quad-grid #management-pane-wrapper {
+        order: 1 !important;
+        display: flex !important;
+    }
+
+    #main-content-grid.wide-quad-grid #calendar-pane-wrapper {
+        order: 2 !important;
+        display: flex !important;
+    }
+
+    #main-content-grid.wide-quad-grid #wide-week-pane-wrapper {
+        order: 3 !important;
+        display: flex !important;
+        min-width: 0;
+    }
+
+    #main-content-grid.wide-quad-grid #wide-month-pane-wrapper {
+        order: 4 !important;
+        display: flex !important;
+        min-width: 0;
+    }
+
+    #main-content-grid.wide-quad-grid #calendar-toolbar {
         display: none !important;
     }
 }
@@ -272,6 +182,7 @@ body {
     overflow-y: hidden;
 }
 
+/* 아이폰·아이패드(iOS/iPadOS) 텍스트 크기 자동 보정 유지 */
 @media screen and (max-width: 1023px) {
     input[type="text"],
     input[type="date"],
@@ -301,7 +212,7 @@ body {
 
 .timeline-grid {
     background-image: linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
-    background-size: 100% 32px;
+    background-size: 100% 32px; /* 1시간 = 32px */
 }
 
 .half-hour-line {
