@@ -1,7 +1,3 @@
-/**
- * js/calendar.js
- * 일간 타임라인, 주간 달력, 월간 달력, 주간/월간 목표, 통합 보기 및 툴팁 렌더링
- */
 (function (global) {
     'use strict';
 
@@ -431,6 +427,7 @@
     }
 
     function isTabletMode() {
+        if (window.innerWidth >= 1440) return false;
         const w = window.innerWidth;
         const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
         const isIPadUA = /iPad/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -523,7 +520,7 @@
                 itemsContainer.className = 'flex-1 flex items-center justify-center text-[10px] text-slate-300 py-2';
                 itemsContainer.textContent = '일정 없음';
             } else {
-                const visibleItems = schedules.slice(0, 2);
+                const visibleItems = schedules.slice(0, 1);
                 visibleItems.forEach(item => {
                     const isWork = item.category === 'work';
                     const pillClass = isWork
@@ -543,11 +540,11 @@
                     bindCalendarScheduleItemEvents(pillEl, item, schedules, d, key);
                     itemsContainer.appendChild(pillEl);
                 });
-                if (schedules.length > 2) {
+                if (schedules.length > 1) {
                     const moreBtn = document.createElement('button');
                     moreBtn.type = 'button';
                     moreBtn.className = 'text-[9.5px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline pl-1 text-left';
-                    moreBtn.textContent = `+${schedules.length - 2}개 더보기`;
+                    moreBtn.textContent = `+${schedules.length - 1}개 더보기`;
                     moreBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
                         showMoreSchedulesTooltip(moreBtn, schedules, d, key);
