@@ -28,7 +28,6 @@
         saveMonthlyGoals
     } = global.DayFlowStorage;
 
-    // 호버 툴팁 위치 계산 및 표시/숨김
     function positionHoverTooltip(clientX, clientY) {
         const tooltip = document.getElementById('calendar-hover-tooltip');
         if (!tooltip || tooltip.classList.contains('hidden')) return;
@@ -161,7 +160,6 @@
         });
     }
 
-    // 주간/월간 목표 리스트 렌더링
     function renderGoalListInto(goalsArray, opts) {
         const { listEl, emptyEl, badgeEl, badgeText, save, toastEdited, toastDeleted } = opts;
         if (!listEl || !emptyEl) return;
@@ -303,7 +301,6 @@
         lucide.createIcons();
     }
 
-    // 겹치는 일정 레이아웃 계산
     function computeScheduleLayout(schedules) {
         const sorted = [...schedules].sort((a, b) => {
             const startDiff = timeToMinutes(a.start) - timeToMinutes(b.start);
@@ -350,8 +347,46 @@
         }
     }
 
-    // 일간 타임라인 렌더링
+    // 화면 높이에 맞춰 일간 타임라인 높이만 조정 (가로 폭 유지)
+    function syncDayTimelineHeightToViewport() {
+        const scrollArea = document.getElementById('timeline-scroll-area');
+        const daySection = document.getElementById('day-calendar-section');
+        const toolbar = document.getElementById('calendar-toolbar');
+        const timelineInner = document.getElementById('timeline-inner');
+        const timelineCanvas = document.getElementById('timeline-canvas');
+        const timeLabels = document.getElementById('time-labels');
+        if (!scrollArea || !timelineInner || !timelineCanvas || !timeLabels) return;
+
+        const totalHours = CONSTANTS.END_HOUR - CONSTANTS.START_HOUR;
+        const sectionHeight = daySection ? daySection.clientHeight : 0;
+        const toolbarHeight = toolbar ? toolbar.offsetHeight : 0;
+        const availableHeight = sectionHeight > 0
+            ? Math.max(576, sectionHeight - toolbarHeight - 4)
+            : Math.max(576, Math.floor(window.innerHeight - scrollArea.getBoundingClientRect().top - 24));
+
+        const dynamicPxPerHour = Math.max(32, availableHeight / totalHours);
+        const computedTotalHeight = Math.round(dynamicPxPerHour * totalHours);
+
+        CONSTANTS.PIXELS_PER_HOUR = dynamicPxPerHour;
+        timelineInner.style.height = `${computedTotalHeight}px`;
+        timelineInner.style.minHeight = `${computedTotalHeight}px`;
+        timelineCanvas.style.height = `${computedTotalHeight}px`;
+
+        timelineCanvas.style.backgroundSize = `100% ${dynamicPxPerHour}px`;
+        timelineCanvas.style.backgroundImage = `
+            linear-gradient(to bottom, #e2e8f0 1px, transparent 1px),
+            linear-gradient(to bottom, transparent ${Math.max(12, dynamicPxPerHour / 2 - 1)}px, #f1f5f9 ${dynamicPxPerHour / 2}px, transparent ${dynamicPxPerHour / 2 + 1}px)
+        `;
+
+        const labelEls = timeLabels.children;
+        for (let i = 0; i < labelEls.length; i++) {
+            labelEls[i].style.height = `${dynamicPxPerHour}px`;
+        }
+    }
+
     function renderTimeline() {
+        syncDayTimelineHeightToViewport();
+
         const scheduleBlocksContainer = document.getElementById('schedule-blocks-container');
         if (!scheduleBlocksContainer) return;
         scheduleBlocksContainer.innerHTML = '';
@@ -462,9 +497,9 @@
 
         const headerHtml = `
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-200/70">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
                     ${badgeLabel ? `
-                        <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border ${
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                             isHighlightedWeek
                                 ? 'bg-indigo-600 text-white border-indigo-600'
                                 : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -473,7 +508,7 @@
                         </span>
                     ` : ''}
                     <span class="text-xs font-bold text-slate-800">${weekLabel}</span>
-                    <span class="text-[11px] font-medium text-slate-400">(${rangeStr})</span>
+                    <span class="text-[10.5px] font-medium text-slate-400">(${rangeStr})</span>
                 </div>
                 <span class="text-[10.5px] font-semibold text-slate-500">일정 ${weekScheduleCount}건</span>
             </div>
@@ -492,7 +527,7 @@
                 .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
 
             const card = document.createElement('div');
-            card.className = `rounded-xl border p-1.5 flex flex-col min-h-[108px] cursor-pointer transition-all ${
+            card.className = `rounded-xl border p-1.5 flex flex-col min-h-[64px] cursor-pointer transition-all ${
                 isSelected
                     ? 'bg-indigo-50/70 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xs'
                     : 'bg-white border-slate-200/90 hover:border-indigo-300'
@@ -520,10 +555,11 @@
 
             const itemsContainer = card.querySelector('.week-card-items');
             if (schedules.length === 0) {
-                itemsContainer.className = 'flex-1 flex items-center justify-center text-[10px] text-slate-300 py-2';
+                itemsContainer.className = 'flex-1 flex items-center justify-center text-[10px] text-slate-300 py-1';
                 itemsContainer.textContent = '일정 없음';
             } else {
-                const visibleItems = schedules.slice(0, 2);
+                // 주간 달력에서는 일정 1개만 표시
+                const visibleItems = schedules.slice(0, 1);
                 visibleItems.forEach(item => {
                     const isWork = item.category === 'work';
                     const pillClass = isWork
@@ -543,11 +579,11 @@
                     bindCalendarScheduleItemEvents(pillEl, item, schedules, d, key);
                     itemsContainer.appendChild(pillEl);
                 });
-                if (schedules.length > 2) {
+                if (schedules.length > 1) {
                     const moreBtn = document.createElement('button');
                     moreBtn.type = 'button';
                     moreBtn.className = 'text-[9.5px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline pl-1 text-left';
-                    moreBtn.textContent = `+${schedules.length - 2}개 더보기`;
+                    moreBtn.textContent = `+${schedules.length - 1}개 더보기`;
                     moreBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
                         showMoreSchedulesTooltip(moreBtn, schedules, d, key);
@@ -579,7 +615,6 @@
         return weekBlock;
     }
 
-    // 주간 달력 렌더링 (태블릿 모드만 가로·세로 모두 3주 표시, 모바일·데스크톱은 1주 표시)
     function renderWeeklyCalendar() {
         const weeklyCalendarGrid = document.getElementById('weekly-calendar-grid');
         if (!weeklyCalendarGrid) return;
@@ -611,7 +646,6 @@
         );
     }
 
-    // 월간 달력 렌더링 (날짜 건수 제거 + 날짜 오른쪽 + 일정 추가 버튼 배치)
     function renderMonthlyCalendar() {
         const monthlyCalendarGrid = document.getElementById('monthly-calendar-grid');
         if (!monthlyCalendarGrid) return;
@@ -713,7 +747,6 @@
         }
     }
 
-    // 전체일정 모달 렌더링: 일간은 그날 일정, 주간·월별은 그 주와 그 달의 주요 목표만 표시
     function renderIntegratedOverview() {
         const selectedKey = getDateKey(state.currentDate);
         const weekKey = getISOWeekKey(state.currentDate);
@@ -726,7 +759,6 @@
         document.getElementById('overview-week-title').textContent = `그 주의 주요 목표 (${weekCode})`;
         document.getElementById('overview-month-title').textContent = `그 달의 주요 목표 (${monthNum}월)`;
 
-        // 1) 그날의 일정
         const daySchedules = state.dayData.schedules
             .filter(s => state.currentFilter === 'all' || s.category === state.currentFilter)
             .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
@@ -737,7 +769,6 @@
             daySchedules.map(s => ({ ...s, dateKey: selectedKey, dateObj: state.currentDate }))
         );
 
-        // 2) 그 주의 주요 목표
         const weekGoals = state.weeklyCache.has(weekKey)
             ? [...state.weeklyCache.get(weekKey)]
             : [...state.weeklyGoals];
@@ -756,7 +787,6 @@
             '등록된 주간 주요 목표가 없습니다.'
         );
 
-        // 3) 그 달의 주요 목표
         const monthGoals = state.monthlyCache.has(monthKey)
             ? [...state.monthlyCache.get(monthKey)]
             : [...state.monthlyGoals];
