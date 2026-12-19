@@ -1,885 +1,980 @@
-(function (global) {
-    'use strict';
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>데일리 스마트 스케줄러</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pretendard / Inter -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen flex flex-col text-xs">
 
-    const { CONSTANTS, state } = global.DayFlowConfig;
-    const {
-        getDateKey,
-        getMonthKey,
-        getWeekDays,
-        getISOWeekKey,
-        getWeekDisplayLabel,
-        getMonthDisplayLabel,
-        formatKoreanDate,
-        formatShortDate,
-        isToday,
-        timeToMinutes,
-        minutesToTime,
-        showToast,
-        escapeHtml
-    } = global.DayFlowUtils;
-    const {
-        readDayDataByKey,
-        saveDayData,
-        saveWeeklyGoals,
-        saveMonthlyGoals
-    } = global.DayFlowStorage;
-
-    // 호버 툴팁 위치 계산 및 표시/숨김
-    function positionHoverTooltip(clientX, clientY) {
-        const tooltip = document.getElementById('calendar-hover-tooltip');
-        if (!tooltip || tooltip.classList.contains('hidden')) return;
-        const pad = 12;
-        const rect = tooltip.getBoundingClientRect();
-        let left = clientX + 14;
-        let top = clientY + 14;
-
-        if (left + rect.width > window.innerWidth - pad) {
-            left = Math.max(pad, clientX - rect.width - 14);
-        }
-        if (top + rect.height > window.innerHeight - pad) {
-            top = Math.max(pad, clientY - rect.height - 14);
-        }
-
-        tooltip.style.left = `${left}px`;
-        tooltip.style.top = `${top}px`;
-    }
-
-    function showCalendarTooltip(item, e) {
-        const tooltip = document.getElementById('calendar-hover-tooltip');
-        if (!tooltip) return;
-        const isWork = item.category === 'work';
-        document.getElementById('tooltip-category-dot').className = `w-2 h-2 rounded-full shrink-0 ${isWork ? 'bg-indigo-400' : 'bg-emerald-400'}`;
-        const labelEl = document.getElementById('tooltip-category-label');
-        labelEl.className = `text-[10px] font-bold ${isWork ? 'text-indigo-300' : 'text-emerald-300'}`;
-        labelEl.textContent = isWork ? '업무' : '개인';
-        document.getElementById('tooltip-time-range').textContent = `${item.start} ~ ${item.end}`;
-        document.getElementById('tooltip-title').textContent = item.title;
-
-        const noteEl = document.getElementById('tooltip-note');
-        if (item.note && item.note.trim()) {
-            noteEl.textContent = item.note.trim();
-            noteEl.classList.remove('hidden');
-        } else {
-            noteEl.textContent = '';
-            noteEl.classList.add('hidden');
-        }
-
-        tooltip.classList.remove('hidden');
-        positionHoverTooltip(e.clientX, e.clientY);
-    }
-
-    function hideCalendarTooltip() {
-        const tooltip = document.getElementById('calendar-hover-tooltip');
-        if (tooltip) tooltip.classList.add('hidden');
-    }
-
-    function hideMoreSchedulesTooltip() {
-        const moreTooltip = document.getElementById('more-schedules-tooltip');
-        if (moreTooltip) moreTooltip.classList.add('hidden');
-    }
-
-    function showMoreSchedulesTooltip(anchorEl, schedules, dateObj, dateKey) {
-        const moreTooltip = document.getElementById('more-schedules-tooltip');
-        if (!moreTooltip) return;
-        hideCalendarTooltip();
-
-        document.getElementById('more-tooltip-date-title').textContent = `${formatShortDate(dateObj)} 전체 일정 (${schedules.length}건)`;
-        const itemsContainer = document.getElementById('more-tooltip-items');
-        itemsContainer.innerHTML = '';
-
-        schedules.forEach(item => {
-            const isWork = item.category === 'work';
-            const row = document.createElement('button');
-            row.type = 'button';
-            row.className = `w-full text-left p-2 rounded-lg border transition-colors flex flex-col gap-0.5 ${
-                isWork
-                    ? 'bg-indigo-950/60 border-indigo-700/60 hover:bg-indigo-900/70'
-                    : 'bg-emerald-950/60 border-emerald-700/60 hover:bg-emerald-900/70'
-            }`;
-            row.innerHTML = `
-                <div class="flex items-center justify-between gap-1.5 text-[10px]">
-                    <span class="font-bold ${isWork ? 'text-indigo-300' : 'text-emerald-300'}">${isWork ? '업무' : '개인'}</span>
-                    <span class="font-semibold text-slate-300">${item.start} ~ ${item.end}</span>
-                </div>
-                <div class="text-[11px] font-bold truncate ${item.completed ? 'text-slate-400' : 'text-white'}">${escapeHtml(item.title)}</div>
-                ${item.note && item.note.trim() ? `<div class="text-[10px] text-slate-300 truncate">${escapeHtml(item.note.trim())}</div>` : ''}
-            `;
-
-            row.addEventListener('click', (e) => {
-                e.stopPropagation();
-                hideMoreSchedulesTooltip();
-                state.currentDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-                global.DayFlowApp.loadDayData(state.currentDate);
-                global.DayFlowApp.openEditModal(item, dateKey, false);
-            });
-
-            itemsContainer.appendChild(row);
-        });
-
-        moreTooltip.classList.remove('hidden');
-        lucide.createIcons();
-
-        const pad = 12;
-        const rect = anchorEl.getBoundingClientRect();
-        const tipRect = moreTooltip.getBoundingClientRect();
-        let left = rect.left;
-        let top = rect.bottom + 6;
-
-        if (left + tipRect.width > window.innerWidth - pad) {
-            left = Math.max(pad, window.innerWidth - tipRect.width - pad);
-        }
-        if (top + tipRect.height > window.innerHeight - pad) {
-            top = Math.max(pad, rect.top - tipRect.height - 6);
-        }
-
-        moreTooltip.style.left = `${left}px`;
-        moreTooltip.style.top = `${top}px`;
-    }
-
-    function bindCalendarScheduleItemEvents(el, item, allDaySchedules, dateObj, dateKey) {
-        const moreTooltip = document.getElementById('more-schedules-tooltip');
-        el.addEventListener('mouseenter', (e) => {
-            if (moreTooltip && !moreTooltip.classList.contains('hidden')) return;
-            showCalendarTooltip(item, e);
-        });
-        el.addEventListener('mousemove', (e) => {
-            if (moreTooltip && !moreTooltip.classList.contains('hidden')) return;
-            positionHoverTooltip(e.clientX, e.clientY);
-        });
-        el.addEventListener('mouseleave', () => {
-            hideCalendarTooltip();
-        });
-        el.addEventListener('click', (e) => {
-            e.stopPropagation();
-            hideCalendarTooltip();
-            const listToShow = Array.isArray(allDaySchedules) && allDaySchedules.length > 0 ? allDaySchedules : [item];
-            showMoreSchedulesTooltip(el, listToShow, dateObj, dateKey);
-        });
-    }
-
-    // 주간/월간 목표 리스트 렌더링
-    function renderGoalListInto(goalsArray, opts) {
-        const { listEl, emptyEl, badgeEl, badgeText, save, toastEdited, toastDeleted } = opts;
-        if (!listEl || !emptyEl) return;
-
-        if (badgeEl) badgeEl.textContent = badgeText;
-        const totalCount = Array.isArray(goalsArray) ? goalsArray.length : 0;
-
-        listEl.innerHTML = '';
-        if (!totalCount) {
-            emptyEl.classList.remove('hidden');
-            return;
-        }
-        emptyEl.classList.add('hidden');
-
-        goalsArray.forEach(goal => {
-            const li = document.createElement('li');
-            li.className = `flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border transition-all group min-w-0 ${
-                goal.completed
-                    ? 'bg-violet-50/40 border-violet-100 text-slate-400'
-                    : 'bg-white border-slate-200/80 hover:border-violet-300 shadow-2xs'
-            }`;
-
-            li.innerHTML = `
-                <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <input type="checkbox" ${goal.completed ? 'checked' : ''} class="top-goal-cb w-3.5 h-3.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer shrink-0">
-                    <span class="top-goal-text text-xs truncate cursor-pointer ${goal.completed ? 'text-slate-400 font-normal' : 'text-slate-700 font-medium'}" title="클릭하여 수정">
-                        ${escapeHtml(goal.text)}
-                    </span>
-                </div>
-                <div class="flex items-center gap-0.5 shrink-0">
-                    <button type="button" class="edit-top-goal p-0.5 rounded-md text-slate-300 hover:text-violet-600 hover:bg-violet-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="수정">
-                        <i data-lucide="pencil" class="w-3 h-3"></i>
-                    </button>
-                    <button type="button" class="del-top-goal p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100" title="삭제">
-                        <i data-lucide="trash-2" class="w-3 h-3"></i>
-                    </button>
-                </div>
-            `;
-
-            li.querySelector('.top-goal-cb').addEventListener('change', () => {
-                goal.completed = !goal.completed;
-                save();
-                global.DayFlowApp.renderAll();
-            });
-
-            const startEdit = () => {
-                const span = li.querySelector('.top-goal-text');
-                if (!span) return;
-                const input = document.createElement('input');
-                input.type = 'text';
-                input.value = goal.text;
-                input.className = 'w-full bg-violet-50/70 border border-violet-300 rounded-lg px-2 py-0.5 text-xs text-slate-800 focus:outline-none';
-                span.replaceWith(input);
-                input.focus();
-                input.select();
-
-                let finished = false;
-                const commit = () => {
-                    if (finished) return;
-                    finished = true;
-                    const nextVal = input.value.trim();
-                    if (nextVal && nextVal !== goal.text) {
-                        goal.text = nextVal;
-                        save();
-                        showToast(toastEdited);
-                    }
-                    global.DayFlowApp.renderAll();
-                };
-
-                input.addEventListener('blur', commit);
-                input.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        commit();
-                    } else if (e.key === 'Escape') {
-                        finished = true;
-                        global.DayFlowApp.renderAll();
-                    }
-                });
-            };
-
-            li.querySelector('.top-goal-text').addEventListener('click', startEdit);
-            li.querySelector('.edit-top-goal').addEventListener('click', startEdit);
-
-            li.querySelector('.del-top-goal').addEventListener('click', () => {
-                const idx = goalsArray.findIndex(g => g.id === goal.id);
-                if (idx !== -1) goalsArray.splice(idx, 1);
-                save();
-                global.DayFlowApp.renderAll();
-                showToast(toastDeleted);
-            });
-
-            listEl.appendChild(li);
-        });
-    }
-
-    function renderAllGoalViews() {
-        const weekLabel = getWeekDisplayLabel(state.currentDate);
-        const monthLabel = getMonthDisplayLabel(state.currentDate);
-
-        renderGoalListInto(state.weeklyGoals, {
-            listEl: document.getElementById('week-top-goals-list'),
-            emptyEl: document.getElementById('week-top-goals-empty'),
-            badgeEl: document.getElementById('week-top-goal-badge'),
-            badgeText: weekLabel,
-            save: saveWeeklyGoals,
-            toastEdited: '주간 목표가 수정되었습니다.',
-            toastDeleted: '주간 목표가 삭제되었습니다.'
-        });
-        renderGoalListInto(state.weeklyGoals, {
-            listEl: document.getElementById('panel-week-goals-list'),
-            emptyEl: document.getElementById('panel-week-goals-empty'),
-            badgeEl: null,
-            badgeText: weekLabel,
-            save: saveWeeklyGoals,
-            toastEdited: '주간 목표가 수정되었습니다.',
-            toastDeleted: '주간 목표가 삭제되었습니다.'
-        });
-
-        renderGoalListInto(state.monthlyGoals, {
-            listEl: document.getElementById('month-top-goals-list'),
-            emptyEl: document.getElementById('month-top-goals-empty'),
-            badgeEl: document.getElementById('month-top-goal-badge'),
-            badgeText: monthLabel,
-            save: saveMonthlyGoals,
-            toastEdited: '월간 목표가 수정되었습니다.',
-            toastDeleted: '월간 목표가 삭제되었습니다.'
-        });
-        renderGoalListInto(state.monthlyGoals, {
-            listEl: document.getElementById('panel-month-goals-list'),
-            emptyEl: document.getElementById('panel-month-goals-empty'),
-            badgeEl: null,
-            badgeText: monthLabel,
-            save: saveMonthlyGoals,
-            toastEdited: '월간 목표가 수정되었습니다.',
-            toastDeleted: '월간 목표가 삭제되었습니다.'
-        });
-
-        lucide.createIcons();
-    }
-
-    // 겹치는 일정 레이아웃 계산
-    function computeScheduleLayout(schedules) {
-        const sorted = [...schedules].sort((a, b) => {
-            const startDiff = timeToMinutes(a.start) - timeToMinutes(b.start);
-            if (startDiff !== 0) return startDiff;
-            return timeToMinutes(b.end) - timeToMinutes(a.end);
-        });
-
-        const columns = [];
-        sorted.forEach(item => {
-            const itemStart = timeToMinutes(item.start);
-            let placed = false;
-            for (let i = 0; i < columns.length; i++) {
-                const lastInCol = columns[i][columns[i].length - 1];
-                if (timeToMinutes(lastInCol.end) <= itemStart) {
-                    columns[i].push(item);
-                    item._col = i;
-                    placed = true;
-                    break;
-                }
-            }
-            if (!placed) {
-                item._col = columns.length;
-                columns.push([item]);
-            }
-        });
-
-        const totalCols = Math.max(columns.length, 1);
-        return sorted.map(item => ({
-            ...item,
-            _totalCols: totalCols
-        }));
-    }
-
-    function toggleScheduleComplete(id) {
-        const target = state.dayData.schedules.find(s => s.id === id);
-        if (target) {
-            target.completed = !target.completed;
-            if (target.todoId) {
-                const linkedTodo = state.dayData.todos.find(t => t.id === target.todoId);
-                if (linkedTodo) linkedTodo.completed = target.completed;
-            }
-            saveDayData();
-            global.DayFlowApp.renderAll();
-        }
-    }
-
-    // 일간 타임라인 렌더링
-    function renderTimeline() {
-        const scheduleBlocksContainer = document.getElementById('schedule-blocks-container');
-        if (!scheduleBlocksContainer) return;
-        scheduleBlocksContainer.innerHTML = '';
-
-        const filteredSchedules = state.dayData.schedules.filter(s => {
-            if (state.currentFilter === 'all') return true;
-            return s.category === state.currentFilter;
-        });
-
-        const layoutItems = computeScheduleLayout(filteredSchedules);
-        const startBaseMins = CONSTANTS.START_HOUR * 60;
-
-        layoutItems.forEach(item => {
-            const startMins = Math.max(timeToMinutes(item.start), startBaseMins);
-            const endMins = Math.min(timeToMinutes(item.end), CONSTANTS.END_HOUR * 60);
-            if (endMins <= startMins) return;
-
-            const topPx = ((startMins - startBaseMins) / 60) * CONSTANTS.PIXELS_PER_HOUR;
-            const heightPx = Math.max(((endMins - startMins) / 60) * CONSTANTS.PIXELS_PER_HOUR, 20);
-
-            const widthPercent = 100 / item._totalCols;
-            const leftPercent = item._col * widthPercent;
-
-            const isWork = item.category === 'work';
-            const colorClasses = isWork
-                ? (item.completed
-                    ? 'bg-indigo-50/55 border-indigo-300 text-indigo-900/55'
-                    : 'bg-indigo-50/95 border-indigo-500 text-indigo-950 hover:bg-indigo-100/90')
-                : (item.completed
-                    ? 'bg-emerald-50/55 border-emerald-300 text-emerald-900/55'
-                    : 'bg-emerald-50/95 border-emerald-500 text-emerald-950 hover:bg-emerald-100/90');
-
-            const badgeColor = isWork ? 'bg-indigo-600 text-white' : 'bg-emerald-600 text-white';
-
-            const block = document.createElement('div');
-            block.className = `absolute rounded-lg border-l-4 px-2 py-0.5 shadow-2xs transition-all cursor-pointer overflow-hidden flex flex-col justify-center group ${colorClasses}`;
-            block.style.top = `${topPx + 1}px`;
-            block.style.height = `${heightPx - 2}px`;
-            block.style.left = `calc(${leftPercent}% + 4px)`;
-            block.style.width = `calc(${widthPercent}% - 8px)`;
-
-            const showNote = heightPx >= 36 && item.note;
-
-            block.innerHTML = `
-                <div class="flex items-center justify-between gap-1.5 min-w-0">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                        <button type="button" class="toggle-schedule-check shrink-0 w-3.5 h-3.5 rounded border flex items-center justify-center transition-colors ${
-                            item.completed
-                                ? (isWork ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-emerald-600 border-emerald-600 text-white')
-                                : 'bg-white border-slate-300 hover:border-slate-400'
-                        }" title="완료 상태 변경">
-                            ${item.completed ? '<i data-lucide="check" class="w-2.5 h-2.5 stroke-[3]"></i>' : ''}
+    <!-- 상단 헤더 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+        <div class="w-full max-w-none px-4 sm:px-6 py-3">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                
+                <!-- 날짜 네비게이션 -->
+                <div class="flex items-center justify-between md:justify-start gap-2">
+                    <div class="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 min-w-0">
+                        <button id="prev-period-btn" class="p-1.5 rounded-lg hover:bg-white hover:shadow-2xs text-slate-600 transition-all shrink-0" title="이전 기간">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
                         </button>
-                        <span class="font-bold text-[11px] truncate ${item.completed ? 'opacity-65 font-semibold' : ''}">
-                            ${escapeHtml(item.title)}
-                        </span>
+                        <div class="relative flex items-center justify-center min-w-0">
+                            <button id="date-display-btn" class="px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5 min-w-[145px] sm:min-w-[155px] justify-center hover:text-indigo-600 transition-colors">
+                                <span id="current-date-text" class="truncate">2026년 12월 17일 (목)</span>
+                            </button>
+                            <input type="date" id="date-picker-input" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" title="날짜 선택">
+                        </div>
+                        <button id="next-period-btn" class="p-1.5 rounded-lg hover:bg-white hover:shadow-2xs text-slate-600 transition-all shrink-0" title="다음 기간">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
                     </div>
-                    <span class="text-[9.5px] font-semibold px-1.5 py-0.2 rounded shrink-0 ${badgeColor} opacity-90 hidden sm:inline">
-                        ${item.start} - ${item.end}
+
+                    <!-- 오늘 · 전체일정 · 줌아웃 · 줌인 버튼 그룹 -->
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="today-btn" class="inline-flex items-center justify-center p-2 lg:px-2.5 lg:py-1.5 text-[11px] font-semibold bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 active:scale-95 transition-all shadow-2xs" title="오늘" aria-label="오늘">
+                            <i data-lucide="calendar-check" class="w-3.5 h-3.5 lg:hidden"></i>
+                            <span class="hidden lg:inline">오늘</span>
+                        </button>
+
+                        <button id="open-overview-modal-btn" class="inline-flex items-center justify-center lg:gap-1 p-2 lg:px-2.5 lg:py-1.5 text-[11px] font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg hover:bg-indigo-100 active:scale-95 transition-all shadow-2xs" title="전체일정" aria-label="전체일정">
+                            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                            <span class="hidden lg:inline">전체일정</span>
+                        </button>
+
+                        <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80">
+                            <button type="button" id="zoom-out-btn" class="p-1.5 rounded-md hover:bg-white hover:shadow-2xs text-slate-600 active:scale-95 transition-all" title="글씨 축소" aria-label="글씨 축소">
+                                <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" id="zoom-in-btn" class="p-1.5 rounded-md hover:bg-white hover:shadow-2xs text-slate-600 active:scale-95 transition-all" title="글씨 확대" aria-label="글씨 확대">
+                                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 우측 컨트롤: 필터 탭, (태블릿 가로) 고정 홈·주간달력·월간달력 라인, 일정/일간·주간·월간/주기 버튼 & 상시메모/개인메모/설정 버튼 -->
+                <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <!-- 카테고리 필터 -->
+                        <div class="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="tablist">
+                            <button data-filter="all" class="filter-btn px-2.5 sm:px-3 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-800 shadow-2xs flex items-center justify-center transition-all" aria-label="전체">
+                                <i data-lucide="layout-grid" class="w-3.5 h-3.5 sm:hidden"></i>
+                                <span class="hidden sm:inline">전체</span>
+                            </button>
+                            <button data-filter="work" class="filter-btn px-2.5 sm:px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center justify-center gap-1 transition-all" aria-label="업무">
+                                <i data-lucide="briefcase" class="w-3.5 h-3.5 text-indigo-500 sm:hidden"></i>
+                                <span class="hidden sm:inline-flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>업무
+                                </span>
+                            </button>
+                            <button data-filter="personal" class="filter-btn px-2.5 sm:px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-emerald-600 flex items-center justify-center gap-1 transition-all" aria-label="개인">
+                                <i data-lucide="user" class="w-3.5 h-3.5 text-emerald-500 sm:hidden"></i>
+                                <span class="hidden sm:inline-flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>개인
+                                </span>
+                            </button>
+                        </div>
+
+                        <!-- 태블릿 가로모드 고정 홈 · 주간달력 · 월간달력 라인 -->
+                        <div id="tablet-landscape-nav-group" class="flex items-center gap-1 shrink-0">
+                            <button type="button" id="tablet-landscape-home-btn" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-white border border-slate-200/80 text-[11px] font-semibold text-slate-700 hover:text-indigo-600 hover:shadow-2xs transition-all active:scale-95 shrink-0" title="홈 (일정관리 · 일간)" aria-label="홈">
+                                <i data-lucide="home" class="w-3 h-3"></i>
+                                <span>홈</span>
+                            </button>
+
+                            <div id="top-cal-group" class="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="group" aria-label="주간·월간 달력">
+                                <button type="button" id="top-week-fullscreen-btn" data-top-cal="week" class="top-cal-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
+                                    <i data-lucide="calendar-range" class="w-3 h-3"></i>
+                                    <span>주간달력</span>
+                                </button>
+                                <button type="button" id="top-month-fullscreen-btn" data-top-cal="month" class="top-cal-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
+                                    <i data-lucide="calendar-days" class="w-3 h-3"></i>
+                                    <span>월간달력</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 모바일/태블릿 화면 전환 및 주기 요약 버튼 -->
+                        <div id="mobile-pane-controls" class="flex items-center gap-1">
+                            <div class="mobile-pane-tabs flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="tablist">
+                                <button type="button" data-mobile-pane="manage" class="mobile-pane-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition-all">
+                                    일정
+                                </button>
+                                <button type="button" data-mobile-pane="detail" data-mobile-detail-view="day" class="mobile-pane-btn mobile-pane-detail-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
+                                    일간
+                                </button>
+                                <button type="button" data-mobile-pane="detail" data-mobile-detail-view="week" class="mobile-pane-btn mobile-pane-detail-btn hidden px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
+                                    주간
+                                </button>
+                                <button type="button" data-mobile-pane="detail" data-mobile-detail-view="month" class="mobile-pane-btn mobile-pane-detail-btn hidden px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-indigo-600 transition-all">
+                                    월간
+                                </button>
+                            </div>
+                            <button type="button" id="open-recurring-summary-btn" class="inline-flex items-center justify-center gap-1 p-1.5 sm:px-2.5 sm:py-1 rounded-lg text-[11px] font-semibold bg-violet-50 border border-violet-200 text-violet-700 hover:bg-violet-100 active:scale-95 transition-all" title="주기적 일정 요약 보기" aria-label="주기적 일정 요약 보기">
+                                <i data-lucide="repeat" class="w-3.5 h-3.5 sm:w-3 sm:h-3"></i>
+                                <span class="hidden sm:inline">주기</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 상시 메모장 · 개인 메모 모달 & 설정 버튼 -->
+                    <div class="flex items-center gap-1">
+                        <button type="button" id="open-always-memo-modal-btn" class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-all active:scale-95" title="메모장 (날짜 무관 항상 표시)" aria-label="메모장">
+                            <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" id="open-personal-memo-modal-btn" class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-all active:scale-95" title="개인 메모" aria-label="개인 메모">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" id="open-settings-modal-btn" class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-all active:scale-95" title="설정 (백업·복구 및 주기 일정 추가)">
+                            <i data-lucide="settings" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역: 좌측 일정관리 · 우측 일간(타임라인) / 1440px 이상 3분할(일정관리 · 일간 · 주간/월간 통합달력) -->
+    <main class="flex-1 w-full max-w-none px-4 sm:px-6 py-4">
+        <div id="main-content-grid" class="grid grid-cols-1 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] gap-4 items-start">
+
+            <!-- 1. 목표 · 할 일 · 회고 메모 영역 (좌측 배치) -->
+            <div id="management-pane-wrapper" class="flex flex-col gap-4 min-w-0 order-1">
+                <div class="wide-pane-header hidden items-center shrink-0">
+                    <span class="wide-pane-badge">일정관리</span>
+                </div>
+
+                <div class="wide-pane-scroll flex flex-col gap-4 min-w-0">
+                    <!-- 1. 오늘의 핵심 목표 / 주간 목표 / 월간 목표 폴더 탭 카드 -->
+                    <section id="goals-panel-section" class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
+                        <div class="border-b border-slate-200/80 mb-3 pt-1">
+                            <div class="grid grid-cols-3 gap-1.5 w-full" role="tablist" aria-label="목표 구분">
+                                <button type="button" role="tab" aria-selected="true" data-goal-tab="today" class="goal-sheet-tab goal-sheet-tab--active w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] sm:text-xs font-bold rounded-t-xl border border-b-0 transition-all cursor-pointer truncate">
+                                    <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                                    <span class="truncate">오늘의 핵심 목표</span>
+                                </button>
+                                <button type="button" role="tab" aria-selected="false" data-goal-tab="week" class="goal-sheet-tab w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] sm:text-xs font-semibold rounded-t-xl border border-b-0 transition-all cursor-pointer truncate">
+                                    <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+                                    <span class="truncate">주간 목표</span>
+                                </button>
+                                <button type="button" role="tab" aria-selected="false" data-goal-tab="month" class="goal-sheet-tab w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] sm:text-xs font-semibold rounded-t-xl border border-b-0 transition-all cursor-pointer truncate">
+                                    <span class="w-2 h-2 rounded-full bg-violet-500 shrink-0"></span>
+                                    <span class="truncate">월간 목표</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 탭 1: 오늘의 핵심 목표 -->
+                        <div id="goal-pane-today" class="goal-tab-pane block">
+                            <div class="space-y-2" id="priorities-container">
+                                <div data-priority-row-idx="0" class="priority-slot-row flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 transition-colors">
+                                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                                        <span data-priority-badge-idx="0" class="priority-badge w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">1</span>
+                                        <span data-priority-display-idx="0" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
+                                    </div>
+                                    <button type="button" data-clear-priority-idx="0" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                                <div data-priority-row-idx="1" class="priority-slot-row flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 transition-colors">
+                                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                                        <span data-priority-badge-idx="1" class="priority-badge w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">2</span>
+                                        <span data-priority-display-idx="1" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
+                                    </div>
+                                    <button type="button" data-clear-priority-idx="1" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                                <div data-priority-row-idx="2" class="priority-slot-row flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 transition-colors">
+                                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                                        <span data-priority-badge-idx="2" class="priority-badge w-4 h-4 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center shrink-0">3</span>
+                                        <span data-priority-display-idx="2" class="priority-display text-xs text-slate-700 font-medium truncate"></span>
+                                    </div>
+                                    <button type="button" data-clear-priority-idx="2" class="clear-priority-btn hidden p-0.5 rounded-md text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0" title="목표 해제">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 탭 2: 주간 목표 -->
+                        <div id="goal-pane-week" class="goal-tab-pane hidden">
+                            <ul id="panel-week-goals-list" class="space-y-1.5"></ul>
+                            <p id="panel-week-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-3">등록된 주간 목표가 없습니다.</p>
+                        </div>
+
+                        <!-- 탭 3: 월간 목표 -->
+                        <div id="goal-pane-month" class="goal-tab-pane hidden">
+                            <ul id="panel-month-goals-list" class="space-y-1.5"></ul>
+                            <p id="panel-month-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-3">등록된 월간 목표가 없습니다.</p>
+                        </div>
+                    </section>
+
+                    <!-- 2. 할 일 목록 (To-Do List) -->
+                    <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4">
+                        <div class="flex items-center justify-between gap-2 mb-2.5">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <div class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600 shrink-0">
+                                    <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+                                </div>
+                                <h2 class="font-bold text-slate-800 text-sm truncate">할 일 목록 (To-Do)</h2>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <input type="checkbox" id="hide-completed-todos-checkbox" checked aria-label="완료된 할 일 숨기기" class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0">
+                                <button type="button" id="toggle-completed-todos-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-600 transition-colors shrink-0" aria-pressed="false" title="완료 목록 보기">
+                                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                    <span>완료 목록</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 빠른 추가 폼 + 시간대별 정렬 버튼 -->
+                        <form id="todo-form" class="flex flex-col sm:flex-row gap-1.5 mb-3">
+                            <div class="flex flex-1 items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus-within:bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all">
+                                <input type="text" id="todo-input" placeholder="할 일을 입력하고 Enter..." class="w-full bg-transparent text-xs font-medium text-slate-700 placeholder-slate-400 focus:outline-none" required>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <select id="todo-category-select" class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                                    <option value="work">업무</option>
+                                    <option value="personal">개인</option>
+                                </select>
+                                <button type="submit" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
+                                    추가
+                                </button>
+                                <button type="button" id="todo-sort-btn" class="p-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 rounded-xl transition-all active:scale-95 shrink-0" title="시간대별 정렬 (미지정 상단 · 시간순 하단)" aria-label="시간대별 정렬">
+                                    <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- 투두 아이템 리스트 -->
+                        <ul id="todo-list" class="space-y-1.5">
+                            <!-- JS로 렌더링 -->
+                        </ul>
+                        <div id="todo-empty-state" class="hidden py-6 text-center">
+                            <p id="todo-empty-text" class="text-xs text-slate-400">등록된 할 일이 없습니다.</p>
+                        </div>
+                    </section>
+
+                    <!-- 3. 하루 회고 및 자유 메모장 -->
+                    <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 min-w-0">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center gap-2">
+                                <div class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+                                    <i data-lucide="notebook-pen" class="w-3.5 h-3.5"></i>
+                                </div>
+                                <h2 class="font-bold text-slate-800 text-sm">하루 회고 & 메모</h2>
+                            </div>
+                        </div>
+                        <textarea id="daily-memo" rows="3" placeholder="오늘 하루의 배움, 감사한 일, 또는 내일을 위한 아이디어를 자유롭게 기록해보세요..." class="auto-auto-height w-full min-w-0 box-border bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-medium text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-none transition-all leading-relaxed"></textarea>
+                    </section>
+                </div>
+            </div>
+
+            <!-- 2. 달력 / 타임라인 영역 (우측 배치 · 1440px 이상에서 일간 컬럼) -->
+            <div id="calendar-pane-wrapper" class="min-w-0 hidden lg:flex flex-col gap-4 order-2">
+                <div class="wide-pane-header hidden items-center shrink-0">
+                    <span class="wide-pane-badge">일간</span>
+                </div>
+
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col min-h-0 flex-1">
+                    <!-- 상단 툴바: 일간 뷰에서는 +와 오늘 날짜(년·월·일)만 표시 -->
+                    <div id="calendar-toolbar" class="px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-white rounded-t-2xl shrink-0">
+                        <!-- 뷰 모드 스위처 -->
+                        <div id="view-mode-switcher" class="hidden inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 shrink-0" role="tablist">
+                            <button type="button" data-view="day" class="view-mode-btn view-mode-btn--day px-2 sm:px-3 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-bold bg-white text-indigo-600 shadow-2xs flex items-center gap-1 transition-all whitespace-nowrap shrink-0">
+                                <i data-lucide="clock" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
+                                <span class="view-mode-label--day">일간</span>
+                            </button>
+                            <button type="button" data-view="week" class="view-mode-btn view-mode-btn--week px-2 sm:px-3 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all whitespace-nowrap shrink-0">
+                                <i data-lucide="calendar-range" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
+                                <span>주간달력</span>
+                            </button>
+                            <button type="button" data-view="month" class="view-mode-btn view-mode-btn--month px-2 sm:px-3 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1 transition-all whitespace-nowrap shrink-0">
+                                <i data-lucide="calendar-days" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i>
+                                <span>월간달력</span>
+                            </button>
+                        </div>
+
+                        <!-- + 버튼 및 오늘 날짜 영역 -->
+                        <div id="calendar-date-action-group" class="flex items-center gap-2 shrink-0">
+                            <button id="open-add-modal-btn" class="inline-flex items-center justify-center p-1.5 bg-slate-100 hover:bg-white border border-slate-200/80 text-slate-700 hover:text-slate-900 hover:shadow-2xs text-[11px] font-semibold rounded-lg active:scale-95 transition-all shrink-0" title="일정 추가" aria-label="일정 추가">
+                                <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[1.75]"></i>
+                            </button>
+                            <span id="selected-date-pill" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0">
+                                2026년 12월 17일 (목)
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 1) 일간 타임라인 뷰 (1시간 = 32px, 총 18시간 = 576px) -->
+                    <div id="day-view-container" class="block">
+                        <div id="timeline-scroll-area" class="relative overflow-y-auto max-h-[720px] select-none bg-white">
+                            <div class="flex relative min-h-[576px]" id="timeline-inner">
+                                <!-- 시간 축 (06:00 ~ 23:00) -->
+                                <div class="w-14 sm:w-16 shrink-0 border-r border-slate-100 bg-slate-50/50 text-right pr-2.5 pt-0" id="time-labels">
+                                    <!-- JS로 시간 라벨 생성 -->
+                                </div>
+
+                                <!-- 시간표 그리드 및 일정 블록 영역 -->
+                                <div class="flex-1 relative timeline-grid half-hour-line cursor-pointer" id="timeline-canvas">
+                                    <!-- 현재 시간 표시선 (오늘 날짜일 때만 표시) -->
+                                    <div id="current-time-line" class="hidden absolute left-0 right-0 z-20 pointer-events-none flex items-center">
+                                        <div class="w-2 h-2 rounded-full bg-rose-500 -ml-1 shadow-2xs"></div>
+                                        <div class="flex-1 h-[1.5px] bg-rose-500"></div>
+                                        <span id="current-time-badge" class="text-[9.5px] font-bold bg-rose-500 text-white px-1.5 py-0.5 rounded-md mr-1.5 shadow-2xs">14:30</span>
+                                    </div>
+
+                                    <!-- 일정 블록들이 렌더링될 컨테이너 -->
+                                    <div id="schedule-blocks-container" class="absolute inset-0"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2) 주간 달력 뷰 -->
+                    <div id="week-view-container" class="hidden p-3 sm:p-4 bg-slate-50/40 space-y-3">
+                        <!-- 주간 주요 목표 영역 -->
+                        <div class="bg-white rounded-2xl border border-violet-200/80 p-3 shadow-2xs">
+                            <div class="flex flex-col md:flex-row md:items-center gap-2 mb-2.5">
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <div class="p-1.5 rounded-lg bg-violet-50 text-violet-600 shrink-0">
+                                        <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-slate-800 text-xs sm:text-sm whitespace-nowrap">주간 주요 목표</h3>
+                                    <span id="week-top-goal-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 whitespace-nowrap">12월 3주차 (W51)</span>
+                                </div>
+                                <form id="week-top-goal-form" class="flex items-center gap-1.5 flex-1 min-w-0">
+                                    <input type="text" id="week-top-goal-input" placeholder="이번 주 주요 목표 추가..." class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1 text-xs text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
+                                    <button type="submit" class="px-3 py-1 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
+                                        추가
+                                    </button>
+                                </form>
+                            </div>
+                            <ul id="week-top-goals-list" class="grid grid-cols-1 md:grid-cols-2 gap-1.5"></ul>
+                            <p id="week-top-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-1.5">등록된 주간 주요 목표가 없습니다.</p>
+                        </div>
+
+                        <div class="space-y-3" id="weekly-calendar-grid">
+                            <!-- JS로 선택된 주 블록 렌더링 -->
+                        </div>
+                    </div>
+
+                    <!-- 3) 월간 달력 뷰 -->
+                    <div id="month-view-container" class="hidden p-3 sm:p-4 bg-white space-y-3">
+                        <!-- 월간 주요 목표 영역 -->
+                        <div class="bg-slate-50/50 rounded-2xl border border-violet-200/80 p-3 shadow-2xs">
+                            <div class="flex flex-col md:flex-row md:items-center gap-2 mb-2.5">
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <div class="p-1.5 rounded-lg bg-violet-50 text-violet-600 shrink-0">
+                                        <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                                    </div>
+                                    <h3 class="font-bold text-slate-800 text-xs sm:text-sm whitespace-nowrap">월간 주요 목표</h3>
+                                    <span id="month-top-goal-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-100 whitespace-nowrap">2026년 12월</span>
+                                </div>
+                                <form id="month-top-goal-form" class="flex items-center gap-1.5 flex-1 min-w-0">
+                                    <input type="text" id="month-top-goal-input" placeholder="이번 달 주요 목표 추가..." class="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-1 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all">
+                                    <button type="submit" class="px-3 py-1 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl transition-all active:scale-95 shrink-0">
+                                        추가
+                                    </button>
+                                </form>
+                            </div>
+                            <ul id="month-top-goals-list" class="grid grid-cols-1 md:grid-cols-2 gap-1.5"></ul>
+                            <p id="month-top-goals-empty" class="hidden text-[11px] text-slate-400 text-center py-1.5">등록된 월간 주요 목표가 없습니다.</p>
+                        </div>
+
+                        <div>
+                            <!-- 요일 헤더 -->
+                            <div class="grid grid-cols-7 gap-1 mb-1.5 text-center text-[11px] font-bold text-slate-500">
+                                <div class="py-1 text-slate-600">월</div>
+                                <div class="py-1 text-slate-600">화</div>
+                                <div class="py-1 text-slate-600">수</div>
+                                <div class="py-1 text-slate-600">목</div>
+                                <div class="py-1 text-slate-600">금</div>
+                                <div class="py-1 text-indigo-600">토</div>
+                                <div class="py-1 text-rose-500">일</div>
+                            </div>
+                            <!-- 날짜 그리드 -->
+                            <div class="grid grid-cols-7 gap-1 sm:gap-1.5" id="monthly-calendar-grid">
+                                <!-- JS로 월간 달력 셀 렌더링 -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 3. 주간달력 · 월간달력 통합 영역 (1440px 이상 초광폭 전용) -->
+            <div id="wide-calendar-pane-wrapper" class="hidden flex-col gap-3 min-w-0 order-3">
+                <div class="wide-pane-header flex items-center justify-between gap-2 shrink-0">
+                    <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="tablist" aria-label="주간·월간 달력 탭">
+                        <button type="button" role="tab" id="wide-tab-week" data-wide-cal-tab="week" aria-selected="true" class="wide-cal-tab wide-cal-tab--active inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer">
+                            <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>
+                            <span>주간달력</span>
+                        </button>
+                        <button type="button" role="tab" id="wide-tab-month" data-wide-cal-tab="month" aria-selected="false" class="wide-cal-tab inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer">
+                            <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+                            <span>월간달력</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="wide-calendar-pane-slot" class="wide-pane-scroll bg-white rounded-2xl border border-slate-200 shadow-2xs p-3 flex flex-col min-h-0 flex-1"></div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 상시 메모장 모달 (날짜와 무관하게 항상 표시) -->
+    <div id="always-memo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600 shrink-0">
+                        <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-bold text-sm text-slate-800 truncate">메모장</h3>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">날짜 무관</span>
+                </div>
+                <button type="button" id="close-always-memo-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors" title="닫기">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5">
+                <textarea id="always-memo" rows="7" placeholder="날짜와 상관없이 계속 보고 싶은 메모, 링크, 체크리스트를 자유롭게 남겨보세요..." class="auto-auto-height w-full min-w-0 box-border bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-medium text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-none transition-all leading-relaxed"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- 개인 메모 모달 -->
+    <div id="personal-memo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="p-1.5 rounded-lg bg-slate-100 text-slate-600 shrink-0">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-bold text-sm text-slate-800 truncate">개인 메모</h3>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="pc-personal-memo-lock-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 transition-colors shrink-0" title="PC 비밀번호로 개인 메모 보기/설정">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                        <span>비밀번호</span>
+                    </button>
+                    <button type="button" id="toggle-personal-memo-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200/80 text-slate-600 transition-colors shrink-0" aria-expanded="false">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        <span>보기</span>
+                    </button>
+                    <button type="button" id="close-personal-memo-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors" title="닫기">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-5">
+                <div id="personal-memo-body" class="hidden min-w-0">
+                    <textarea id="personal-memo" rows="5" placeholder="나만의 개인적인 생각, 비밀 메모, 언제든 꺼내보고 싶은 기록을 남겨보세요..." class="auto-auto-height w-full min-w-0 box-border bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-medium text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 resize-none transition-all leading-relaxed"></textarea>
+                </div>
+                <p id="personal-memo-locked-hint" class="text-xs text-slate-400 text-center py-6">
+                    비밀번호 또는 보기 버튼을 눌러 잠금을 해제하세요.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PC 개인 메모 비밀번호 입력/설정 모달 -->
+    <div id="pc-memo-password-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-2xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="p-1.5 rounded-lg bg-amber-50 text-amber-600">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                    </div>
+                    <h3 id="pc-memo-pw-title" class="font-bold text-sm text-slate-800">개인 메모 비밀번호</h3>
+                </div>
+                <button type="button" id="close-pc-memo-pw-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="pc-memo-pw-form" class="p-5 space-y-3.5">
+                <p id="pc-memo-pw-desc" class="text-[11px] text-slate-500 leading-relaxed">
+                    PC에서 개인 메모를 열 때 사용할 비밀번호를 입력하세요.
+                </p>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">비밀번호 (4자 이상)</label>
+                    <input type="password" id="pc-memo-pw-input" autocomplete="current-password" placeholder="비밀번호 입력" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20">
+                </div>
+
+                <div id="pc-memo-pw-error" class="hidden text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg"></div>
+
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <button type="button" id="reset-pc-memo-pw-btn" class="hidden text-[11px] font-semibold text-amber-700 hover:underline">
+                        비밀번호 변경/초기화
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" id="cancel-pc-memo-pw-btn" class="px-3.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+                            취소
+                        </button>
+                        <button type="submit" id="submit-pc-memo-pw-btn" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold rounded-xl shadow-2xs transition-all">
+                            확인
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 전체화면 주간/월간 달력 오버레이 -->
+    <div id="fullscreen-calendar-modal" class="fixed inset-0 z-50 hidden flex-col bg-slate-50">
+        <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5 shrink-0 shadow-2xs">
+            <div class="flex items-center gap-2">
+                <span id="fullscreen-cal-title" class="text-sm font-bold text-slate-800">주간 달력 전체화면</span>
+                <span id="fullscreen-cal-date-badge" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-lg"></span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" id="fullscreen-cal-add-btn" class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold rounded-xl shadow-2xs active:scale-95 transition-all">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>일정 추가</span>
+                </button>
+                <button type="button" id="close-fullscreen-cal-btn" class="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-xl transition-all">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    <span>닫기</span>
+                </button>
+            </div>
+        </div>
+        <div id="fullscreen-cal-body" class="flex-1 overflow-y-auto p-4 sm:p-6">
+            <!-- 주간 또는 월간 달력 전체화면 컨테이너 이동 -->
+        </div>
+    </div>
+
+    <!-- 설정 모달 (백업/복구 & 주기적 일정 추가) -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <div class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-bold text-base text-slate-800">설정</h3>
+                </div>
+                <button type="button" id="close-settings-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-5 flex-1">
+                <!-- 1) 데이터 백업 및 복구 섹션 -->
+                <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-indigo-600"></i>
+                            <h4 class="font-bold text-slate-800 text-xs sm:text-sm">데이터 백업 및 복구</h4>
+                        </div>
+                        <span class="text-[10.5px] text-slate-400">JSON 파일</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        일정, 할 일, 목표, 회고, 상시 메모, 개인 메모 및 주기 규칙을 JSON 파일로 내려받거나 기존 백업 파일에서 복원할 수 있습니다.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                        <button type="button" id="modal-export-json-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:border-indigo-400 hover:text-indigo-700 text-slate-700 text-[11px] font-semibold rounded-xl shadow-2xs transition-all">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>데이터 백업 (JSON)</span>
+                        </button>
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:border-emerald-400 hover:text-emerald-700 text-slate-700 text-[11px] font-semibold rounded-xl shadow-2xs transition-all cursor-pointer">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                            <span>데이터 복원 (JSON)</span>
+                            <input type="file" id="modal-import-json-input" accept=".json" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 2) 주기적 일정 추가 섹션 -->
+                <div class="rounded-xl border border-violet-200/80 bg-white p-4 space-y-3 shadow-2xs">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-1.5">
+                            <i data-lucide="repeat" class="w-3.5 h-3.5 text-violet-600"></i>
+                            <h4 class="font-bold text-slate-800 text-xs sm:text-sm">주기적 일정 추가</h4>
+                        </div>
+                        <span class="text-[10.5px] font-semibold text-violet-600 bg-violet-50 px-2 py-0.5 rounded-full">공휴일·주말 규칙 반영</span>
+                    </div>
+
+                    <form id="recurring-schedule-form" class="space-y-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">일정 제목 <span class="text-rose-500">*</span></label>
+                            <input type="text" id="recurring-title" placeholder="예: 주간 팀 회의, 월말 정산, 아침 스트레칭" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">반복 주기</label>
+                                <select id="recurring-frequency" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-violet-500 cursor-pointer">
+                                    <option value="daily">매일 (주말·공휴일 제외)</option>
+                                    <option value="weekly">매주 (공휴일 제외)</option>
+                                    <option value="monthly">매달 (공휴일 제외 · 주말/공휴일 대체)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">카테고리</label>
+                                <select id="recurring-category" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-violet-500 cursor-pointer">
+                                    <option value="work">업무</option>
+                                    <option value="personal">개인</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="recurring-weekly-opts" class="hidden">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">반복 요일 (공휴일 자동 제외)</label>
+                            <select id="recurring-weekday" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-violet-500 cursor-pointer">
+                                <option value="1">월요일</option>
+                                <option value="2">화요일</option>
+                                <option value="3">수요일</option>
+                                <option value="4">목요일</option>
+                                <option value="5">금요일</option>
+                                <option value="6">토요일</option>
+                                <option value="0">일요일</option>
+                            </select>
+                        </div>
+
+                        <div id="recurring-monthly-opts" class="hidden space-y-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">반복 일자 (매월)</label>
+                                <select id="recurring-day-of-month" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-violet-500 cursor-pointer"></select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">주말 또는 공휴일일 때 자동 지정</label>
+                                <select id="recurring-monthly-fallback" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:border-violet-500 cursor-pointer">
+                                    <option value="prev_workday">전날 (주말·공휴일 건너뛴 직전 평일)</option>
+                                    <option value="prev_friday">전주 금요일 (공휴일 시 직전 평일)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">시작 시간</label>
+                                <select id="recurring-start" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-violet-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">종료 시간</label>
+                                <select id="recurring-end" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-violet-500"></select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">상세 메모 (선택)</label>
+                            <input type="text" id="recurring-note" placeholder="장소, 준비물 등 메모" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-violet-500">
+                        </div>
+
+                        <div id="recurring-error-msg" class="hidden text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg"></div>
+
+                        <div class="flex justify-end pt-1">
+                            <button type="submit" class="inline-flex items-center gap-1 px-4 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-semibold rounded-xl shadow-2xs transition-all active:scale-95">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>주기 일정 등록</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 주기적 일정 요약 모달 -->
+    <div id="recurring-summary-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <div class="p-1.5 rounded-lg bg-violet-50 text-violet-600">
+                        <i data-lucide="repeat" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-800">주기적 일정 요약</h3>
+                        <p class="text-[11px] text-slate-400">매일(주말·공휴일 제외) · 매주(공휴일 제외) · 매달(대체일 지정) 규칙 요약입니다.</p>
+                    </div>
+                </div>
+                <button type="button" id="close-recurring-summary-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1 bg-slate-50/40">
+                <ul id="recurring-summary-list" class="space-y-2"></ul>
+                <div id="recurring-summary-empty" class="hidden py-8 text-center text-xs text-slate-400">
+                    등록된 주기적 일정이 없습니다. 상단 설정에서 추가해보세요.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 주기적 일정 강제 미루기 날짜 지정 모달 -->
+    <div id="postpone-recurring-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-2xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="p-1.5 rounded-lg bg-amber-50 text-amber-600">
+                        <i data-lucide="calendar-arrow-up" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-bold text-sm text-slate-800">주기 일정 강제 미루기</h3>
+                </div>
+                <button type="button" id="close-postpone-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="postpone-recurring-form" class="p-5 space-y-3.5">
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
+                    <div id="postpone-rule-title" class="text-xs font-bold text-slate-800">주기 일정 제목</div>
+                    <div id="postpone-rule-info" class="text-[11px] text-slate-500"></div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">미루기 전 날짜 (제외할 날짜)</label>
+                    <input type="date" id="postpone-source-date" required class="schedule-date-field w-full min-w-0 max-w-full box-border px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 text-center focus:bg-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">강제로 미룰 날짜 <span class="text-rose-500">*</span></label>
+                    <input type="date" id="postpone-target-date" required class="schedule-date-field w-full min-w-0 max-w-full box-border px-3 py-1.5 bg-amber-50/50 border border-amber-300 rounded-xl text-xs font-semibold text-slate-800 text-center focus:bg-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div id="postpone-error-msg" class="hidden text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg"></div>
+
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button type="button" id="cancel-postpone-modal-btn" class="px-3.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+                        취소
+                    </button>
+                    <button type="submit" class="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold rounded-xl shadow-2xs transition-all">
+                        미루기 적용
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 일정 추가/수정 모달 -->
+    <div id="schedule-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-3 sm:p-4 overflow-x-auto">
+        <div id="schedule-modal-dialog" class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md min-w-0 max-h-[92vh] flex flex-col overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <h3 id="modal-title" class="font-bold text-base text-slate-800">새 일정 추가</h3>
+                <button id="close-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="schedule-form" class="p-5 space-y-3.5 overflow-y-auto min-w-0">
+                <input type="hidden" id="schedule-id">
+                <input type="hidden" id="schedule-group-id">
+                <input type="hidden" id="schedule-original-date">
+                <input type="hidden" id="schedule-target-date">
+
+                <!-- 대상 날짜 및 기간 토글 -->
+                <div class="min-w-0">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <label id="schedule-date-label" class="block text-[11px] font-bold text-slate-700">일정 날짜</label>
+                        <button type="button" id="toggle-range-btn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 transition-all shrink-0">
+                            <i data-lucide="calendar-range" class="w-3 h-3"></i>
+                            <span>기간</span>
+                        </button>
+                    </div>
+
+                    <!-- 단일 날짜 입력 -->
+                    <div id="single-date-wrapper" class="w-full min-w-0">
+                        <input type="date" id="schedule-date-input" required class="schedule-date-field w-full min-w-0 max-w-full box-border px-2.5 sm:px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 text-center focus:bg-white focus:outline-none focus:border-indigo-500">
+                    </div>
+
+                    <!-- 시작 ~ 종료 기간 입력 -->
+                    <div id="range-date-wrapper" class="hidden w-full min-w-0 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
+                        <input type="date" id="schedule-start-date-input" class="schedule-date-field w-full min-w-0 max-w-full box-border px-2 sm:px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 text-center focus:bg-white focus:outline-none focus:border-indigo-500" title="시작 날짜">
+                        <span class="text-xs font-medium text-slate-400 px-0.5 shrink-0">~</span>
+                        <input type="date" id="schedule-end-date-input" class="schedule-date-field w-full min-w-0 max-w-full box-border px-2 sm:px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 text-center focus:bg-white focus:outline-none focus:border-indigo-500" title="종료 날짜">
+                    </div>
+                </div>
+
+                <!-- 제목 -->
+                <div class="min-w-0">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">일정 제목 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="schedule-title" placeholder="예: 주간 팀 회의, 저녁 필라테스" required class="w-full min-w-0 box-border px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                </div>
+
+                <!-- 카테고리 선택 -->
+                <div class="min-w-0">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">카테고리</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="cursor-pointer min-w-0">
+                            <input type="radio" name="schedule-category" value="work" class="peer sr-only" checked>
+                            <div class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-indigo-50 peer-checked:border-indigo-500 peer-checked:text-indigo-700 font-semibold text-xs transition-all truncate">
+                                <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+                                <span class="truncate">업무 (Work)</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer min-w-0">
+                            <input type="radio" name="schedule-category" value="personal" class="peer sr-only">
+                            <div class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 font-semibold text-xs transition-all truncate">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                                <span class="truncate">개인 (Personal)</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 시작 및 종료 시간 + All Day 버튼 -->
+                <div class="min-w-0">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <label class="block text-[11px] font-bold text-slate-700">시작 및 종료 시간</label>
+                        <button type="button" id="all-day-time-btn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 transition-all shrink-0" title="08:30 ~ 17:30으로 자동 설정">
+                            <i data-lucide="sun" class="w-3 h-3"></i>
+                            <span>All Day</span>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="min-w-0">
+                            <select id="schedule-start" class="w-full min-w-0 box-border px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500"></select>
+                        </div>
+                        <div class="min-w-0">
+                            <select id="schedule-end" class="w-full min-w-0 box-border px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:border-indigo-500"></select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 상세 메모 -->
+                <div id="schedule-note-wrapper" class="min-w-0">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">상세 메모 (선택)</label>
+                    <textarea id="schedule-note" rows="2" placeholder="장소, 준비물, 회의 링크 등" class="auto-auto-height w-full min-w-0 box-border px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 resize-none leading-relaxed"></textarea>
+                </div>
+
+                <!-- 에러 메시지 박스 -->
+                <div id="modal-error-msg" class="hidden text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg"></div>
+
+                <!-- 액션 버튼 -->
+                <div class="flex items-center justify-between pt-1.5">
+                    <button type="button" id="delete-schedule-btn" class="hidden inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>삭제</span>
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" id="cancel-modal-btn" class="px-3.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+                            취소
+                        </button>
+                        <button type="submit" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold rounded-xl shadow-2xs transition-all">
+                            저장하기
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 선택 날짜 기준 일 · 주 · 월 전체일정 통합 모달 -->
+    <div id="overview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-2xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden transform transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2.5 bg-white shrink-0">
+                <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-slate-800 text-sm">선택 날짜 기준 일 · 주 · 월 일정 통합 보기</h3>
+                        <p class="text-[11px] text-slate-400">선택일의 일간 일정과 해당 주·월의 주요 목표를 한눈에 확인하고 관리할 수 있습니다.</p>
+                    </div>
+                    <span id="overview-anchor-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 shrink-0">
+                        기준일: 2026년 12월 17일 (목)
                     </span>
                 </div>
-                ${showNote ? `<p class="text-[10px] opacity-75 truncate mt-0.5 pl-5">${escapeHtml(item.note)}</p>` : ''}
-            `;
-
-            block.querySelector('.toggle-schedule-check').addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleScheduleComplete(item.id);
-            });
-
-            block.addEventListener('click', (e) => {
-                e.stopPropagation();
-                global.DayFlowApp.openEditModal(item, null, false);
-            });
-
-            scheduleBlocksContainer.appendChild(block);
-        });
-    }
-
-    function isMobileMode() {
-        const w = window.innerWidth;
-        const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-        const isIPadUA = /iPad/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-        const isAndroidTablet = /Android/i.test(navigator.userAgent) && !/Mobile/i.test(navigator.userAgent);
-        const isTablet = isIPadUA || isAndroidTablet || (isCoarsePointer && w >= 768 && w <= 1366) || (w >= 768 && w < 1024);
-        return !isTablet && w < 768;
-    }
-
-    function buildSingleWeekElement(weekAnchorDate, badgeLabel, isHighlightedWeek) {
-        const selectedKey = getDateKey(state.currentDate);
-        const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
-        const weekDays = getWeekDays(weekAnchorDate);
-        const weekLabel = getWeekDisplayLabel(weekAnchorDate);
-        const rangeStr = `${weekDays[0].getMonth() + 1}/${weekDays[0].getDate()} ~ ${weekDays[6].getMonth() + 1}/${weekDays[6].getDate()}`;
-
-        let weekScheduleCount = 0;
-        weekDays.forEach(d => {
-            const dData = readDayDataByKey(getDateKey(d));
-            weekScheduleCount += dData.schedules.filter(s => state.currentFilter === 'all' || s.category === state.currentFilter).length;
-        });
-
-        const weekBlock = document.createElement('div');
-        weekBlock.className = `rounded-2xl border p-2.5 transition-all ${
-            isHighlightedWeek
-                ? 'bg-indigo-50/25 border-indigo-300 ring-1 ring-indigo-300/60'
-                : 'bg-white border-slate-200/90'
-        }`;
-
-        const headerHtml = `
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-200/70">
-                <div class="flex items-center gap-2">
-                    ${badgeLabel ? `
-                        <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border ${
-                            isHighlightedWeek
-                                ? 'bg-indigo-600 text-white border-indigo-600'
-                                : 'bg-slate-100 text-slate-600 border-slate-200'
-                        }">
-                            ${badgeLabel}
-                        </span>
-                    ` : ''}
-                    <span class="text-xs font-bold text-slate-800">${weekLabel}</span>
-                    <span class="text-[11px] font-medium text-slate-400">(${rangeStr})</span>
-                </div>
-                <span class="text-[10.5px] font-semibold text-slate-500">일정 ${weekScheduleCount}건</span>
+                <button id="close-overview-modal-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0 ml-auto" title="닫기">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
-        `;
 
-        const daysGrid = document.createElement('div');
-        daysGrid.className = 'grid grid-cols-1 sm:grid-cols-7 gap-1.5';
-
-        weekDays.forEach((d, idx) => {
-            const key = getDateKey(d);
-            const isSelected = key === selectedKey;
-            const isTodayDate = isToday(d);
-            const data = readDayDataByKey(key);
-            const schedules = data.schedules
-                .filter(s => state.currentFilter === 'all' || s.category === state.currentFilter)
-                .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
-
-            const card = document.createElement('div');
-            card.className = `rounded-xl border p-1.5 flex flex-col min-h-[108px] cursor-pointer transition-all ${
-                isSelected
-                    ? 'bg-indigo-50/70 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xs'
-                    : 'bg-white border-slate-200/90 hover:border-indigo-300'
-            }`;
-
-            const isWeekend = idx >= 5;
-            const dayTextColor = idx === 6 ? 'text-rose-500' : (idx === 5 ? 'text-indigo-600' : 'text-slate-500');
-
-            card.innerHTML = `
-                <div class="flex items-center justify-between pb-1 border-b ${isSelected ? 'border-indigo-200/70' : 'border-slate-100'}">
-                    <div class="flex items-center gap-1">
-                        <span class="text-[10.5px] font-bold ${dayTextColor}">${dayNames[idx]}</span>
-                        <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center ${
-                            isTodayDate
-                                ? 'bg-indigo-600 text-white'
-                                : (isSelected ? 'bg-indigo-100 text-indigo-800' : (isWeekend ? 'text-slate-700' : 'text-slate-800'))
-                        }">${d.getDate()}</span>
-                    </div>
-                    <button type="button" class="quick-add-cell-btn p-0.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="이 날짜에 일정 추가">
-                        <i data-lucide="plus" class="w-3 h-3"></i>
-                    </button>
-                </div>
-                <div class="week-card-items space-y-1 flex-1 mt-1"></div>
-            `;
-
-            const itemsContainer = card.querySelector('.week-card-items');
-            if (schedules.length === 0) {
-                itemsContainer.className = 'flex-1 flex items-center justify-center text-[10px] text-slate-300 py-2';
-                itemsContainer.textContent = '일정 없음';
-            } else {
-                const visibleItems = schedules.slice(0, 1);
-                visibleItems.forEach(item => {
-                    const isWork = item.category === 'work';
-                    const pillClass = isWork
-                        ? 'bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100/80'
-                        : 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100/80';
-                    const dotClass = isWork ? 'bg-indigo-500' : 'bg-emerald-500';
-
-                    const pillEl = document.createElement('div');
-                    pillEl.className = `week-schedule-pill px-1.5 py-0.5 rounded-md border text-[10px] leading-tight transition-colors ${pillClass} ${item.completed ? 'opacity-60 text-slate-500' : ''}`;
-                    pillEl.innerHTML = `
-                        <div class="flex items-center gap-1 font-bold text-[9px] opacity-80">
-                            <span class="w-1.5 h-1.5 rounded-full ${dotClass} shrink-0"></span>
-                            <span>${item.start}</span>
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1 bg-slate-50/40">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+                    <!-- 컬럼 1: 선택한 날의 일정 -->
+                    <div class="rounded-xl border border-indigo-100 bg-white p-3.5 flex flex-col shadow-2xs">
+                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-indigo-50">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                                <h4 id="overview-day-title" class="font-bold text-slate-800 text-xs">그날의 일정 (12/17)</h4>
+                            </div>
+                            <span id="overview-day-count" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">0건</span>
                         </div>
-                        <div class="truncate font-semibold">${escapeHtml(item.title)}</div>
-                    `;
-                    bindCalendarScheduleItemEvents(pillEl, item, schedules, d, key);
-                    itemsContainer.appendChild(pillEl);
-                });
-                if (schedules.length > 1) {
-                    const moreBtn = document.createElement('button');
-                    moreBtn.type = 'button';
-                    moreBtn.className = 'text-[9.5px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline pl-1 text-left';
-                    moreBtn.textContent = `+${schedules.length - 1}개 더보기`;
-                    moreBtn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        showMoreSchedulesTooltip(moreBtn, schedules, d, key);
-                    });
-                    itemsContainer.appendChild(moreBtn);
-                }
-            }
-
-            card.addEventListener('click', () => {
-                hideMoreSchedulesTooltip();
-                state.currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-                global.DayFlowApp.loadDayData(state.currentDate);
-            });
-
-            card.querySelector('.quick-add-cell-btn').addEventListener('click', (e) => {
-                e.stopPropagation();
-                hideCalendarTooltip();
-                hideMoreSchedulesTooltip();
-                state.currentDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-                global.DayFlowApp.loadDayData(state.currentDate);
-                global.DayFlowApp.openAddModal('09:00', '10:00', key);
-            });
-
-            daysGrid.appendChild(card);
-        });
-
-        weekBlock.innerHTML = headerHtml;
-        weekBlock.appendChild(daysGrid);
-        return weekBlock;
-    }
-
-    // 주간 달력 렌더링 (모바일 모드만 1주 표시, 그 외 태블릿·중간화면·최대화면서 3주 표시)
-    function renderWeeklyCalendar() {
-        const weeklyCalendarGrid = document.getElementById('weekly-calendar-grid');
-        if (!weeklyCalendarGrid) return;
-        weeklyCalendarGrid.innerHTML = '';
-
-        const anchor = state.currentDate;
-        const currentWeekKey = getISOWeekKey(new Date());
-
-        if (!isMobileMode()) {
-            const offsets = [
-                { diffDays: -7, label: '지난주' },
-                { diffDays: 0, label: '이번 주' },
-                { diffDays: 7, label: '다음 주' }
-            ];
-
-            offsets.forEach(({ diffDays, label }) => {
-                const weekAnchor = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + diffDays);
-                const isThisWeek = getISOWeekKey(weekAnchor) === currentWeekKey;
-                weeklyCalendarGrid.appendChild(
-                    buildSingleWeekElement(weekAnchor, label, isThisWeek || diffDays === 0)
-                );
-            });
-            return;
-        }
-
-        const isCurrentActualWeek = getISOWeekKey(anchor) === currentWeekKey;
-        weeklyCalendarGrid.appendChild(
-            buildSingleWeekElement(anchor, isCurrentActualWeek ? '이번 주' : '', isCurrentActualWeek)
-        );
-    }
-
-    // 월간 달력 렌더링 (날짜 건수 제거 + 날짜 오른쪽 + 일정 추가 버튼 배치)
-    function renderMonthlyCalendar() {
-        const monthlyCalendarGrid = document.getElementById('monthly-calendar-grid');
-        if (!monthlyCalendarGrid) return;
-        monthlyCalendarGrid.innerHTML = '';
-        const year = state.currentDate.getFullYear();
-        const month = state.currentDate.getMonth();
-        const selectedKey = getDateKey(state.currentDate);
-
-        const firstDay = new Date(year, month, 1);
-        const lastDay = new Date(year, month + 1, 0);
-        const startOffset = (firstDay.getDay() + 6) % 7;
-        const totalDays = lastDay.getDate();
-        const totalCells = Math.ceil((startOffset + totalDays) / 7) * 7;
-
-        for (let cellIdx = 0; cellIdx < totalCells; cellIdx++) {
-            const dayNum = cellIdx - startOffset + 1;
-            const cellDate = new Date(year, month, dayNum);
-            const isCurrentMonth = cellDate.getMonth() === month;
-            const key = getDateKey(cellDate);
-            const isSelected = key === selectedKey;
-            const isTodayDate = isToday(cellDate);
-            const weekday = cellIdx % 7;
-
-            const data = readDayDataByKey(key);
-            const schedules = data.schedules
-                .filter(s => state.currentFilter === 'all' || s.category === state.currentFilter)
-                .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
-
-            const cell = document.createElement('div');
-            cell.className = `rounded-xl border p-1.5 min-h-[78px] sm:min-h-[88px] flex flex-col cursor-pointer transition-all ${
-                isSelected
-                    ? 'bg-indigo-50/50 border-indigo-500 ring-2 ring-indigo-500/20'
-                    : (isCurrentMonth
-                        ? 'bg-white border-slate-200/90 hover:border-indigo-300'
-                        : 'bg-slate-50/60 border-slate-100 text-slate-400 hover:border-slate-200')
-            }`;
-
-            const dateColor = !isCurrentMonth
-                ? 'text-slate-400'
-                : (weekday === 6 ? 'text-rose-500' : (weekday === 5 ? 'text-indigo-600' : 'text-slate-700'));
-
-            cell.innerHTML = `
-                <div class="flex items-center justify-between gap-1">
-                    <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center ${
-                        isTodayDate
-                            ? 'bg-indigo-600 text-white'
-                            : (isSelected ? 'bg-indigo-100 text-indigo-800' : dateColor)
-                    }">${cellDate.getDate()}</span>
-                    <button type="button" class="quick-add-month-cell-btn p-0.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors shrink-0" title="이 날짜에 일정 추가" aria-label="이 날짜에 일정 추가">
-                        <i data-lucide="plus" class="w-3 h-3"></i>
-                    </button>
-                </div>
-                <div class="month-cell-items space-y-0.5 mt-1 flex-1 overflow-hidden"></div>
-            `;
-
-            const itemsContainer = cell.querySelector('.month-cell-items');
-            const visibleItems = schedules.slice(0, 1);
-            visibleItems.forEach(item => {
-                const isWork = item.category === 'work';
-                const badgeStyle = isWork
-                    ? 'bg-indigo-50 text-indigo-800 border-indigo-200/80 hover:bg-indigo-100/80'
-                    : 'bg-emerald-50 text-emerald-800 border-emerald-200/80 hover:bg-emerald-100/80';
-
-                const pillEl = document.createElement('div');
-                pillEl.className = `month-schedule-pill px-1 py-0.5 rounded border text-[9.5px] leading-tight truncate font-medium transition-colors ${badgeStyle} ${item.completed ? 'opacity-60 text-slate-500' : ''}`;
-                pillEl.innerHTML = `<span class="font-bold">${item.start}</span> ${escapeHtml(item.title)}`;
-                bindCalendarScheduleItemEvents(pillEl, item, schedules, cellDate, key);
-                itemsContainer.appendChild(pillEl);
-            });
-
-            if (schedules.length > 1) {
-                const moreBtn = document.createElement('button');
-                moreBtn.type = 'button';
-                moreBtn.className = 'text-[9.5px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline pl-0.5 text-left';
-                moreBtn.textContent = `+${schedules.length - 1}개 더보기`;
-                moreBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    showMoreSchedulesTooltip(moreBtn, schedules, cellDate, key);
-                });
-                itemsContainer.appendChild(moreBtn);
-            }
-
-            cell.querySelector('.quick-add-month-cell-btn').addEventListener('click', (e) => {
-                e.stopPropagation();
-                hideCalendarTooltip();
-                hideMoreSchedulesTooltip();
-                state.currentDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate());
-                global.DayFlowApp.loadDayData(state.currentDate);
-                global.DayFlowApp.openAddModal('09:00', '10:00', key);
-            });
-
-            cell.addEventListener('click', () => {
-                hideMoreSchedulesTooltip();
-                state.currentDate = new Date(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate());
-                global.DayFlowApp.loadDayData(state.currentDate);
-            });
-
-            monthlyCalendarGrid.appendChild(cell);
-        }
-    }
-
-    // 전체일정 모달 렌더링: 일간은 그날 일정, 주간·월별은 그 주와 그 달의 주요 목표만 표시
-    function renderIntegratedOverview() {
-        const selectedKey = getDateKey(state.currentDate);
-        const weekKey = getISOWeekKey(state.currentDate);
-        const weekCode = weekKey.split('-')[1];
-        const monthKey = getMonthKey(state.currentDate);
-        const monthNum = state.currentDate.getMonth() + 1;
-
-        document.getElementById('overview-anchor-badge').textContent = `기준일: ${formatKoreanDate(state.currentDate)}`;
-        document.getElementById('overview-day-title').textContent = `그날의 일정 (${monthNum}/${state.currentDate.getDate()})`;
-        document.getElementById('overview-week-title').textContent = `그 주의 주요 목표 (${weekCode})`;
-        document.getElementById('overview-month-title').textContent = `그 달의 주요 목표 (${monthNum}월)`;
-
-        // 1) 그날의 일정
-        const daySchedules = state.dayData.schedules
-            .filter(s => state.currentFilter === 'all' || s.category === state.currentFilter)
-            .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
-
-        document.getElementById('overview-day-count').textContent = `${daySchedules.length}건`;
-        renderOverviewDayList(
-            document.getElementById('overview-day-list'),
-            daySchedules.map(s => ({ ...s, dateKey: selectedKey, dateObj: state.currentDate }))
-        );
-
-        // 2) 그 주의 주요 목표
-        const weekGoals = state.weeklyCache.has(weekKey)
-            ? [...state.weeklyCache.get(weekKey)]
-            : [...state.weeklyGoals];
-        document.getElementById('overview-week-count').textContent = `${weekGoals.length}건`;
-        renderOverviewGoalList(
-            document.getElementById('overview-week-list'),
-            weekGoals,
-            (goal) => {
-                goal.completed = !goal.completed;
-                state.weeklyGoals = weekGoals;
-                saveWeeklyGoals();
-                global.DayFlowApp.renderAll();
-                renderIntegratedOverview();
-                lucide.createIcons();
-            },
-            '등록된 주간 주요 목표가 없습니다.'
-        );
-
-        // 3) 그 달의 주요 목표
-        const monthGoals = state.monthlyCache.has(monthKey)
-            ? [...state.monthlyCache.get(monthKey)]
-            : [...state.monthlyGoals];
-        document.getElementById('overview-month-count').textContent = `${monthGoals.length}건`;
-        renderOverviewGoalList(
-            document.getElementById('overview-month-list'),
-            monthGoals,
-            (goal) => {
-                goal.completed = !goal.completed;
-                state.monthlyGoals = monthGoals;
-                saveMonthlyGoals();
-                global.DayFlowApp.renderAll();
-                renderIntegratedOverview();
-                lucide.createIcons();
-            },
-            '등록된 월간 주요 목표가 없습니다.'
-        );
-    }
-
-    function renderOverviewDayList(container, items) {
-        container.innerHTML = '';
-        const selectedKey = getDateKey(state.currentDate);
-
-        if (items.length === 0) {
-            container.innerHTML = `<div class="py-6 text-center text-[11px] text-slate-400">등록된 일정이 없습니다.</div>`;
-            return;
-        }
-
-        items.forEach(item => {
-            const isWork = item.category === 'work';
-            const row = document.createElement('div');
-            row.className = 'p-2 rounded-lg border text-xs transition-all cursor-pointer flex items-center justify-between gap-2 bg-white border-slate-200/80 hover:border-indigo-300';
-
-            row.innerHTML = `
-                <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isWork ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">
-                            ${isWork ? '업무' : '개인'}
-                        </span>
-                        <span class="text-[10.5px] font-semibold text-slate-500">${item.start}~${item.end}</span>
+                        <div id="overview-day-list" class="space-y-1.5 max-h-[52vh] overflow-y-auto pr-0.5 flex-1"></div>
                     </div>
-                    <div class="font-semibold truncate mt-1 ${item.completed ? 'text-slate-400 font-normal' : 'text-slate-800'}">
-                        ${escapeHtml(item.title)}
+
+                    <!-- 컬럼 2: 그 주의 주요 목표 -->
+                    <div class="rounded-xl border border-violet-100 bg-white p-3.5 flex flex-col shadow-2xs">
+                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-violet-50">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-violet-600"></span>
+                                <h4 id="overview-week-title" class="font-bold text-slate-800 text-xs">그 주의 주요 목표 (W51)</h4>
+                            </div>
+                            <span id="overview-week-count" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">0건</span>
+                        </div>
+                        <div id="overview-week-list" class="space-y-1.5 max-h-[52vh] overflow-y-auto pr-0.5 flex-1"></div>
+                    </div>
+
+                    <!-- 컬럼 3: 그 달의 주요 목표 -->
+                    <div class="rounded-xl border border-emerald-100 bg-white p-3.5 flex flex-col shadow-2xs">
+                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-emerald-50">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                                <h4 id="overview-month-title" class="font-bold text-slate-800 text-xs">그 달의 주요 목표 (12월)</h4>
+                            </div>
+                            <span id="overview-month-count" class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0건</span>
+                        </div>
+                        <div id="overview-month-list" class="space-y-1.5 max-h-[52vh] overflow-y-auto pr-0.5 flex-1"></div>
                     </div>
                 </div>
-                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-300 shrink-0"></i>
-            `;
+            </div>
+        </div>
+    </div>
 
-            row.addEventListener('click', () => {
-                if (item.dateKey !== selectedKey) {
-                    state.currentDate = new Date(item.dateObj.getFullYear(), item.dateObj.getMonth(), item.dateObj.getDate());
-                    global.DayFlowApp.loadDayData(state.currentDate);
-                }
-                global.DayFlowApp.closeOverviewModal(true);
-                global.DayFlowApp.openEditModal(item, item.dateKey, true);
-            });
+    <!-- 주간/월간 달력 일정 호버 툴팁 -->
+    <div id="calendar-hover-tooltip" class="fixed z-50 hidden pointer-events-none max-w-[270px] bg-slate-900/95 text-white rounded-xl px-3 py-2 shadow-xl border border-slate-700/80 backdrop-blur-2xs transition-opacity duration-150">
+        <div class="flex items-center gap-1.5 mb-1">
+            <span id="tooltip-category-dot" class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+            <span id="tooltip-category-label" class="text-[10px] font-bold text-indigo-300">업무</span>
+            <span id="tooltip-time-range" class="text-[10px] font-semibold text-slate-300">09:00 ~ 10:00</span>
+        </div>
+        <div id="tooltip-title" class="text-xs font-bold text-white leading-snug break-words">일정 제목</div>
+        <div id="tooltip-note" class="hidden text-[10.5px] text-slate-300 mt-1 pt-1 border-t border-slate-700/80 leading-snug break-words"></div>
+    </div>
 
-            container.appendChild(row);
-        });
-    }
+    <!-- 더보기 클릭 시 표시되는 일자 전체 일정 목록 툴팁 -->
+    <div id="more-schedules-tooltip" class="fixed z-50 hidden w-[290px] max-w-[calc(100vw-24px)] bg-slate-900/95 text-white rounded-xl p-3 shadow-2xl border border-slate-700/80 backdrop-blur-2xs">
+        <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-700/80">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <i data-lucide="calendar" class="w-3.5 h-3.5 text-indigo-300 shrink-0"></i>
+                <span id="more-tooltip-date-title" class="text-[11px] font-bold text-white truncate">12월 17일 (목) 전체 일정</span>
+            </div>
+            <button type="button" id="close-more-tooltip-btn" class="p-0.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0" title="닫기">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
+        <div id="more-tooltip-items" class="space-y-1.5"></div>
+    </div>
 
-    function renderOverviewGoalList(container, goals, onToggle, emptyText) {
-        container.innerHTML = '';
+    <!-- 토스트 알림 -->
+    <div id="toast-notification" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-800 text-white text-[11px] font-medium px-3.5 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span id="toast-message">저장되었습니다.</span>
+        </div>
+    </div>
 
-        if (!Array.isArray(goals) || goals.length === 0) {
-            container.innerHTML = `<div class="py-6 text-center text-[11px] text-slate-400">${emptyText}</div>`;
-            return;
-        }
-
-        goals.forEach(goal => {
-            const row = document.createElement('div');
-            row.className = `p-2.5 rounded-lg border text-xs transition-all cursor-pointer flex items-center gap-2 ${
-                goal.completed
-                    ? 'bg-slate-50/70 border-slate-100 text-slate-400'
-                    : 'bg-white border-slate-200/80 hover:border-violet-300 text-slate-800'
-            }`;
-
-            row.innerHTML = `
-                <input type="checkbox" ${goal.completed ? 'checked' : ''} class="overview-goal-cb w-3.5 h-3.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer shrink-0">
-                <span class="font-medium truncate flex-1 ${goal.completed ? 'text-slate-400 font-normal' : 'text-slate-800'}">${escapeHtml(goal.text)}</span>
-            `;
-
-            const toggleHandler = (e) => {
-                e.stopPropagation();
-                onToggle(goal);
-            };
-
-            row.addEventListener('click', toggleHandler);
-            row.querySelector('.overview-goal-cb').addEventListener('click', toggleHandler);
-
-            container.appendChild(row);
-        });
-    }
-
-    function updateCurrentTimeIndicator() {
-        const currentTimeLine = document.getElementById('current-time-line');
-        const currentTimeBadge = document.getElementById('current-time-badge');
-        if (!currentTimeLine || !currentTimeBadge) return;
-
-        if (!isToday(state.currentDate)) {
-            currentTimeLine.classList.add('hidden');
-            return;
-        }
-        const now = new Date();
-        const currentMins = now.getHours() * 60 + now.getMinutes();
-        const startBaseMins = CONSTANTS.START_HOUR * 60;
-        const endBaseMins = CONSTANTS.END_HOUR * 60;
-
-        if (currentMins < startBaseMins || currentMins > endBaseMins) {
-            currentTimeLine.classList.add('hidden');
-            return;
-        }
-
-        const topPx = ((currentMins - startBaseMins) / 60) * CONSTANTS.PIXELS_PER_HOUR;
-        currentTimeLine.style.top = `${topPx}px`;
-        currentTimeBadge.textContent = minutesToTime(currentMins);
-        currentTimeLine.classList.remove('hidden');
-    }
-
-    global.DayFlowCalendar = {
-        hideCalendarTooltip,
-        hideMoreSchedulesTooltip,
-        renderAllGoalViews,
-        renderTimeline,
-        renderWeeklyCalendar,
-        renderMonthlyCalendar,
-        renderIntegratedOverview,
-        updateCurrentTimeIndicator
-    };
-})(window);
-
+    <!-- 분리된 JS 모듈 로드 (의존성 순서 준수) -->
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/calendar.js"></script>
+    <script src="js/management.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
