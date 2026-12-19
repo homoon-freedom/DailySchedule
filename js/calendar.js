@@ -157,6 +157,18 @@
         });
     }
 
+    // 주간·월간 주요 목표 텍스트가 잘릴 때만 말줄임 툴팁 속성 부여
+    function syncTruncatedGoalTooltips() {
+        document.querySelectorAll('.top-goal-text').forEach(span => {
+            const fullText = (span.textContent || '').trim();
+            if (fullText && span.scrollWidth > span.clientWidth + 1) {
+                span.setAttribute('data-trunc-tooltip', fullText);
+            } else {
+                span.removeAttribute('data-trunc-tooltip');
+            }
+        });
+    }
+
     // 주간/월간 목표 리스트 렌더링
     function renderGoalListInto(goalsArray, opts) {
         const { listEl, emptyEl, badgeEl, badgeText, save, toastEdited, toastDeleted } = opts;
@@ -183,7 +195,7 @@
             li.innerHTML = `
                 <div class="flex items-center gap-2 min-w-0 flex-1">
                     <input type="checkbox" ${goal.completed ? 'checked' : ''} class="top-goal-cb w-3.5 h-3.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer shrink-0">
-                    <span class="top-goal-text text-xs truncate cursor-pointer ${goal.completed ? 'text-slate-400 font-normal' : 'text-slate-700 font-medium'}" title="클릭하여 수정">
+                    <span class="top-goal-text text-xs truncate cursor-pointer ${goal.completed ? 'text-slate-400 font-normal' : 'text-slate-700 font-medium'}">
                         ${escapeHtml(goal.text)}
                     </span>
                 </div>
@@ -297,6 +309,7 @@
         });
 
         lucide.createIcons();
+        requestAnimationFrame(syncTruncatedGoalTooltips);
     }
 
     // 겹치는 일정 레이아웃 계산
@@ -871,6 +884,10 @@
         currentTimeLine.classList.remove('hidden');
     }
 
+    window.addEventListener('resize', () => {
+        requestAnimationFrame(syncTruncatedGoalTooltips);
+    });
+
     global.DayFlowCalendar = {
         hideCalendarTooltip,
         hideMoreSchedulesTooltip,
@@ -882,4 +899,3 @@
         updateCurrentTimeIndicator
     };
 })(window);
-
