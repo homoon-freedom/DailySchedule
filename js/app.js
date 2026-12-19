@@ -223,6 +223,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const wideCalendarPaneWrapper = document.getElementById('wide-calendar-pane-wrapper');
     const wideCalendarPaneSlot = document.getElementById('wide-calendar-pane-slot');
     const wideCalTabBtns = document.querySelectorAll('.wide-cal-tab');
+    const wideCalPrevBtn = document.getElementById('wide-cal-prev-btn');
+    const wideCalNextBtn = document.getElementById('wide-cal-next-btn');
+    const wideCalPeriodText = document.getElementById('wide-cal-period-text');
     let wideCalendarTab = 'week'; // 'week' | 'month'
 
     // 개인 메모 모달 DOM
@@ -231,7 +234,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const closePersonalMemoModalBtn = document.getElementById('close-personal-memo-modal-btn');
     const personalMemoLockedHint = document.getElementById('personal-memo-locked-hint');
 
-    // 아이콘 툴팁 및 할 일 말줄임 툴팁만 표시하는 전역 커스텀 툴팁 초기화
+    // 아이콘 툴팁 및 할 일/주요 목표 말줄임 툴팁만 표시하는 전역 커스텀 툴팁 초기화
     let appCustomTooltipEl = document.getElementById('app-custom-tooltip');
     if (!appCustomTooltipEl) {
         appCustomTooltipEl = document.createElement('div');
@@ -267,7 +270,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (target.matches('[data-tooltip]') && hasIconElement(target)) {
             return (target.getAttribute('data-tooltip') || '').trim();
         }
-        if (target.matches('#todo-list .todo-text[data-trunc-tooltip]')) {
+        if (target.matches('#todo-list .todo-text[data-trunc-tooltip], .top-goal-text[data-trunc-tooltip]')) {
             return (target.getAttribute('data-trunc-tooltip') || '').trim();
         }
         return '';
@@ -275,7 +278,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function findTooltipTarget(eventTarget) {
         if (!eventTarget || typeof eventTarget.closest !== 'function') return null;
-        return eventTarget.closest('[data-tooltip], #todo-list .todo-text[data-trunc-tooltip]');
+        return eventTarget.closest('[data-tooltip], #todo-list .todo-text[data-trunc-tooltip], .top-goal-text[data-trunc-tooltip]');
     }
 
     function positionAppCustomTooltip(clientX, clientY) {
@@ -588,6 +591,25 @@ document.addEventListener('DOMContentLoaded', async () => {
             btn.classList.toggle('font-bold', isActive);
             btn.classList.toggle('font-semibold', !isActive);
         });
+    }
+
+    // 최대화면 주간달력/월간달력 기간 텍스트 및 버튼 툴팁 갱신
+    function syncWideCalendarPeriodNav() {
+        if (!wideCalPeriodText) return;
+        if (wideCalendarTab === 'month') {
+            wideCalPeriodText.textContent = `${state.currentDate.getFullYear()}년 ${state.currentDate.getMonth() + 1}월`;
+            if (wideCalPrevBtn) wideCalPrevBtn.setAttribute('data-tooltip', '이전 달');
+            if (wideCalNextBtn) wideCalNextBtn.setAttribute('data-tooltip', '다음 달');
+        } else {
+            const weekDays = getWeekDays(state.currentDate);
+            const mon = weekDays[0];
+            const sun = weekDays[6];
+            const monStr = `${mon.getFullYear()}.${mon.getMonth() + 1}.${mon.getDate()} (월)`;
+            const sunStr = `${sun.getFullYear()}.${sun.getMonth() + 1}.${sun.getDate()} (일)`;
+            wideCalPeriodText.textContent = `${monStr} ~ ${sunStr}`;
+            if (wideCalPrevBtn) wideCalPrevBtn.setAttribute('data-tooltip', '지난주');
+            if (wideCalNextBtn) wideCalNextBtn.setAttribute('data-tooltip', '다음 주');
+        }
     }
 
     // 초광폭 3분할 통합 주간·월간 컨테이너 이동 및 동기화
@@ -1149,6 +1171,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (isWide) {
             dayViewContainer.classList.remove('hidden');
             renderTimeline();
+            syncWideCalendarPeriodNav();
             if (wideCalendarTab === 'month') {
                 monthViewContainer.classList.remove('hidden');
                 weekViewContainer.classList.add('hidden');
@@ -1529,6 +1552,24 @@ document.addEventListener('DOMContentLoaded', async () => {
             wideCalendarTab = nextTab;
             renderAll();
         });
+    });
+
+    wideCalPrevBtn?.addEventListener('click', async () => {
+        if (wideCalendarTab === 'month') {
+            state.currentDate.setMonth(state.currentDate.getMonth() - 1);
+        } else {
+            state.currentDate.setDate(state.currentDate.getDate() - 7);
+        }
+        await loadDayData(state.currentDate);
+    });
+
+    wideCalNextBtn?.addEventListener('click', async () => {
+        if (wideCalendarTab === 'month') {
+            state.currentDate.setMonth(state.currentDate.getMonth() + 1);
+        } else {
+            state.currentDate.setDate(state.currentDate.getDate() + 7);
+        }
+        await loadDayData(state.currentDate);
     });
 
     openAlwaysMemoModalBtn?.addEventListener('click', openAlwaysMemoModal);
