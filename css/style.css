@@ -81,6 +81,38 @@ body {
     display: inline-flex !important;
 }
 
+/* 중간 해상도(1024px ~ 1439px): 홈 · 주간달력 · 월간달력 표시 유지 및 전체폭 달력 전환 */
+@media (min-width: 1024px) and (max-width: 1439px) {
+    #mobile-pane-controls .mobile-pane-tabs {
+        display: none !important;
+    }
+
+    #tablet-landscape-home-btn {
+        display: inline-flex !important;
+    }
+
+    #top-cal-group {
+        display: flex !important;
+    }
+
+    #main-content-grid.tablet-landscape-split--calendar-only {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    #main-content-grid.tablet-landscape-split--calendar-only #management-pane-wrapper,
+    #main-content-grid.tablet-landscape-split--calendar-only .tablet-landscape-right {
+        display: none !important;
+    }
+
+    #main-content-grid.tablet-landscape-split--calendar-only #calendar-pane-wrapper {
+        display: flex !important;
+        grid-column: 1 / -1 !important;
+        order: 1 !important;
+        width: 100% !important;
+        max-width: none !important;
+    }
+}
+
 /* 태블릿 가로모드 전용: 좌측(일정관리) · 우측(일간) 분할 및 주간/월간 달력 전환 */
 @media (orientation: landscape) and (min-width: 768px) and (max-width: 1366px) {
     body > header {
@@ -111,6 +143,7 @@ body {
 
     .tablet-landscape-split--calendar-only #calendar-pane-wrapper {
         display: flex !important;
+        grid-column: 1 / -1 !important;
         order: 1 !important;
         width: 100%;
     }
@@ -148,7 +181,24 @@ body {
     color: #1e293b;
 }
 
-/* 큰 화면(1440px 이상): 일정관리(18) · 일간(18) · 주간달력(32) · 월간 달력(32) 4분할 배치 */
+/* 초광폭 통합 달력 탭 스타일 */
+.wide-cal-tab {
+    color: #475569;
+    background-color: transparent;
+}
+
+.wide-cal-tab:hover {
+    color: #4f46e5;
+    background-color: rgba(255, 255, 255, 0.7);
+}
+
+.wide-cal-tab--active {
+    color: #4f46e5;
+    background-color: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* 큰 화면(1440px 이상): 일정관리(25%) · 일간(25%) · 주간/월간 통합달력(50%) 배치 */
 @media (min-width: 1440px) {
     #top-cal-group,
     #mobile-pane-controls .mobile-pane-tabs {
@@ -161,7 +211,7 @@ body {
     }
 
     #main-content-grid.wide-quad-grid {
-        grid-template-columns: minmax(0, 18fr) minmax(0, 18fr) minmax(0, 32fr) minmax(0, 32fr) !important;
+        grid-template-columns: minmax(0, 25fr) minmax(0, 25fr) minmax(0, 50fr) !important;
         gap: 12px !important;
         align-items: stretch !important;
         height: calc(100vh - 86px);
@@ -191,15 +241,8 @@ body {
         min-height: 0;
     }
 
-    #main-content-grid.wide-quad-grid #wide-week-pane-wrapper {
+    #main-content-grid.wide-quad-grid #wide-calendar-pane-wrapper {
         order: 3 !important;
-        display: flex !important;
-        height: 100%;
-        min-height: 0;
-    }
-
-    #main-content-grid.wide-quad-grid #wide-month-pane-wrapper {
-        order: 4 !important;
         display: flex !important;
         height: 100%;
         min-height: 0;
@@ -222,26 +265,27 @@ body {
         height: 100% !important;
     }
 
-    /* 주간 달력: 4단 분할 내 세로 리스트 표시 */
-    #main-content-grid.wide-quad-grid #wide-week-pane-slot #week-view-container {
-        display: block !important;
+    /* 통합 패널 내부 주간/월간 탭 표시 제어 */
+    #main-content-grid.wide-quad-grid #wide-calendar-pane-slot #week-view-container,
+    #main-content-grid.wide-quad-grid #wide-calendar-pane-slot #month-view-container {
         padding: 0 !important;
         background: transparent !important;
     }
 
-    #main-content-grid.wide-quad-grid #weekly-calendar-grid .grid {
-        grid-template-columns: minmax(0, 1fr) !important;
-    }
-
-    #main-content-grid.wide-quad-grid #weekly-calendar-grid .grid > div {
-        min-height: auto !important;
-    }
-
-    /* 월간 달력 */
-    #main-content-grid.wide-quad-grid #wide-month-pane-slot #month-view-container {
+    #main-content-grid.wide-quad-grid[data-wide-cal-tab="week"] #wide-calendar-pane-slot #week-view-container {
         display: block !important;
-        padding: 0 !important;
-        background: transparent !important;
+    }
+
+    #main-content-grid.wide-quad-grid[data-wide-cal-tab="week"] #wide-calendar-pane-slot #month-view-container {
+        display: none !important;
+    }
+
+    #main-content-grid.wide-quad-grid[data-wide-cal-tab="month"] #wide-calendar-pane-slot #week-view-container {
+        display: none !important;
+    }
+
+    #main-content-grid.wide-quad-grid[data-wide-cal-tab="month"] #wide-calendar-pane-slot #month-view-container {
+        display: block !important;
     }
 }
 
@@ -298,3 +342,4 @@ body {
     background-image: linear-gradient(to bottom, transparent 15px, #f1f5f9 16px, transparent 16px);
     background-size: 100% 32px;
 }
+```[cite: 2]
