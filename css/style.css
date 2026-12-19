@@ -287,6 +287,12 @@ body {
     #main-content-grid.wide-quad-grid[data-wide-cal-tab="month"] #wide-calendar-pane-slot #month-view-container {
         display: block !important;
     }
+
+    /* 최대화면: 주간·월간 주요 목표 리스트 한 줄에 3개씩 표시 */
+    #main-content-grid.wide-quad-grid #week-top-goals-list,
+    #main-content-grid.wide-quad-grid #month-top-goals-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
 }
 
 /* 일정 추가/수정 날짜 입력창 정렬 및 폭 넘침 방지 */
