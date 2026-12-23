@@ -169,12 +169,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     const personalMemoBody = document.getElementById('personal-memo-body');
     const personalMemo = document.getElementById('personal-memo');
 
-    // 상시 메모장 모달 DOM (날짜와 무관하게 항상 유지)
+    // 상시 메모장 모달 DOM (날짜와 무관하게 항상 유지 · 다중 메모 카드 지원)
     const openAlwaysMemoModalBtn = document.getElementById('open-always-memo-modal-btn');
     const alwaysMemoModal = document.getElementById('always-memo-modal');
     const closeAlwaysMemoModalBtn = document.getElementById('close-always-memo-modal-btn');
-    const alwaysMemo = document.getElementById('always-memo');
-    let alwaysMemoText = '';
+    const addAlwaysMemoBtn = document.getElementById('add-always-memo-btn');
+    const alwaysMemoList = document.getElementById('always-memo-list');
+    const alwaysMemoEmpty = document.getElementById('always-memo-empty');
+
+    let alwaysMemoItems = []; // [{ id, content, expanded, isEditing }]
+    let alwaysMemoSaveTimer;
 
     // PC 개인 메모 비밀번호 모달 DOM
     const pcMemoPwModal = document.getElementById('pc-memo-password-modal');
@@ -338,23 +342,203 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.addEventListener('pointerdown', hideAppCustomTooltip);
     document.addEventListener('scroll', hideAppCustomTooltip, true);
 
-    function syncAlwaysMemoUi() {
-        if (alwaysMemo) {
-            alwaysMemo.value = alwaysMemoText || '';
+    // ================= 상시 메모장 (다중 카드 추가 · 접기/펼치기 · 수정 · 삭제) =================
+    function normalizeAlwaysMemos(raw) {
+        if (Array.isArray(raw)) {
+            return raw
+                .filter(item => item && typeof item === 'object')
+                .map((item, idx) => ({
+                    id: item.id || `amemo-${Date.now()}-${idx}`,
+                    content: typeof item.content === 'string' ? item.content : '',
+                    expanded: false,
+                    isEditing: false
+                }));
         }
+        if (typeof raw === 'string' && raw.trim()) {
+            // 기존 단일 텍스트 데이터를 첫 번째 메모 카드로 자동 변환
+            return [{
+                id: `amemo-migrated-${Date.now()}`,
+                content: raw,
+                expanded: false,
+                isEditing: false
+            }];
+        }
+        return [];
+    }
+
+    function persistAlwaysMemos(immediate = false) {
+        const payload = alwaysMemoItems.map(({ id, content }) => ({ id, content }));
+        clearTimeout(alwaysMemoSaveTimer);
+        if (immediate) {
+            DayFlowDB.setMeta(ALWAYS_MEMO_META_KEY, payload);
+        } else {
+            alwaysMemoSaveTimer = setTimeout(() => {
+                DayFlowDB.setMeta(ALWAYS_MEMO_META_KEY, payload);
+            }, 300);
+        }
+    }
+
+    function getFirstLineText(text) {
+        if (!text || !text.trim()) return '내용 없는 메모';
+        const firstLine = text.split('\n').find(line => line.trim() !== '') || '';
+        return firstLine.trim() || '내용 없는 메모';
+    }
+
+    function renderAlwaysMemoList() {
+        if (!alwaysMemoList || !alwaysMemoEmpty) return;
+        alwaysMemoList.innerHTML = '';
+
+        if (alwaysMemoItems.length === 0) {
+            alwaysMemoEmpty.classList.remove('hidden');
+            return;
+        }
+        alwaysMemoEmpty.classList.add('hidden');
+
+        alwaysMemoItems.forEach((item) => {
+            const card = document.createElement('div');
+            card.className = `rounded-xl border transition-all overflow-hidden ${
+                item.isEditing
+                    ? 'bg-white border-indigo-400 ring-2 ring-indigo-500/15 shadow-xs'
+                    : 'bg-white border-slate-200 hover:border-indigo-300 shadow-2xs'
+            }`;
+
+            const firstLine = getFirstLineText(item.content);
+            const hasMultiLine = (item.content || '').split('\n').length > 1;
+
+            if (item.isEditing) {
+                card.innerHTML = `
+                    <div class="p-3 space-y-2">
+                        <textarea data-amemo-input="${item.id}" rows="4" placeholder="메모 내용을 입력하세요... (첫 줄이 접힌 상태에서 제목처럼 보입니다)" class="w-full min-w-0 box-border bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs font-medium text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-indigo-500 resize-y leading-relaxed">${escapeHtml(item.content)}</textarea>
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button type="button" data-amemo-cancel="${item.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+                                취소
+                            </button>
+                            <button type="button" data-amemo-save="${item.id}" class="px-3 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+                                저장
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                const textarea = card.querySelector(`[data-amemo-input="${item.id}"]`);
+                const autoSize = () => {
+                    textarea.style.height = 'auto';
+                    textarea.style.height = `${Math.max(88, textarea.scrollHeight)}px`;
+                };
+                setTimeout(() => {
+                    autoSize();
+                    textarea.focus();
+                    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+                }, 20);
+                textarea.addEventListener('input', autoSize);
+
+                card.querySelector(`[data-amemo-save="${item.id}"]`).addEventListener('click', () => {
+                    const nextVal = textarea.value;
+                    if (!nextVal.trim()) {
+                        alwaysMemoItems = alwaysMemoItems.filter(m => m.id !== item.id);
+                    } else {
+                        item.content = nextVal;
+                        item.isEditing = false;
+                        item.expanded = true;
+                    }
+                    persistAlwaysMemos(true);
+                    renderAlwaysMemoList();
+                    lucide.createIcons();
+                    migrateIconTooltipsOnly();
+                    showToast('메모가 저장되었습니다.');
+                });
+
+                card.querySelector(`[data-amemo-cancel="${item.id}"]`).addEventListener('click', () => {
+                    if (!item.content.trim()) {
+                        alwaysMemoItems = alwaysMemoItems.filter(m => m.id !== item.id);
+                    } else {
+                        item.isEditing = false;
+                    }
+                    renderAlwaysMemoList();
+                    lucide.createIcons();
+                    migrateIconTooltipsOnly();
+                });
+            } else {
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between gap-2 px-3 py-2.5 cursor-pointer select-none hover:bg-slate-50/70 transition-colors';
+                header.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <i data-lucide="${item.expanded ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                        <span class="text-xs font-medium text-slate-700 truncate ${!item.content.trim() ? 'text-slate-400 italic' : ''}">
+                            ${escapeHtml(firstLine)}
+                        </span>
+                        ${!item.expanded && hasMultiLine ? '<span class="text-[10px] text-slate-400 shrink-0">...</span>' : ''}
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" data-amemo-edit="${item.id}" class="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="수정" aria-label="메모 수정">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" data-amemo-del="${item.id}" class="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="삭제" aria-label="메모 삭제">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+
+                header.addEventListener('click', (e) => {
+                    if (e.target.closest('button')) return;
+                    item.expanded = !item.expanded;
+                    renderAlwaysMemoList();
+                    lucide.createIcons();
+                    migrateIconTooltipsOnly();
+                });
+
+                header.querySelector(`[data-amemo-edit="${item.id}"]`).addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    item.isEditing = true;
+                    item.expanded = true;
+                    renderAlwaysMemoList();
+                    lucide.createIcons();
+                    migrateIconTooltipsOnly();
+                });
+
+                header.querySelector(`[data-amemo-del="${item.id}"]`).addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    alwaysMemoItems = alwaysMemoItems.filter(m => m.id !== item.id);
+                    persistAlwaysMemos(true);
+                    renderAlwaysMemoList();
+                    lucide.createIcons();
+                    migrateIconTooltipsOnly();
+                    showToast('메모가 삭제되었습니다.');
+                });
+
+                card.appendChild(header);
+
+                if (item.expanded) {
+                    const body = document.createElement('div');
+                    body.className = 'px-3.5 pb-3 pt-1.5 border-t border-slate-100 text-xs text-slate-700 whitespace-pre-wrap break-words leading-relaxed bg-slate-50/40 cursor-pointer';
+                    body.textContent = item.content || '';
+                    body.addEventListener('click', () => {
+                        item.expanded = false;
+                        renderAlwaysMemoList();
+                        lucide.createIcons();
+                        migrateIconTooltipsOnly();
+                    });
+                    card.appendChild(body);
+                }
+            }
+
+            alwaysMemoList.appendChild(card);
+        });
+    }
+
+    function syncAlwaysMemoUi() {
+        renderAlwaysMemoList();
     }
 
     function openAlwaysMemoModal() {
         hideCalendarTooltip();
         hideMoreSchedulesTooltip();
         hideAppCustomTooltip();
-        syncAlwaysMemoUi();
+        renderAlwaysMemoList();
         alwaysMemoModal?.classList.remove('hidden');
         alwaysMemoModal?.classList.add('flex');
-        syncAutoExpandableMemoHeights();
         lucide.createIcons();
         migrateIconTooltipsOnly();
-        setTimeout(() => alwaysMemo?.focus(), 30);
     }
 
     function closeAlwaysMemoModal() {
@@ -734,13 +918,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             scheduleModalDialog.style.maxWidth = '';
         }
 
-        const memoEls = [dailyMemo, alwaysMemo, personalMemo, scheduleNoteInput].filter(Boolean);
+        const memoEls = [dailyMemo, personalMemo, scheduleNoteInput].filter(Boolean);
         memoEls.forEach(el => {
             el.style.width = '';
             el.style.height = 'auto';
             const minHeight = el.id === 'schedule-note'
                 ? 56
-                : (el.id === 'always-memo' ? 150 : (el.id === 'personal-memo' ? 110 : 78));
+                : (el.id === 'personal-memo' ? 110 : 78);
             el.style.height = `${Math.max(minHeight, el.scrollHeight)}px`;
         });
     }
@@ -1577,6 +1761,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     alwaysMemoModal?.addEventListener('click', (e) => {
         if (e.target === alwaysMemoModal) closeAlwaysMemoModal();
     });
+    addAlwaysMemoBtn?.addEventListener('click', () => {
+        const newMemo = {
+            id: `amemo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            content: '',
+            expanded: true,
+            isEditing: true
+        };
+        alwaysMemoItems.unshift(newMemo);
+        renderAlwaysMemoList();
+        lucide.createIcons();
+        migrateIconTooltipsOnly();
+    });
 
     openPersonalMemoModalBtn?.addEventListener('click', openPersonalMemoModal);
     closePersonalMemoModalBtn?.addEventListener('click', closePersonalMemoModal);
@@ -1873,7 +2069,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             weekly: Object.fromEntries(state.weeklyCache.entries()),
             monthly: Object.fromEntries(state.monthlyCache.entries()),
             recurring: [...state.recurringRules],
-            alwaysMemo: alwaysMemoText,
+            alwaysMemo: alwaysMemoItems.map(({ id, content }) => ({ id, content })),
             personalMemo: state.personalMemoText
         };
 
@@ -1900,6 +2096,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     parsed.weekly ||
                     parsed.monthly ||
                     parsed.recurring ||
+                    Array.isArray(parsed.alwaysMemo) ||
                     typeof parsed.alwaysMemo === 'string' ||
                     typeof parsed.personalMemo === 'string'
                 ) {
@@ -1909,9 +2106,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                         parsed.monthly || {},
                         Array.isArray(parsed.recurring) ? parsed.recurring : null
                     );
-                    if (typeof parsed.alwaysMemo === 'string') {
-                        alwaysMemoText = parsed.alwaysMemo;
-                        await DayFlowDB.setMeta(ALWAYS_MEMO_META_KEY, alwaysMemoText);
+                    if (Array.isArray(parsed.alwaysMemo) || typeof parsed.alwaysMemo === 'string') {
+                        alwaysMemoItems = normalizeAlwaysMemos(parsed.alwaysMemo);
+                        await DayFlowDB.setMeta(
+                            ALWAYS_MEMO_META_KEY,
+                            alwaysMemoItems.map(({ id, content }) => ({ id, content }))
+                        );
                         syncAlwaysMemoUi();
                     }
                     if (typeof parsed.personalMemo === 'string') {
@@ -2238,17 +2438,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }, 400);
     });
 
-    // 상시 메모장 자동 저장 및 세로 높이 자동 조절 (날짜 무관 유지)
-    let alwaysMemoSaveTimer;
-    alwaysMemo?.addEventListener('input', () => {
-        alwaysMemoText = alwaysMemo.value;
-        syncAutoExpandableMemoHeights();
-        clearTimeout(alwaysMemoSaveTimer);
-        alwaysMemoSaveTimer = setTimeout(() => {
-            DayFlowDB.setMeta(ALWAYS_MEMO_META_KEY, alwaysMemoText);
-        }, 400);
-    });
-
     // PC 개인 메모 비밀번호 버튼 클릭
     pcPersonalMemoLockBtn?.addEventListener('click', async () => {
         const isHidden = personalMemoBody.classList.contains('hidden');
@@ -2347,7 +2536,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initTimeControls();
     await initializeDatabaseAndSampleData();
     const savedAlwaysMemo = await DayFlowDB.getMeta(ALWAYS_MEMO_META_KEY);
-    alwaysMemoText = typeof savedAlwaysMemo === 'string' ? savedAlwaysMemo : '';
+    alwaysMemoItems = normalizeAlwaysMemos(savedAlwaysMemo);
     syncAlwaysMemoUi();
     await loadSavedFontScales();
     applyFontScaleForViewport();
