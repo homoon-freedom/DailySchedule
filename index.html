@@ -4,6 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
     <title>데일리 스마트 스케줄러</title>
+
+    <!-- iOS 홈 화면 추가용 앱 이름 및 아이콘 설정 -->
+    <meta name="apple-mobile-web-app-title" content="데일리 스케줄">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#4f46e5">
+
+    <!-- 별도 이미지 파일 없이 바로 쓰는 SVG Data URI 아이콘 (인디고 배경 + 달력/체크) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%234338ca'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Crect x='36' y='46' width='108' height='98' rx='18' fill='%23ffffff'/%3E%3Cpath d='M36 64c0-9.94 8.06-18 18-18h72c9.94 0 18 8.06 18 18v14H36V64z' fill='%23e0e7ff'/%3E%3Crect x='60' y='34' width='12' height='24' rx='6' fill='%23312e81'/%3E%3Crect x='108' y='34' width='12' height='24' rx='6' fill='%23312e81'/%3E%3Cpath d='M68 106l15 15 30-31' fill='none' stroke='%234f46e5' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%234338ca'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Crect x='36' y='46' width='108' height='98' rx='18' fill='%23ffffff'/%3E%3Cpath d='M36 64c0-9.94 8.06-18 18-18h72c9.94 0 18 8.06 18 18v14H36V64z' fill='%23e0e7ff'/%3E%3Crect x='60' y='34' width='12' height='24' rx='6' fill='%23312e81'/%3E%3Crect x='108' y='34' width='12' height='24' rx='6' fill='%23312e81'/%3E%3Cpath d='M68 106l15 15 30-31' fill='none' stroke='%234f46e5' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <!-- iOS Safari에서 SVG Data URI를 무시할 경우 180x180 PNG 파일로 교체 사용 -->
+    <!-- <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"> -->
+
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Pretendard / Inter -->
